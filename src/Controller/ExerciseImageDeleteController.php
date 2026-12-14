@@ -22,7 +22,7 @@ final class ExerciseImageDeleteController extends AbstractController
         $decoded = base64_decode($fileName, true);
         if (
             $decoded === false || $decoded !== basename($decoded)
-            || ! preg_match('/\A[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp)\z/i', $decoded)
+            || ! preg_match('/\A[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp|bmp)\z/i', $decoded)
         ) {
             return $this->json(['success' => false], 400);
         }

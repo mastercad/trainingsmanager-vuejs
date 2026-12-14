@@ -1,5 +1,7 @@
 api_platform:
     use_symfony_listeners: true
+    serializer:
+        hydra_prefix: true
     defaults:
         pagination_enabled: false
     eager_loading:

@@ -99,7 +99,7 @@ final class DeviceImageDeleteControllerTest extends ApiTestCase
         self::assertCount(1, $response);
         self::assertArrayHasKey('success', $response);
         self::assertTrue($response['success']);
-        self::assertNull($this->virtualFileSystem->getChild('images/content/dynamic/devices/4/imageForDevice4_1021.png'));
+        self::assertNull($this->virtualFileSystem->getChild('images/content/dynamic/devices/4/imageForDevice4_1021.bmp'));
     }
 
     public function testDeleteNotExistingImage(): void

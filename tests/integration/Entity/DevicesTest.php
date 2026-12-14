@@ -43,7 +43,7 @@ final class DevicesTest extends ApiTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
 
         self::assertArrayHasKey('@type', $response);
-        self::assertSame('ConstraintViolationList', $response['@type']);
+        self::assertSame('ConstraintViolation', $response['@type']);
         self::assertArrayHasKey('violations', $response);
         self::assertCount(1, $response['violations']);
         self::assertArrayHasKey('propertyPath', $response['violations'][0]);
