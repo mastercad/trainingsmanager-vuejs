@@ -12,6 +12,8 @@ RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends libicu-dev libzip-dev unzip \
     && docker-php-ext-install -j2 intl pdo_mysql zip \
+    && apt-mark manual libicu76 libzip5 \
+    && apt-get purge -y --auto-remove autoconf dpkg-dev file g++ gcc libc6-dev make pkg-config re2c libicu-dev libzip-dev \
     && a2enmod headers \
     && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && rm -rf /var/lib/apt/lists/*
