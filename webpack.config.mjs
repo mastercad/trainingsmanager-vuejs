@@ -1,7 +1,4 @@
-const
-  Encore = require('@symfony/webpack-encore'),
-  ESLintPlugin = require("eslint-webpack-plugin"),
-  webpack = require('webpack');
+import Encore from '@symfony/webpack-encore';
 
 if (!Encore.isRuntimeEnvironmentConfigured()) {
   Encore.configureRuntimeEnvironment(process.env.NODE_ENV || "dev");
@@ -11,7 +8,6 @@ Encore
   .setOutputPath('public/build/')
   .setPublicPath('/build')
   .cleanupOutputBeforeBuild()
-  .enableBuildNotifications()
   .enableSourceMaps(!Encore.isProduction())
   .enableVersioning(Encore.isProduction())
   .configureWatchOptions(function(watchOptions) {
@@ -21,25 +17,21 @@ Encore
   })
   .addEntry('app', './assets/js/app.js')
   .enableSassLoader()
-  .enableVueLoader()
+  .enableVueLoader((options) => {
+    options.compilerOptions = {compatConfig: {MODE: 2}};
+  }, {version: 3, runtimeCompilerBuild: false})
   .autoProvideVariables({
     '$': 'jquery',
     'jQuery': 'jquery',
     'window.$': 'jquery',
     'window.jQuery': 'jquery',
   })
-  .configureLoaderRule('eslint', loaderRule => {
-    loaderRule.test = /\.(jsx?|vue)$/;
-  })
   .enableSourceMaps(!Encore.isProduction())
   .enableSingleRuntimeChunk()
 ;
 
-const config = Encore.getWebpackConfig();
+const config = await Encore.getWebpackConfig();
 
-config.resolve.alias = {
-  handlebars: 'handlebars/dist/handlebars.min.js',
-  vue: 'vue/dist/vue.js',
-};
+config.resolve.alias = { ...config.resolve.alias, vue: '@vue/compat' };
 
-module.exports = config;
+export default config;

@@ -147,7 +147,6 @@ export default {
     for (let currentOptionPosition in this.currentOptions) {
       let currentOption = this.currentOptions[currentOptionPosition][this.type+"Option"];
       let id = currentOption.id;
-//      this.currentSelectedOptions[this.currentOptions[currentOptionPosition][this.type+"Option"].id] = this.currentOptions[currentOptionPosition][this.type+"OptionValue"];
       this.currentSelectedOptions[id] = {
         id: id,
         value: this.currentOptions[currentOptionPosition][this.type+"OptionValue"],

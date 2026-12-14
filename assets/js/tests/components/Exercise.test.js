@@ -1,9 +1,9 @@
+import Vue from 'vue';
 import Vuex from 'vuex';
-import { mount, createLocalVue } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import Exercise from '../../components/Exercise.vue';
 
-const localVue = createLocalVue();
-localVue.use(Vuex);
+Vue.use(Vuex);
 
 let actions, store, storeParams;
 
@@ -21,16 +21,14 @@ describe('Exercise.vue', () => {
   beforeEach(() => {
     wrapper = mount(
       Exercise, {
-        $store: {store},
-        propsData: {
+        props: {
           exercise: {
             id: 1234,
             name: "Test Exercise"
           },
           possibleExerciseOptions: []
         },
-        store,
-        localVue
+        global: { mocks: { $store: store } }
       }
     );
 

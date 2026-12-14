@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class DevicesTest extends ApiTestCase
 {
     private ApiHelper $apiHelper;
-    private const DEVICES_ENDPOINT = '/api/devices';
+    private const string DEVICES_ENDPOINT = '/api/devices';
 
     public function setUp(): void
     {

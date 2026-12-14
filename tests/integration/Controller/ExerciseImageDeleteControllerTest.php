@@ -17,7 +17,7 @@ use function str_replace;
 final class ExerciseImageDeleteControllerTest extends ApiTestCase
 {
     private ApiHelper $apiHelper;
-    private const EXERCISES_ENDPOINT = '/api/exercises/{id}/image/{fileName}';
+    private const string EXERCISES_ENDPOINT = '/api/exercises/{id}/image/{fileName}';
 
     private vfsStreamDirectory $virtualFileSystem;
 

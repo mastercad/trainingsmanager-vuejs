@@ -16,7 +16,7 @@ use function str_replace;
 final class DeviceImageControllerTest extends ApiTestCase
 {
     private ApiHelper $apiHelper;
-    private const DEVICES_ENDPOINT = '/api/devices/{id}/images';
+    private const string DEVICES_ENDPOINT = '/api/devices/{id}/images';
 
     private vfsStreamDirectory $virtualFileSystem;
 

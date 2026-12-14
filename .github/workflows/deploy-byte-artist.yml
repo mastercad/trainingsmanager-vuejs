@@ -1,0 +1,68 @@
+name: Deploy to Byte Artist
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: byte-artist-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit runtime dependencies
+        run: |
+          docker run --rm -v "$PWD:/app:ro" -w /app composer:2 \
+            audit --locked --no-dev --no-plugins --abandoned=ignore
+          npm audit --omit=dev
+          npm audit --audit-level=high
+      - name: Build runtime image
+        id: image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          docker build --pull --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" --tag "$image" .
+          echo "ref=$image" >> "$GITHUB_OUTPUT"
+      - name: Scan runtime image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.ref }}
+          scanners: vuln
+          trivy-config: /dev/null
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Publish image
+        id: publish
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          pushed=$(docker push "$IMAGE" | tee /dev/stderr)
+          digest="$(printf '%s\n' "$pushed" | sed -nE 's/^.*digest: (sha256:[a-f0-9]{64}) .*$/\1/p')"
+          digest="${IMAGE%:*}@$digest"
+          [[ "$digest" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$ ]]
+          echo "ref=$digest" >> "$GITHUB_OUTPUT"
+      - name: Deploy verified digest
+        env:
+          IMAGE: ${{ steps.publish.outputs.ref }}
+          DEPLOY_KEY: ${{ secrets.BYTE_ARTIST_DEPLOY_KEY }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          printf '%s\n' '95.216.213.149 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIITTLlKKoFmQd4oFDVKXjFEDSAbwqrynKVTtGYc5DiEt' > "$ssh_dir/known_hosts"
+          printf '%s\n%s\n' "$GITHUB_ACTOR" "$GHCR_TOKEN" |
+            ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              byte_artist_deploy@95.216.213.149 "deploy $IMAGE"

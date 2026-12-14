@@ -12,8 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 final class ContactControllerTest extends ApiTestCase
 {
     private ApiHelper $apiHelper;
-    private const CONTACTS_GET_ENDPOINT = '/api/contacts';
-    private const MEMBER_KEY = 'hydra:member';
+    private const string CONTACTS_GET_ENDPOINT = '/api/contacts';
+    private const string MEMBER_KEY = 'hydra:member';
 
     public function setUp(): void
     {

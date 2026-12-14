@@ -1,14 +1,14 @@
+import Vue from 'vue';
 import Vuex from 'vuex';
 import { BootstrapVue, IconsPlugin, DropdownPlugin } from 'bootstrap-vue';
 
-import { mount, createLocalVue } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import DeviceEdit from '../../components/DeviceEdit.vue';
 
-const localVue = createLocalVue();
-localVue.use(Vuex);
-localVue.use(BootstrapVue);
-localVue.use(IconsPlugin);
-localVue.use(DropdownPlugin);
+Vue.use(Vuex);
+Vue.use(BootstrapVue);
+Vue.use(IconsPlugin);
+Vue.use(DropdownPlugin);
 
 let actions, store, storeParams;
 
@@ -45,7 +45,7 @@ describe('DeviceEdit.vue', () => {
     expect(button.text()).toBe('Create');
     button.trigger('click');
 
-    expect(button.attributes().disabled).toBe('disabled');
+    expect(button.element.disabled).toBe(true);
 
     expect(actions['devices/create']).toBeCalledTimes(0);
     expect(actions['devices/update']).toBeCalledTimes(0);
@@ -171,8 +171,7 @@ describe('DeviceEdit.vue', () => {
   function mountView(deviceId){
     wrapper = mount(
       DeviceEdit, {
-        $store: {store},
-        propsData: {
+        props: {
           device: {
             id: deviceId,
             name: '',
@@ -183,8 +182,7 @@ describe('DeviceEdit.vue', () => {
           },
           possibleDeviceOptions: []
         },
-        store,
-        localVue
+        global: { mocks: { $store: store } }
       });
 
     storeParams = {

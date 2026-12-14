@@ -48,7 +48,7 @@ final class FileUploaderTest extends TestCase
                 ],
                 'uploads' => [
                     'some_folder' => [
-                        'some_existing_file.txt' => ''
+                        'some_existing_file.jpg' => ''
                     ],
                     'test@example.com' => [
                         'test_file_01.txt' => '',
@@ -93,6 +93,8 @@ final class FileUploaderTest extends TestCase
     public function testUploadFileWithMissingFileThrowsException(): void
     {
         $uploadFileMock = $this->createMock(UploadedFile::class);
+        $uploadFileMock->method('isValid')->willReturn(true);
+        $uploadFileMock->method('getMimeType')->willReturn('image/png');
         $uploadFileMock->expects(self::once())
             ->method('move')
             ->willThrowException(new FileException('File Not found!'));
@@ -101,7 +103,7 @@ final class FileUploaderTest extends TestCase
             ->method('critical')
             ->with('File Not found!');
 
-        self::assertMatchesRegularExpression('/^-[a-z0-9]+\.$/i', $this->fileUploader->upload($uploadFileMock, 'IDENTIFIER'));
+        self::assertMatchesRegularExpression('/^-[a-z0-9]+\.png$/i', $this->fileUploader->upload($uploadFileMock, 'IDENTIFIER'));
     }
 
     public function testUploadExistingFile(): void
@@ -149,12 +151,12 @@ final class FileUploaderTest extends TestCase
     public function deleteDataProvider(): Generator
     {
         yield 'test delete non existing file' => [
-            'filePathName' => 'not_existing_file',
+            'filePathName' => 'not_existing_file.jpg',
             'expectation' => true
         ];
 
         yield 'test delete existing file' => [
-            'filePathName' => 'some_existing_file.txt',
+            'filePathName' => 'some_existing_file.jpg',
             'expectation' => true
         ];
     }

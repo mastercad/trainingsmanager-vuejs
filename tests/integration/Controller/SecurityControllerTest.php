@@ -136,7 +136,7 @@ final class SecurityControllerTest extends ApiTestCase
     {
         $this->apiHelper->request(Request::METHOD_POST, '/api/refresh');
 
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseStatusCodeSame(401);
     }
 
     public function testRefreshWorks(): void
@@ -178,6 +178,8 @@ final class SecurityControllerTest extends ApiTestCase
 
     public function testRegisterWithMissingRequirements(): void
     {
+        $this->apiHelper->loginUser('test@example.com');
+
         $this->client->request(
             Request::METHOD_POST,
             '/register',
@@ -242,6 +244,8 @@ final class SecurityControllerTest extends ApiTestCase
 
     public function testRegisterWithAllRequirementsButWrongSecondPassword(): void
     {
+        $this->apiHelper->loginUser('test@example.com');
+
         $this->client->request(
             Request::METHOD_POST,
             '/register',
@@ -306,6 +310,8 @@ final class SecurityControllerTest extends ApiTestCase
 
     public function testRegisterWithAllRequirementsButAlreadyUsedEmail(): void
     {
+        $this->apiHelper->loginUser('test@example.com');
+
         $this->client->request(
             Request::METHOD_POST,
             '/register',
@@ -375,6 +381,8 @@ final class SecurityControllerTest extends ApiTestCase
 
     public function testRegisterWithAllRequirementsSuccess(): void
     {
+        $this->apiHelper->loginUser('test@example.com');
+
         $this->client->request(
             Request::METHOD_POST,
             '/register',

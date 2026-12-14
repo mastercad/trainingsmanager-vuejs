@@ -30,7 +30,7 @@ class TrainingPlanXExercise
     #[Groups(['read', 'write'])]
     private int $id;
 
-    #[ORM\Column(name: 'exercise_order', type: 'integer', nullable: false, options: ['default' => '0', 'comment' => 'ist gedacht um die reihenfolge der übungen nachträglich noch ändern zu können'])]
+    #[ORM\Column(name: 'exercise_order', type: 'integer', nullable: false, options: ['default' => 0, 'comment' => 'ist gedacht um die reihenfolge der übungen nachträglich noch ändern zu können'])]
     #[Groups(['read', 'write'])]
     private int $order = 0;
 

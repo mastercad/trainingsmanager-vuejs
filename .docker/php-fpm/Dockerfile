@@ -1,12 +1,13 @@
-FROM phpdockerio/php:8.1-fpm
-WORKDIR "/application"
+FROM php:8.5.12-fpm-trixie
 
-RUN apt-get update; \
-    apt-get -y --no-install-recommends install \
-        git \
-        php8.1-mysql \
-        php8.1-pcov \
-        php8.1-xdebug \
-        php8.1-yaml; \
-    apt-get clean; \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /usr/share/doc/*
+WORKDIR /application
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git libicu-dev libzip-dev unzip \
+    && docker-php-ext-install -j"$(nproc)" intl pdo_mysql zip \
+    && pecl install pcov \
+    && docker-php-ext-enable pcov \
+    && apt-get clean \
+    && find /var/lib/apt/lists -mindepth 1 -delete
+
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer

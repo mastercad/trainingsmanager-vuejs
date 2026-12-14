@@ -17,7 +17,7 @@ use function file_get_contents;
 final class ExerciseImageUploadControllerTest extends ApiTestCase
 {
     private ApiHelper $apiHelper;
-    private const EXERCISES_ENDPOINT = '/api/exercises/images';
+    private const string EXERCISES_ENDPOINT = '/api/exercises/images';
 
     private vfsStreamDirectory $virtualFileSystem;
 

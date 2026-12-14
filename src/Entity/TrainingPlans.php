@@ -57,7 +57,7 @@ class TrainingPlans
     #[Groups(['read', 'write'])]
     private bool $active = false;
 
-    #[ORM\Column(name: 'sorting', type: 'integer', nullable: false, options: ['default' => '1', 'comment' => 'ist für splitpläne gedacht um die reihenfolge zu beeinflussen'])]
+    #[ORM\Column(name: 'sorting', type: 'integer', nullable: false, options: ['default' => 1, 'comment' => 'ist für splitpläne gedacht um die reihenfolge zu beeinflussen'])]
     #[Groups(['read', 'write'])]
     private int $order = 1;
 

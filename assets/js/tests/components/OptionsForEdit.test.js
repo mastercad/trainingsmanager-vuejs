@@ -1,6 +1,5 @@
 import Vue from 'vue';
-import Vuex from 'vuex';
-import { mount, createLocalVue } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import OptionsForEdit from '../../components/OptionsForEdit.vue';
 import { BootstrapVue, IconsPlugin, DropdownPlugin } from 'bootstrap-vue';
 
@@ -8,8 +7,6 @@ Vue.use(BootstrapVue);
 Vue.use(IconsPlugin);
 Vue.use(DropdownPlugin);
 
-const localVue = createLocalVue();
-localVue.use(Vuex);
 
 describe('OptionsForEdit.vue', () => {
   let wrapper;
@@ -17,8 +14,8 @@ describe('OptionsForEdit.vue', () => {
   test('Test component is loaded without existing or possible options', () => {
     prepareWrapper('exercise', 1234, 'Exercise Option Test Description', [], []);
 
-    expect(wrapper.findComponent('#exercise_options').exists()).toBeTruthy();
-    expect(wrapper.findAllComponents('.exercise_option')).toHaveLength(0);
+    expect(wrapper.find('#exercise_options').exists()).toBeTruthy();
+    expect(wrapper.findAll('.exercise_option')).toHaveLength(0);
   });
 
   test('Test component is loaded without existing but with possible options', () => {
@@ -42,39 +39,39 @@ describe('OptionsForEdit.vue', () => {
 
     prepareWrapper('exercise', 33, 'Exercise Option Test Description', possibleOptions, currentOptions);
 
-    expect(wrapper.findComponent('#exercise_options').exists()).toBeTruthy();
-    expect(wrapper.findAllComponents('.exercise_option')).toHaveLength(2);
+    expect(wrapper.find('#exercise_options').exists()).toBeTruthy();
+    expect(wrapper.findAll('.exercise_option')).toHaveLength(2);
 
-    const option1 = wrapper.findComponent('#exercise_option_33_7');
+    const option1 = wrapper.find('#exercise_option_33_7');
     expect(option1.element.tagName === 'INPUT').toBeTruthy();
     expect(option1.attributes().placeholder).toBe("1");
     expect(option1.element.value).toBe("");
 
-    const option2 = wrapper.findComponent('#exercise_option_33_8');
-    const dropDownCollection = option2.findComponent('ul.dropdown-menu').findAllComponents('li');
+    const option2 = wrapper.find('#exercise_option_33_8');
+    const dropDownCollection = option2.find('ul.dropdown-menu').findAll('li');
     expect(dropDownCollection).toHaveLength(4);
 
     const optionPartNone = dropDownCollection.at(0);
     expect(optionPartNone.element.tagName === 'LI').toBeTruthy();
-    const optionPartNoneLink = optionPartNone.findComponent('#exercise_option_null');
+    const optionPartNoneLink = optionPartNone.find('#exercise_option_null');
     expect(optionPartNoneLink.text()).toBe('None');
     expect(optionPartNoneLink.attributes('class')).toContain('active');
 
     const optionPart1 = dropDownCollection.at(1);
     expect(optionPart1.element.tagName === 'LI').toBeTruthy();
-    const optionPart1Link = optionPart1.findComponent('#exercise_option_33_8_0');
+    const optionPart1Link = optionPart1.find('#exercise_option_33_8_0');
     expect(optionPart1Link.text()).toBe('1');
     expect(optionPart1Link.attributes('class')).not.toContain('active');
 
     const optionPart2 = dropDownCollection.at(2);
     expect(optionPart2.element.tagName === 'LI').toBeTruthy();
-    const optionPart2Link = optionPart2.findComponent('#exercise_option_33_8_1');
+    const optionPart2Link = optionPart2.find('#exercise_option_33_8_1');
     expect(optionPart2Link.text()).toBe('2');
     expect(optionPart2Link.attributes('class')).not.toContain('active');
 
     const optionPart3 = dropDownCollection.at(3);
     expect(optionPart3.element.tagName === 'LI').toBeTruthy();
-    const optionPart3Link = optionPart3.findComponent('#exercise_option_33_8_2');
+    const optionPart3Link = optionPart3.find('#exercise_option_33_8_2');
     expect(optionPart3Link.text()).toBe('3');
     expect(optionPart3Link.attributes('class')).not.toContain('active');
   });
@@ -131,39 +128,39 @@ describe('OptionsForEdit.vue', () => {
     ];
     prepareWrapper('exercise', 33, 'Exercise Option Test Description', possibleOptions, currentOptions);
 
-    expect(wrapper.findComponent('#exercise_options').exists()).toBeTruthy();
-    expect(wrapper.findAllComponents('.exercise_option')).toHaveLength(2);
+    expect(wrapper.find('#exercise_options').exists()).toBeTruthy();
+    expect(wrapper.findAll('.exercise_option')).toHaveLength(2);
 
-    const option1 = wrapper.findComponent('#exercise_option_33_7');
+    const option1 = wrapper.find('#exercise_option_33_7');
     expect(option1.element.tagName === 'INPUT').toBeTruthy();
     expect(option1.attributes().placeholder).toBe("1");
     expect(option1.element.value).toBe("5");
 
-    const option2 = wrapper.findComponent('#exercise_option_33_8');
-    const dropDownCollection = option2.findComponent('ul.dropdown-menu').findAllComponents('li');
+    const option2 = wrapper.find('#exercise_option_33_8');
+    const dropDownCollection = option2.find('ul.dropdown-menu').findAll('li');
     expect(dropDownCollection).toHaveLength(4);
 
     const optionPartNone = dropDownCollection.at(0);
     expect(optionPartNone.element.tagName === 'LI').toBeTruthy();
-    const optionPartNoneLink = optionPartNone.findComponent('#exercise_option_null');
+    const optionPartNoneLink = optionPartNone.find('#exercise_option_null');
     expect(optionPartNoneLink.text()).toBe('None');
     expect(optionPartNoneLink.attributes('class')).not.toContain('active');
 
     const optionPart1 = dropDownCollection.at(1);
     expect(optionPart1.element.tagName === 'LI').toBeTruthy();
-    const optionPart1Link = optionPart1.findComponent('#exercise_option_33_8_0');
+    const optionPart1Link = optionPart1.find('#exercise_option_33_8_0');
     expect(optionPart1Link.text()).toBe('1');
     expect(optionPart1Link.attributes('class')).not.toContain('active');
 
     const optionPart2 = dropDownCollection.at(2);
     expect(optionPart2.element.tagName === 'LI').toBeTruthy();
-    const optionPart2Link = optionPart2.findComponent('#exercise_option_33_8_1');
+    const optionPart2Link = optionPart2.find('#exercise_option_33_8_1');
     expect(optionPart2Link.text()).toBe('2');
     expect(optionPart2Link.attributes('class')).toContain('active');
 
     const optionPart3 = dropDownCollection.at(3);
     expect(optionPart3.element.tagName === 'LI').toBeTruthy();
-    const optionPart3Link = optionPart3.findComponent('#exercise_option_33_8_2');
+    const optionPart3Link = optionPart3.find('#exercise_option_33_8_2');
     expect(optionPart3Link.text()).toBe('3');
     expect(optionPart3Link.attributes('class')).not.toContain('active');
   });
@@ -172,7 +169,7 @@ describe('OptionsForEdit.vue', () => {
   {
     wrapper = mount(
       OptionsForEdit, {
-        propsData: {
+        props: {
           type: type,
           identifier: identifier,
           description: description,
@@ -180,7 +177,6 @@ describe('OptionsForEdit.vue', () => {
           currentOptions: currentOptions,
           additionalOptions: additionalOptions
         },
-        localVue
       }
     );
   }

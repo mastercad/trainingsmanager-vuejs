@@ -11,10 +11,13 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
+use ApiPlatform\OpenApi\Model\Operation;
+use ApiPlatform\OpenApi\Model\Parameter;
+use ApiPlatform\OpenApi\Model\RequestBody;
 use App\Controller\ExerciseImageController;
 use App\Controller\ExerciseImageDeleteController;
 use App\Controller\ExerciseImageUploadController;
-use App\Controller\UploadImageDeleteController;
+use ArrayObject;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -34,18 +37,9 @@ use Symfony\Component\Validator\Constraints as Assert;
             requirements: ['id' => '\d+'],
             controller: ExerciseImageController::class,
             read: false,
-            openapiContext: [
-                'parameters' => [
-                    [
-                        'name' => 'id',
-                        'in' => 'path',
-                        'description' => 'id of exercise',
-                        'type' => 'integer',
-                        'required' => true,
-                        'example' => 1,
-                    ],
-                ],
-            ],
+            openapi: new Operation(parameters: [
+                new Parameter(name: 'id', in: 'path', description: 'id of exercise', required: true, schema: ['type' => 'integer']),
+            ]),
         ),
         new Get(),
         new GetCollection(),
@@ -54,50 +48,21 @@ use Symfony\Component\Validator\Constraints as Assert;
             uriTemplate: '/exercises/images',
             controller: ExerciseImageUploadController::class,
             deserialize: false,
-            openapiContext: [
-                'requestBody' => [
-                    'description' => 'File upload to an existing resource (exercise)',
-                    'required' => true,
-                    'content' => [
-                        'multipart/form-data' => [
-                            'schema' => [
-                                'type' => 'object',
-                                'properties' => [
-                                    'file' => [
-                                        'type' => 'string',
-                                        'format' => 'binary',
-                                        'description' => 'image path name for exercise',
-                                    ],
-                                ],
-                            ],
+            openapi: new Operation(requestBody: new RequestBody(
+                description: 'File upload to an existing resource (exercise)',
+                content: new ArrayObject([
+                    'multipart/form-data' => [
+                        'schema' => [
+                            'type' => 'object',
+                            'properties' => ['file' => ['type' => 'string', 'format' => 'binary']],
                         ],
                     ],
-                ],
-            ],
+                ]),
+                required: true,
+            )),
         ),
         new Patch(),
         new Put(),
-        new Delete(
-            uriTemplate: '/uploads/image/{fileName}',
-            deserialize: false,
-            requirements: ['fileName' => '[a-zA-Z0-9=]+'],
-            controller: UploadImageDeleteController::class,
-            read: false,
-            openapiContext: [
-                'parameters' => [
-                    [
-                        'name' => 'fileName',
-                        'in' => 'path',
-                        'description' => 'fileName of image',
-                        'schema' => [
-                            'type' => 'string'
-                        ],
-                        'required' => true,
-                        'example' => 'a25pZWJldWdlLW11c2tlbGdydXBwZW4tMzg3NTM5LW0tbi02NGFkYTc4MDkwNzI2LmpwZw=='
-                    ]
-                ]
-            ]
-        ),
         new Delete(
             uriTemplate: '/exercises/{id}/image/{fileName}',
             deserialize: false,
@@ -107,28 +72,10 @@ use Symfony\Component\Validator\Constraints as Assert;
             ],
             controller: ExerciseImageDeleteController::class,
             read: false,
-            openapiContext: [
-                'parameters' => [
-                    [
-                        'name' => 'id',
-                        'in' => 'path',
-                        'description' => 'id of exercise',
-                        'type' => 'integer',
-                        'required' => true,
-                        'example' => 1
-                    ],
-                    [
-                        'name' => 'fileName',
-                        'in' => 'path',
-                        'description' => 'fileName of image',
-                        'schema' => [
-                            'type' => 'string'
-                        ],
-                        'required' => true,
-                        'example' => 'a25pZWJldWdlLW11c2tlbGdydXBwZW4tMzg3NTM5LW0tbi02NGFkYTc4MDkwNzI2LmpwZw=='
-                    ]
-                ]
-            ]
+            openapi: new Operation(parameters: [
+                new Parameter(name: 'id', in: 'path', description: 'id of exercise', required: true, schema: ['type' => 'integer']),
+                new Parameter(name: 'fileName', in: 'path', description: 'fileName of image', required: true, schema: ['type' => 'string']),
+            ])
         ),
         new Delete()
     ],

@@ -17,10 +17,15 @@ final class UploadImageDeleteController extends AbstractController
 {
     public function __invoke(Request $request, FileUploader $fileUploader, string $fileName): Response
     {
+        $decoded = base64_decode($fileName, true);
+        if ($decoded === false) {
+            return $this->json(['success' => false], 400);
+        }
+
         return $this->json(
             [
                 'success' => $fileUploader->delete(
-                    base64_decode($fileName),
+                    $decoded,
                     $this->getUser()->getUserIdentifier()
                 )
             ]

@@ -9,7 +9,7 @@
 import axios from "axios";
 import Vue from 'vue';
 
-Vue.config.devtools = true;
+Vue.config.devtools = process.env.NODE_ENV !== "production";
 
 import App from './components/App.vue';
 import router from './router/index.js';
@@ -48,6 +48,9 @@ axios.interceptors.response.use(
   async function(error) {
     // Any status codes that falls outside the range of 2xx cause this function to trigger
     // Do something with response error
+    if (!error.response || !error.config) {
+      return Promise.reject(error);
+    }
     const originalRequest = error.config;
     if (
       401 === error.response.status
@@ -92,7 +95,6 @@ axios.interceptors.request.use(
 const app = new Vue({
   components: { App },
   render: h => h(App),
-  template: '<App/>',
   router,
   store
 });

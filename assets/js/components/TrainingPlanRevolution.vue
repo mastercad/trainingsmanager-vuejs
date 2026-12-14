@@ -250,7 +250,6 @@
 import draggable from 'vuedraggable';
 import OptionFunctions from "../shared/optionFunctions.js";
 
-import {v4} from "uuid";
 
 export default {
   name: "TrainingPlanView",
@@ -518,7 +517,7 @@ export default {
     generateTrainingPlanExercise() {
       let trainingPlanExercise = {};
       trainingPlanExercise.exercise = this.selectedExercise;
-      trainingPlanExercise.id = v4();
+      trainingPlanExercise.id = crypto.randomUUID();
       trainingPlanExercise.order = 0;
       trainingPlanExercise.remark = '';
       trainingPlanExercise.trainingPlan = '/api/training_plan/'+this.id;
@@ -529,9 +528,9 @@ export default {
     generateTrainingPlanXExerciseOption(trainingPlanExercise, exerciseOption, value) {
       let trainingPlanXExerciseOption = {};
       trainingPlanXExerciseOption.exerciseOption = exerciseOption;
-      trainingPlanXExerciseOption.id = v4();
+      trainingPlanXExerciseOption.id = crypto.randomUUID();
       trainingPlanXExerciseOption.optionValue = value;
-      trainingPlanXExerciseOption.trainingPlanXExercise = null !== trainingPlanExercise.id ? '/api/training_plan_x_exercises/'+trainingPlanExercise.id : v4();
+      trainingPlanXExerciseOption.trainingPlanXExercise = null !== trainingPlanExercise.id ? '/api/training_plan_x_exercises/'+trainingPlanExercise.id : crypto.randomUUID();
 
       return trainingPlanXExerciseOption;
     },

@@ -1,23 +1,19 @@
-import Vuex from 'vuex';
-import { mount, createLocalVue } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import Muscle from '../../components/Muscle.vue';
 
-const localVue = createLocalVue();
-localVue.use(Vuex);
 
 describe('Muscle.vue', () => {
   let wrapper;
   beforeEach(() => {
     wrapper = mount(
       Muscle, {
-        propsData: {
+        props: {
           muscle: {
             id: 1234,
             name: "Test Muscle",
             seoLink: "test_muscle_seo_link"
           }
         },
-        localVue
       }
     );
   });

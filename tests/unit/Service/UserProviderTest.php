@@ -21,7 +21,7 @@ class UserProviderTest extends TestCase
     private UserProvider $userProvider;
     private TokenStorageInterface|MockObject $tokenStorageMock;
     private EntityManagerInterface|MockObject $entityManagerMock;
-    private const USER_IDENTIFIER = 'USER_IDENTIFIER';
+    private const string USER_IDENTIFIER = 'USER_IDENTIFIER';
 
     public function setUp(): void
     {

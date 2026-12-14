@@ -13,6 +13,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\OpenApi\Model\Operation;
+use ApiPlatform\OpenApi\Model\Parameter;
 use ApiPlatform\OpenApi\Model\RequestBody;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\Controller\DeviceImageController;
@@ -45,18 +46,9 @@ use Symfony\Component\Validator\Constraints as Assert;
             requirements: ['id' => '\d+'],
             controller: DeviceImageController::class,
             read: false,
-            openapiContext: [
-                'parameters' => [
-                    [
-                        'name' => 'id',
-                        'in' => 'path',
-                        'description' => 'id of device',
-                        'type' => 'integer',
-                        'required' => true,
-                        'example' => 1
-                    ]
-                ]
-            ]
+            openapi: new Operation(parameters: [
+                new Parameter(name: 'id', in: 'path', description: 'id of device', required: true, schema: ['type' => 'integer']),
+            ])
         ),
         new Get(),
         new GetCollection(),
@@ -94,20 +86,9 @@ use Symfony\Component\Validator\Constraints as Assert;
             requirements: ['fileName' => '[a-zA-Z0-9=]+'],
             controller: UploadImageDeleteController::class,
             read: false,
-            openapiContext: [
-                'parameters' => [
-                    [
-                        'name' => 'fileName',
-                        'in' => 'path',
-                        'description' => 'fileName of image',
-                        'schema' => [
-                            'type' => 'string'
-                        ],
-                        'required' => true,
-                        'example' => 'a25pZWJldWdlLW11c2tlbGdydXBwZW4tMzg3NTM5LW0tbi02NGFkYTc4MDkwNzI2LmpwZw=='
-                    ]
-                ]
-            ]
+            openapi: new Operation(parameters: [
+                new Parameter(name: 'fileName', in: 'path', description: 'fileName of image', required: true, schema: ['type' => 'string']),
+            ])
         ),
         new Delete(
             name: 'deleteDeviceImage',
@@ -119,28 +100,10 @@ use Symfony\Component\Validator\Constraints as Assert;
             ],
             controller: DeviceImageDeleteController::class,
             read: false,
-            openapiContext: [
-                'parameters' => [
-                    [
-                        'name' => 'id',
-                        'in' => 'path',
-                        'description' => 'id of device',
-                        'type' => 'integer',
-                        'required' => true,
-                        'example' => 1
-                    ],
-                    [
-                        'name' => 'fileName',
-                        'in' => 'path',
-                        'description' => 'fileName of image',
-                        'schema' => [
-                            'type' => 'string'
-                        ],
-                        'required' => true,
-                        'example' => 'a25pZWJldWdlLW11c2tlbGdydXBwZW4tMzg3NTM5LW0tbi02NGFkYTc4MDkwNzI2LmpwZw=='
-                    ]
-                ]
-            ]
+            openapi: new Operation(parameters: [
+                new Parameter(name: 'id', in: 'path', description: 'id of device', required: true, schema: ['type' => 'integer']),
+                new Parameter(name: 'fileName', in: 'path', description: 'fileName of image', required: true, schema: ['type' => 'string']),
+            ])
         ),
         new Delete()
     ],
@@ -156,8 +119,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiFilter(PropertyFilter::class)]
 class Devices
 {
-    private const READ_GROUP = 'device:read';
-    private const WRITE_GROUP = 'device:write';
+    private const string READ_GROUP = 'device:read';
+    private const string WRITE_GROUP = 'device:write';
 
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]

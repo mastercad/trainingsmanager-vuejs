@@ -28,6 +28,7 @@ class UserFixture extends Fixture
 
         $user->setPassword($this->passwordHasher->hashPassword($user, '$3CR3T'));
 
+        $user->setRoles(['ROLE_ADMIN']);
         $manager->persist($user);
 
         $anotherUser = new Users();
@@ -38,6 +39,7 @@ class UserFixture extends Fixture
 
         $anotherUser->setPassword($this->passwordHasher->hashPassword($anotherUser, '$3CR3T'));
 
+        $anotherUser->setRoles(['ROLE_ADMIN']);
         $manager->persist($anotherUser);
 
         $firstDevice = new Devices();

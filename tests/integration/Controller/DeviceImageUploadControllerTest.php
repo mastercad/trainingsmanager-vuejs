@@ -17,7 +17,7 @@ use function file_get_contents;
 final class DeviceImageUploadControllerTest extends ApiTestCase
 {
     private ApiHelper $apiHelper;
-    private const DEVICES_ENDPOINT = '/api/devices/images';
+    private const string DEVICES_ENDPOINT = '/api/devices/images';
 
     private vfsStreamDirectory $virtualFileSystem;
 

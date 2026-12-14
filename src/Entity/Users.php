@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\Uuid;
@@ -12,12 +14,13 @@ use Ramsey\Uuid\UuidInterface;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Serializer\Annotation\Ignore;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Users
  */
-#[ApiResource(formats: ['json'])]
+#[ApiResource(operations: [new Get(), new GetCollection()], formats: ['json'], security: "is_granted('ROLE_ADMIN')")]
 #[ORM\Table(name: 'users')]
 #[ORM\Index(name: 'IDX_users_id', columns: ['id'])]
 #[ORM\Index(name: 'IDX_users_state', columns: ['state'])]
@@ -241,6 +244,7 @@ class Users implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    #[Ignore]
     public function getPlainPassword(): string|null
     {
         return $this->plainPassword;
@@ -260,6 +264,7 @@ class Users implements UserInterface, PasswordAuthenticatedUserInterface
      *
      * @see PasswordAuthenticatedUserInterface
      */
+    #[Ignore]
     public function getPassword(): string
     {
         return $this->password;
@@ -408,6 +413,7 @@ class Users implements UserInterface, PasswordAuthenticatedUserInterface
     /**
      * Get the value of sessionId.
      */
+    #[Ignore]
     public function getSessionId(): string|null
     {
         return $this->sessionId;
@@ -462,6 +468,7 @@ class Users implements UserInterface, PasswordAuthenticatedUserInterface
     /**
      * Get the value of validateHash.
      */
+    #[Ignore]
     public function getValidateHash(): string|null
     {
         return $this->validateHash;

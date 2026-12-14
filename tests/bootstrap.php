@@ -42,13 +42,6 @@ if (! $process->isSuccessful()) {
     throw new ProcessFailedException($process);
 }
 
-$process = new Process(['php', CONSOLE_CMD, 'doctrine:schema:create', NO_INTERACTION]);
-$process->run();
-
-if (! $process->isSuccessful()) {
-    throw new ProcessFailedException($process);
-}
-
 $process = new Process(['php', CONSOLE_CMD, 'doctrine:migrations:migrate', NO_INTERACTION, '--allow-no-migration']);
 $process->run();
 

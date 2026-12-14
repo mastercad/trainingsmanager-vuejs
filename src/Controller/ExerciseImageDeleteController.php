@@ -9,7 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 
 use function base64_decode;
+use function basename;
 use function file_exists;
+use function preg_match;
 use function unlink;
 
 #[AsController]
@@ -17,7 +19,15 @@ final class ExerciseImageDeleteController extends AbstractController
 {
     public function __invoke(int $id, string $fileName, string $dynamicContentDirectory): Response
     {
-        $filePathName = $dynamicContentDirectory . '/exercises/' . $id . '/' . base64_decode($fileName);
+        $decoded = base64_decode($fileName, true);
+        if (
+            $decoded === false || $decoded !== basename($decoded)
+            || ! preg_match('/\A[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp)\z/i', $decoded)
+        ) {
+            return $this->json(['success' => false], 400);
+        }
+
+        $filePathName = $dynamicContentDirectory . '/exercises/' . $id . '/' . $decoded;
 
         if (! file_exists($filePathName)) {
             return $this->json([

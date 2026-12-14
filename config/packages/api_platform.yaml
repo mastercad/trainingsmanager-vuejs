@@ -1,5 +1,5 @@
 api_platform:
-#    metadata_backward_compatibility_layer: false
+    use_symfony_listeners: true
     defaults:
         pagination_enabled: false
     eager_loading:
@@ -7,7 +7,6 @@ api_platform:
       force_eager: false # deactivated now because i got to many join exception in trainingPlanExercise loading
 
     swagger:
-        versions: [3]
         api_keys:
             apiKey:
                 name: Authorization

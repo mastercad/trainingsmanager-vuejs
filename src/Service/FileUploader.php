@@ -11,14 +11,18 @@ use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\UrlHelper;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
+use function basename;
+use function bin2hex;
 use function file_exists;
 use function is_dir;
 use function mkdir;
 use function pathinfo;
+use function preg_match;
+use function random_bytes;
 use function str_replace;
-use function uniqid;
 use function unlink;
 
 use const PATHINFO_FILENAME;
@@ -41,9 +45,15 @@ class FileUploader
 
     public function upload(UploadedFile $file, string $userIdentifier): string
     {
+        $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        $extension = $file->isValid() ? ($extensions[$file->getMimeType()] ?? null) : null;
+        if ($extension === null || $file->getSize() > 5 * 1024 * 1024) {
+            throw new BadRequestHttpException('Upload a JPEG, PNG or WebP image up to 5 MB.');
+        }
+
         $originalFilename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $safeFilename = $this->slugger->slug($originalFilename);
-        $fileName = $safeFilename . '-' . uniqid() . '.' . $file->guessExtension();
+        $fileName = $safeFilename . '-' . bin2hex(random_bytes(12)) . '.' . $extension;
 
         try {
             $file->move($this->uploadsDirectory . '/' . $userIdentifier, $fileName);
@@ -80,6 +90,10 @@ class FileUploader
 
     public function delete(string $fileName, string $userIdentifier): bool
     {
+        if ($fileName !== basename($fileName) || ! preg_match('/\A[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp)\z/i', $fileName)) {
+            return false;
+        }
+
         $absoluteFilePath = $this->uploadsDirectory . '/' . $userIdentifier . '/' . $fileName;
         if (! file_exists($absoluteFilePath)) {
             return true;

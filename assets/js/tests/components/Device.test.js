@@ -1,9 +1,9 @@
+import Vue from 'vue';
 import Vuex from 'vuex';
-import { mount, createLocalVue } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import Device from '../../components/Device.vue';
 
-const localVue = createLocalVue();
-localVue.use(Vuex);
+Vue.use(Vuex);
 
 let actions, store, storeParams;
 
@@ -21,16 +21,14 @@ describe('Device.vue', () => {
   beforeEach(() => {
     wrapper = mount(
       Device, {
-        $store: {store},
-        propsData: {
+        props: {
           device: {
             id: 1234,
             name: "Test Device"
           },
           possibleDeviceOptions: []
         },
-        store,
-        localVue
+        global: { mocks: { $store: store } }
       }
     );
 
