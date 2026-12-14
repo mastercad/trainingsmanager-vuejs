@@ -17,6 +17,7 @@ services:
       TRUSTED_PROXIES: REMOTE_ADDR
       JWT_SECRET_KEY: /run/app-secrets/private.pem
       JWT_PUBLIC_KEY: /run/app-secrets/public.pem
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-}
       CORS_ALLOW_ORIGIN: '^https://trainingsmanager\.org$'
     ports:
       - "127.0.0.1:18092:80"
