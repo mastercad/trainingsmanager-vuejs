@@ -13,6 +13,10 @@ use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
+use function bin2hex;
+use function getenv;
+use function random_bytes;
+
 class UserFixture extends Fixture implements OrderedFixtureInterface
 {
     public function __construct(private UserPasswordHasherInterface $passwordHasher)
@@ -26,13 +30,14 @@ class UserFixture extends Fixture implements OrderedFixtureInterface
 
     public function load(ObjectManager $manager): void
     {
+        $password = getenv('TRAINING_FIXTURE_PASSWORD') ?: bin2hex(random_bytes(24));
         $user = new Users();
         $user->setFirstName('first name');
         $user->setLastName('last name');
         $user->setLogin('test@example.com');
         $user->setEmail('test@example.com');
 
-        $user->setPassword($this->passwordHasher->hashPassword($user, '$3CR3T'));
+        $user->setPassword($this->passwordHasher->hashPassword($user, $password));
 
         $user->setRoles(['ROLE_ADMIN']);
         $manager->persist($user);
@@ -43,7 +48,7 @@ class UserFixture extends Fixture implements OrderedFixtureInterface
         $anotherUser->setLogin('another_user_test@example.com');
         $anotherUser->setEmail('another_user_test@example.com');
 
-        $anotherUser->setPassword($this->passwordHasher->hashPassword($anotherUser, '$3CR3T'));
+        $anotherUser->setPassword($this->passwordHasher->hashPassword($anotherUser, $password));
 
         $anotherUser->setRoles(['ROLE_ADMIN']);
         $manager->persist($anotherUser);

@@ -11,6 +11,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\TestContainer;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+use function getenv;
+
 final class ApiHelper
 {
     private ContainerInterface $container;
@@ -45,7 +47,7 @@ final class ApiHelper
             '/api/login_check',
             [
                 'email' => $email,
-                'password' => '$3CR3T'
+                'password' => (string) getenv('TRAINING_FIXTURE_PASSWORD')
             ]
         );
 

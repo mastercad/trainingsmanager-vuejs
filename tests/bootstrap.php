@@ -28,6 +28,17 @@ if (file_exists(dirname(__DIR__) . '/config/bootstrap.php')) {
     (new Dotenv())->bootEnv(dirname(__DIR__) . '/.env');
 }
 
+$fixturePassword = bin2hex(random_bytes(24));
+$fixturePasswordPath = dirname(__DIR__) . '/var/test-fixture-password';
+(new Filesystem())->dumpFile($fixturePasswordPath, $fixturePassword);
+chmod($fixturePasswordPath, 0600);
+putenv('TRAINING_FIXTURE_PASSWORD=' . $fixturePassword);
+$_ENV['TRAINING_FIXTURE_PASSWORD'] = $fixturePassword;
+$_SERVER['TRAINING_FIXTURE_PASSWORD'] = $fixturePassword;
+
+$keys = new Process(['php', CONSOLE_CMD, 'lexik:jwt:generate-keypair', '--env=test', '--skip-if-exists', NO_INTERACTION]);
+$keys->mustRun();
+
 $process = new Process(['php', CONSOLE_CMD, 'doctrine:database:drop', NO_INTERACTION, '--if-exists', '--force']);
 $process->run();
 

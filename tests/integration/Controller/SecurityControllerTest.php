@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Email;
 
 use function bin2hex;
+use function getenv;
 use function json_decode;
 use function json_encode;
 use function preg_match;
@@ -43,7 +44,7 @@ final class SecurityControllerTest extends ApiTestCase
                 'headers' => ['CONTENT_TYPE' => 'application/json'],
                 'body' => json_encode([
                     'email' => 'test@example.com',
-                    'password' => '$3CR3T'
+                    'password' => (string) getenv('TRAINING_FIXTURE_PASSWORD')
                 ])
             ]
         );
@@ -97,7 +98,7 @@ final class SecurityControllerTest extends ApiTestCase
                 'headers' => ['CONTENT_TYPE' => 'application/json'],
                 'body' => json_encode([
                     'email' => 'test@example.com',
-                    'password' => '$3CR3T'
+                    'password' => (string) getenv('TRAINING_FIXTURE_PASSWORD')
                 ])
             ]
         );
@@ -121,7 +122,7 @@ final class SecurityControllerTest extends ApiTestCase
                 'headers' => ['CONTENT_TYPE' => 'application/json'],
                 'body' => json_encode([
                     'email' => 'test2@example.com',
-                    'password' => '$3CR3T'
+                    'password' => (string) getenv('TRAINING_FIXTURE_PASSWORD')
                 ])
             ]
         );

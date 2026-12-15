@@ -7,6 +7,9 @@ case "$database" in
   mysql://*@mysql_tests:3306/trainingsmanager-vuejs_test\?*) ;;
   *) echo "Die Konfiguration verweist nicht auf die isolierte Testdatenbank." >&2; exit 1 ;;
 esac
+if [[ -z "${TRAINING_ADMIN_E2E_PASSWORD:-}" ]]; then
+  TRAINING_ADMIN_E2E_PASSWORD=$(docker compose exec -T php-fpm cat /application/var/test-fixture-password)
+fi
 port=18778
 temporary=$(docker compose exec -T php-fpm mktemp -d /tmp/tm-admin-e2e.XXXXXXXX)
 temporary=${temporary//$'\r'/}
@@ -69,6 +72,6 @@ curl -sf "$origin/__training_e2e" >/dev/null
 TRAINING_ADMIN_E2E_URL="$origin" TRAINING_E2E_URL="$origin" \
   TRAINING_E2E_SMTP_URL="${TRAINING_E2E_SMTP_URL:-http://127.0.0.1:58001}" \
   TRAINING_ADMIN_E2E_USER="${TRAINING_ADMIN_E2E_USER:-test@example.com}" \
-  TRAINING_ADMIN_E2E_PASSWORD="${TRAINING_ADMIN_E2E_PASSWORD:-\$3CR3T}" \
+  TRAINING_ADMIN_E2E_PASSWORD="$TRAINING_ADMIN_E2E_PASSWORD" \
   TRAINING_E2E_CHROME="${TRAINING_E2E_CHROME:-/usr/bin/google-chrome}" \
   nice -n 12 npm run test:e2e -- tests/browser/admin-backend.spec.js --workers=1 "$@"

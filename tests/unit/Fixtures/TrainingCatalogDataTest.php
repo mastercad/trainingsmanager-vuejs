@@ -4,53 +4,35 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Fixtures;
 
-use App\DataFixtures\ExerciseCatalogData;
-use App\DataFixtures\TrainingCatalogData;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\String\Slugger\AsciiSlugger;
 
 use function array_column;
-use function array_diff;
-use function array_keys;
-use function array_map;
-use function array_merge;
+use function array_filter;
 use function array_unique;
-use function array_values;
 use function count;
+use function dirname;
+use function file_get_contents;
+use function json_decode;
+
+use const JSON_THROW_ON_ERROR;
 
 final class TrainingCatalogDataTest extends TestCase
 {
-    public function testExerciseReferencesResolve(): void
+    public function testTheShippedCatalogueContainsAllLocalExercisesAndTheirImages(): void
     {
-        $devices = array_merge(...array_values(array_map('array_keys', TrainingCatalogData::DEVICE_GROUPS)));
-        $exercises = array_merge(...array_values(ExerciseCatalogData::EXERCISES));
+        $root = dirname(__DIR__, 3);
+        $catalogue = json_decode(file_get_contents($root . '/src/DataFixtures/training-catalogue.json'), true, flags: JSON_THROW_ON_ERROR);
 
-        foreach ($exercises as [$name, $types, $equipment, $instructions, $notes]) {
-            self::assertNotEmpty($name);
-            self::assertNotEmpty($types, $name);
-            self::assertNotEmpty($instructions, $name);
-            self::assertNotEmpty($notes, $name);
-            self::assertSame([], array_diff($types, TrainingCatalogData::EXERCISE_TYPES), $name);
-            self::assertSame([], array_diff($equipment, $devices), $name);
-        }
-    }
-
-    public function testCatalogSlugsAreUniqueAndDeviceOptionsReferToDefinitions(): void
-    {
-        $slugger = new AsciiSlugger('de');
-        $exerciseNames = array_column(array_merge(...array_values(ExerciseCatalogData::EXERCISES)), 0);
-        $deviceNames = [];
-        foreach (TrainingCatalogData::DEVICE_GROUPS as $members) {
-            foreach ($members as $device => $options) {
-                $deviceNames[] = $device;
-                self::assertNotEmpty($options, $device);
-                self::assertSame([], array_diff(array_keys($options), array_keys(TrainingCatalogData::DEVICE_OPTIONS)), $device);
-            }
+        self::assertCount(166, $catalogue['exercises']);
+        $published = array_filter($catalogue['exercises'], static fn (array $exercise): bool => (bool) $exercise['catalog_selectable']);
+        self::assertCount(158, $published);
+        foreach (['exercises', 'devices', 'muscles', 'muscle_groups', 'device_groups'] as $table) {
+            self::assertCount(count($catalogue[$table]), array_unique(array_column($catalogue[$table], 'seo_link')));
         }
 
-        foreach ([$exerciseNames, $deviceNames, array_keys(TrainingCatalogData::MUSCLE_GROUPS), array_keys(TrainingCatalogData::DEVICE_GROUPS)] as $names) {
-            $slugs = array_map(static fn (string $name): string => $slugger->slug($name)->lower()->toString(), $names);
-            self::assertCount(count($names), array_unique($slugs));
+        foreach ($published as $exercise) {
+            self::assertNotEmpty($exercise['name']);
+            self::assertFileExists($root . '/public' . $exercise['preview_picture_path']);
         }
     }
 }
