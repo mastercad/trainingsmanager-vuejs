@@ -1,17 +1,3190 @@
 <template>
-  <div>
-    <div class="row col">
-      <h1>Homepage</h1>
+  <div
+    class="tm-workspace"
+    :class="'tm-workspace--' + section"
+  >
+    <header class="tm-pagehead">
+      <div>
+        <p
+          v-if="section === 'overview' || (section === 'workout' && !session)"
+          class="tm-date"
+        >
+          {{ todayLabel }}
+        </p>
+        <h1>{{ heading }}</h1>
+      </div>
+      <app-link
+        v-if="section === 'library' || section === 'history'"
+        class="tm-button tm-secondary"
+        to="/training"
+      >
+        <b-icon
+          aria-hidden="true"
+          icon="play-fill"
+        /> {{ session ? 'Training fortsetzen' : 'Zum Training' }}
+      </app-link>
+    </header>
+    <div
+      class="tm-screen-reader"
+      role="region"
+      aria-label="Trainingshinweis"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      {{ workoutAnnouncement }}
     </div>
+    <p
+      v-if="workspaceLoading"
+      role="status"
+    >
+      Deine Trainingsdaten werden geladen …
+    </p>
+    <div
+      v-else-if="storageError"
+      class="tm-warning"
+      role="alert"
+    >
+      <p>{{ storageError }}</p>
+      <button
+        v-if="workspaceReady && !storageConflict"
+        type="button"
+        class="tm-link"
+        @click="persist"
+      >
+        Speichern erneut versuchen
+      </button>
+      <button
+        v-if="!workspaceReady"
+        type="button"
+        class="tm-link"
+        @click="reloadWorkspace"
+      >
+        Trainingsdaten erneut laden
+      </button>
+      <button
+        v-if="storageConflict && !conflictRemote"
+        type="button"
+        class="tm-link"
+        :disabled="conflictLoading"
+        @click="inspectConflict"
+      >
+        {{ conflictLoading ? 'Stände werden geladen …' : 'Änderungen vergleichen' }}
+      </button>
+    </div>
+    <p
+      v-else-if="workspaceReady"
+      class="tm-save-status"
+      role="status"
+      aria-label="Speicherstatus"
+    >
+      {{ saving ? 'Deine Änderungen werden gespeichert …' : hasUnsavedChanges ? 'Deine Änderungen sind noch offen. Lass diese Seite geöffnet.' : 'Dein Trainingsstand ist im Konto gespeichert.' }}
+    </p>
+    <section
+      v-if="storageConflict && conflictRemote"
+      class="tm-card tm-conflict"
+      aria-label="Änderungen vergleichen"
+    >
+      <h2>Änderungen vergleichen</h2>
+      <p>Wähle bei Überschneidungen, welchen Stand du übernehmen möchtest. Änderungen in getrennten Bereichen lassen sich zusammenführen.</p>
+      <fieldset
+        v-for="group in changedGroups"
+        :key="group.key"
+      >
+        <legend>{{ group.label }}</legend>
+        <div class="tm-conflict-choices">
+          <div
+            v-for="side in conflictSides"
+            :key="side.key"
+          >
+            <label v-if="group.conflict">
+              <input
+                v-model="conflictDecisions[group.key]"
+                type="radio"
+                :name="'conflict-' + group.key"
+                :value="side.key"
+              >
+              {{ side.label }}
+            </label>
+            <strong v-else>{{ side.label }}</strong>
+            <ul>
+              <li
+                v-for="line in conflictSummary(group.key, side.key)"
+                :key="line"
+              >
+                {{ line }}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </fieldset>
+      <button
+        type="button"
+        class="tm-button tm-primary"
+        :disabled="!canResolveConflict"
+        @click="resolveConflict"
+      >
+        Auswahl speichern
+      </button>
+      <p
+        v-if="conflictError"
+        role="alert"
+      >
+        {{ conflictError }}
+      </p>
+    </section>
+    <fieldset
+      class="tm-workspace tm-workspace-content"
+      :disabled="authenticated && !workspaceReady"
+    >
+      <div
+        v-if="section === 'guide' && catalogError"
+        class="tm-card"
+        role="alert"
+      >
+        <p>Die begleiteten Übungen konnten nicht geladen werden.</p>
+        <button
+          type="button"
+          class="tm-button tm-secondary"
+          @click="loadCatalog"
+        >
+          Erneut versuchen
+        </button>
+      </div>
+      <p
+        v-else-if="section === 'guide' && (catalogLoading || guestRestoring)"
+        role="status"
+      >
+        Die begleiteten Übungen werden geladen.
+      </p>
+      <beginner-guide
+        v-else-if="section === 'guide' && !catalogLoading && (!authenticated || workspaceReady)"
+        :guidance="guidance || guestGuidance"
+        :unit="guidedPreview"
+        :authenticated="authenticated"
+        :devices="guideDevices"
+        :catalogue="exercises"
+        :practice="guidanceNext"
+        :running="Boolean(session)"
+        :scheduled-plan="guidedProgram"
+        :has-active-plan="Boolean(activeProgram)"
+        :sign-in-target="guideReturnPath"
+        :increased="Boolean(guidanceIncrease)"
+        @increase="guidanceIncrease = $event"
+        @preview="previewGuidance"
+        @choice="chooseGuidedExercise"
+        @start="startGuidedWorkout"
+        @schedule="scheduleGuidance"
+        @apply="applyGuidedProposal"
+      />
 
-    <div class="row col">
-      <p>This is the homepage of our vue.js application.</p>
-    </div>
+      <template v-if="section === 'overview'">
+        <section
+          v-if="!authenticated && !session"
+          class="tm-hero"
+          aria-labelledby="hero-title"
+        >
+          <img
+            :src="trainingHero"
+            class="tm-hero-image"
+            alt="Trainingsraum mit Kraftgeräten, freier Mattenfläche und Calisthenics-Stange mit Ringen"
+            fetchpriority="high"
+          >
+          <div class="tm-hero-copy">
+            <h2 id="hero-title">
+              Mach dein Training <em>zu deinem.</em>
+            </h2>
+            <div class="tm-hero-links">
+              <app-link
+                class="tm-button tm-hero-action"
+                to="/einstieg"
+              >
+                Erste Einheit finden <b-icon
+                  aria-hidden="true"
+                  icon="arrow-up-right"
+                />
+              </app-link>
+              <app-link
+                class="tm-link"
+                to="/training?start=beispiel"
+              >
+                Erste Einheit ausprobieren
+              </app-link>
+            </div>
+          </div>
+        </section>
+        <div
+          v-else
+          class="tm-overview tm-start-overview"
+        >
+          <section
+            class="tm-card tm-next"
+            aria-label="Nächster Schritt"
+          >
+            <div class="tm-sectionhead">
+              <b-icon
+                aria-hidden="true"
+                icon="calendar3"
+              />
+              <h2>{{ session ? 'Laufendes Training' : activeProgram ? 'Heute geplant' : 'Dein nächstes Training' }}</h2>
+            </div>
+            <template v-if="session">
+              <h3>{{ session.name }}</h3>
+              <p>{{ session.logs.length }} von {{ targetSets }} {{ session.items.every(item => item.duration != null) ? 'Durchgängen' : 'Sätzen' }} erfasst</p>
+            </template>
+            <template v-else-if="activeProgram">
+              <h3>{{ todayUnits.length === 1 ? todayUnits[0].name : activeProgram.name }}</h3>
+              <p v-if="todayUnits.length === 1">
+                {{ activeProgram.name }}
+              </p>
+              <div
+                v-if="!todayUnits.length"
+                class="tm-next-date"
+              >
+                <p>{{ activeProgram.block && !nextScheduledTraining ? 'Im Trainingsblock steht kein weiterer Termin an.' : hasSchedule ? 'Heute steht keine Einheit im Plan.' : 'Lege fest, an welchen Tagen du trainieren möchtest.' }}</p>
+                <p v-if="nextScheduledTraining">
+                  <strong>Nächster Termin:</strong> {{ dateLabel(nextScheduledTraining.date) }}
+                  <span>{{ nextScheduledTraining.units.map(unit => unit.name).join(' · ') }}</span>
+                </p>
+              </div>
+              <ul
+                v-else
+                class="tm-today-list"
+              >
+                <li
+                  v-for="unit in todayUnits"
+                  :key="unit.id"
+                >
+                  <strong>{{ todayUnits.length > 1 ? unit.name + ' · ' : '' }}{{ exerciseCount(unit) }}</strong>
+                  <span
+                    v-if="unitStatusToday(unit)"
+                    class="tm-chip"
+                  >{{ unitStatusToday(unit) }}</span>
+                  <ul
+                    v-if="unit.items.length"
+                    class="tm-today-exercises"
+                  >
+                    <li
+                      v-for="exercise in unit.items"
+                      :key="exercise.id"
+                    >
+                      {{ exercise.name }}
+                    </li>
+                  </ul>
+                  <span v-else>Noch keine Übungen</span>
+                </li>
+              </ul>
+            </template>
+            <p v-else-if="plan.items.length">
+              {{ plan.name }} · {{ plan.items.length }} {{ plan.items.length === 1 ? 'Übung' : 'Übungen' }}
+            </p>
+            <p v-else-if="!authenticated">
+              Melde dich an, um deinen Trainingsplan und die heutigen Übungen zu sehen.
+            </p>
+            <h3 v-else-if="workspaceReady">
+              {{ guidance ? 'Dein begleitetes Training' : 'Finde deine erste Einheit' }}
+            </h3>
+            <p v-else-if="workspaceLoading">
+              Dein Trainingsplan wird geladen …
+            </p>
+            <button
+              v-if="canStartToday"
+              type="button"
+              class="tm-button tm-primary"
+              @click="startPlannedWorkout(activeProgram, todayUnits[0])"
+            >
+              <b-icon
+                aria-hidden="true"
+                icon="play-fill"
+              /> Heutige Einheit starten
+            </button>
+            <app-link
+              v-else-if="!session && !activeProgram && !plan.items.length && workspaceReady"
+              class="tm-button tm-primary"
+              to="/einstieg"
+            >
+              {{ guidance ? 'Nächste Einheit vorbereiten' : 'Erste Einheit finden' }} <b-icon
+                aria-hidden="true"
+                icon="arrow-right"
+              />
+            </app-link>
+            <app-link
+              v-else-if="!workspaceLoading"
+              class="tm-button tm-primary"
+              :to="nextStep.to"
+            >
+              {{ nextStep.label }} <b-icon
+                aria-hidden="true"
+                icon="arrow-right"
+              />
+            </app-link>
+          </section>
+          <section
+            v-if="workspaceReady"
+            class="tm-week-recap"
+            aria-labelledby="training-week-title"
+          >
+            <div class="tm-sectionhead">
+              <span class="tm-icon tm-green"><b-icon
+                aria-hidden="true"
+                icon="calendar3"
+              /></span><h2 id="training-week-title">
+                Deine Trainingswoche
+              </h2>
+            </div>
+            <template v-if="weekSchedule.length">
+              <p class="tm-week-total">
+                <strong>{{ completedScheduledThisWeek }} von {{ weekSchedule.length }}</strong> {{ weekSchedule.length === 1 ? 'geplanter Einheit' : 'geplanten Einheiten' }} abgeschlossen
+              </p>
+              <progress
+                :value="completedScheduledThisWeek"
+                :max="weekSchedule.length"
+                aria-label="Stand deiner geplanten Trainingswoche"
+              />
+            </template>
+            <p v-else-if="hasSchedule">
+              Für diese Woche sind keine Einheiten geplant.
+            </p>
+            <template v-if="weekNextTraining">
+              <p><strong>Nächster Termin</strong><br>{{ dateLabel(weekNextTraining.date) }} · {{ weekNextTraining.units.map(unit => unit.name).join(' · ') }}</p>
+              <app-link
+                class="tm-link"
+                :to="weekNextTraining.today ? '/training' : { path: '/trainingsplaene', query: { plan: activeProgram.id } }"
+              >
+                {{ weekNextTraining.today ? 'Heutiges Training öffnen' : 'Trainingsplan ansehen' }} <b-icon
+                  aria-hidden="true"
+                  icon="arrow-right"
+                />
+              </app-link>
+            </template>
+            <p v-else-if="hasSchedule">
+              {{ activeProgram.block ? 'Im Trainingsblock steht kein weiterer Termin an.' : 'Derzeit steht kein weiterer Termin an.' }}
+            </p>
+            <template v-else-if="historyEntries.length">
+              <p>
+                <strong>Letztes Training</strong><br>{{ historyEntries[0].name }} · {{ dateLabel(historyEntries[0].finishedAt) }}<template v-if="historyEntries[0].incomplete">
+                  · Teilweise absolviert
+                </template>
+              </p>
+              <button
+                v-if="!session && canStart(historyEntries[0])"
+                type="button"
+                class="tm-link"
+                @click="repeatLastWorkout"
+              >
+                Letzte Einheit wiederholen
+              </button>
+              <app-link
+                v-else-if="!session"
+                class="tm-link"
+                to="/einstieg"
+              >
+                Passende Einheit finden
+              </app-link>
+            </template>
+            <template v-else>
+              <p>Hier erscheint dein letztes Training, sobald du eine Einheit erfasst hast.</p>
+              <app-link
+                v-if="!session"
+                class="tm-link"
+                to="/einstieg"
+              >
+                Passende Einheit finden
+              </app-link>
+            </template>
+          </section>
+        </div>
+        <section
+          v-if="authenticated && workspaceReady && !activeProgram && !session"
+          class="tm-card tm-starter-callout"
+        >
+          <div><h2>Eigenes Training planen</h2><p>Stelle eine Einheit zusammen oder plane mehrere Wochen mit eigenen Vorgaben.</p></div>
+          <div class="tm-item-actions">
+            <app-link
+              class="tm-button tm-secondary"
+              to="/trainingsplaene"
+            >
+              Eigene Pläne und Trainingsblöcke
+            </app-link>
+            <app-link
+              class="tm-link"
+              to="/training#freies-training"
+            >
+              Freies Training zusammenstellen
+            </app-link>
+          </div>
+        </section>
+        <section
+          v-if="authenticated && !session && workspaceReady && !activeProgram && !history.length"
+          class="tm-card tm-starter-callout"
+        >
+          <div><h2>Dein erstes Training</h2><p>Eine kurze Einheit mit Übungen ohne Geräte.</p></div>
+          <app-link
+            class="tm-button tm-secondary"
+            to="/training?start=beispiel"
+          >
+            Erste Einheit ausprobieren <b-icon
+              aria-hidden="true"
+              icon="arrow-right"
+            />
+          </app-link>
+        </section>
+        <div class="tm-sectionhead tm-library-heading">
+          <h2>Übungen für den Einstieg</h2><app-link
+            class="tm-link"
+            to="/uebungen"
+          >
+            Alle Übungen <b-icon
+              aria-hidden="true"
+              icon="arrow-right"
+            />
+          </app-link>
+        </div>
+      </template>
+
+      <section
+        v-if="!authenticated && guestIntroduction"
+        class="tm-card tm-guest-entry"
+      >
+        <h2>{{ guestIntroduction.title }}</h2>
+        <p>{{ guestIntroduction.description }}</p>
+        <app-link
+          class="tm-button tm-primary"
+          :to="{ path: '/login', query: { redirect: $route.fullPath } }"
+        >
+          {{ guestIntroduction.action }}
+        </app-link>
+        <app-link
+          v-if="section !== 'library'"
+          class="tm-link"
+          to="/training?start=beispiel"
+        >
+          Beispiel-Einheit ansehen
+        </app-link>
+      </section>
+
+      <section
+        v-if="section === 'library' && authenticated"
+        class="tm-card tm-library-search"
+        aria-label="Übungen filtern"
+      >
+        <p
+          v-if="selectedGoals.includes('today') && !todayUnits.length"
+          class="tm-library-notice"
+          role="status"
+        >
+          Für heute sind keine Übungen im aktiven Plan eingetragen. <app-link to="/trainingsplaene">
+            Trainingswoche ansehen
+          </app-link>
+        </p>
+        <div
+          class="tm-filter"
+          :class="{ 'tm-filters-open': showFilters }"
+        >
+          <label>Suche<input
+            v-model.trim="query"
+            type="search"
+            placeholder="Übung suchen"
+          ></label>
+          <button
+            type="button"
+            class="tm-button tm-secondary tm-filter-toggle"
+            :aria-expanded="showFilters"
+            aria-controls="exercise-filter-fields"
+            @click="showFilters = !showFilters"
+          >
+            {{ showFilters ? 'Filter ausblenden' : 'Weitere Filter' }}
+          </button>
+          <div
+            id="exercise-filter-fields"
+            class="tm-filter-fields"
+          >
+            <exercise-filter
+              label="Trainingsbereich"
+              placeholder="Alle Bereiche"
+              :value="area"
+              :options="areas"
+              @select="area = $event"
+            />
+            <exercise-filter
+              label="Ausrüstung"
+              placeholder="Alle Geräte"
+              :value="equipment"
+              :options="equipmentOptions"
+              @select="equipment = $event"
+            />
+            <exercise-filter
+              label="Trainingsform"
+              placeholder="Alle Trainingsformen"
+              :value="style"
+              :options="styles"
+              @select="style = $event"
+            />
+          </div>
+        </div>
+        <div
+          class="tm-goal-filters"
+          role="group"
+          aria-label="Einstiege in die Übungssuche"
+        >
+          <button
+            v-for="choice in libraryGoals"
+            :key="choice.value"
+            type="button"
+            class="tm-button tm-secondary"
+            :aria-pressed="String(selectedGoals.includes(choice.value))"
+            @click="toggleLibraryGoal(choice.value)"
+          >
+            {{ choice.label }}
+          </button>
+        </div>
+        <label
+          v-if="planTargets.length"
+          class="tm-library-target"
+        >Übungen hinzufügen zu
+          <select
+            aria-label="Übungen hinzufügen zu"
+            :value="exerciseTarget"
+            @change="changeExerciseTarget($event.target.value)"
+          >
+            <option value="">Freies Training</option>
+            <option
+              v-for="target in planTargets"
+              :key="target.id"
+              :value="target.id"
+            >{{ target.label }}</option>
+          </select>
+        </label>
+        <div
+          v-if="lastLibraryAddition"
+          class="tm-library-added"
+        >
+          <p
+            role="status"
+            aria-label="Letzte hinzugefügte Übung"
+          >
+            {{ lastLibraryAddition.name }} wurde {{ lastLibraryAddition.target ? 'zu ' + lastLibraryAddition.target.label : 'zum freien Training' }} hinzugefügt.
+          </p>
+          <app-link
+            class="tm-link"
+            :to="lastLibraryAddition.target?.returnTo ?? '/training'"
+          >
+            {{ lastLibraryAddition.target ? 'Zur Einheit' : 'Zum freien Training' }}
+          </app-link>
+        </div>
+        <div
+          v-if="activeFilters.length"
+          class="tm-active-filters"
+          aria-label="Aktive Filter"
+        >
+          <button
+            v-for="filter in activeFilters"
+            :key="filter.key"
+            type="button"
+            class="tm-chip"
+            :aria-label="filter.label + ' entfernen'"
+            @click="removeFilter(filter.key)"
+          >
+            {{ filter.label }} <b-icon
+              icon="x"
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            class="tm-link"
+            type="button"
+            @click="resetFilters"
+          >
+            Alle Filter zurücksetzen
+          </button>
+        </div>
+        <p
+          v-if="catalogError && visibleExercises.length"
+          class="tm-warning"
+          role="status"
+        >
+          Die Übungen konnten nicht geladen werden.
+          <button
+            class="tm-link"
+            type="button"
+            @click="loadCatalog"
+          >
+            Erneut laden
+          </button>
+        </p>
+        <p
+          v-else-if="!catalogError && !catalogLoading && !workspaceLoading"
+          class="tm-result-count"
+          role="status"
+        >
+          {{ filteredExercises.length }} {{ filteredExercises.length === 1 ? 'Übung' : 'Übungen' }}
+        </p>
+        <app-link
+          class="tm-link tm-library-guide"
+          to="/einstieg"
+        >
+          Eine begleitete Einheit finden
+        </app-link>
+      </section>
+
+      <section
+        v-if="section === 'overview' || section === 'library'"
+        class="tm-exercises"
+        aria-label="Übungen"
+      >
+        <article
+          v-for="exercise in visibleExercises"
+          :key="exercise.id"
+          :data-exercise-id="exercise.id"
+          class="tm-card tm-exercise"
+        >
+          <div class="tm-exercise-media">
+            <b-icon
+              class="tm-exercise-fallback"
+              aria-hidden="true"
+              :icon="exercise.icon"
+            />
+            <img
+              v-if="exercise.picture"
+              :key="exercise.picture"
+              class="tm-exercise-demo"
+              :src="exercise.picture"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              @error="$event.target.hidden = true"
+            >
+          </div>
+          <span class="tm-chip">{{ exercise.area }}</span>
+          <h3>{{ exercise.name }}</h3>
+          <p>{{ exercise.equipment }}</p>
+          <p
+            v-if="exercise.description"
+            class="tm-exercise-cue"
+          >
+            {{ exercise.description }}
+          </p>
+          <details
+            class="tm-exercise-instructions"
+            :open="$route.query.anleitung === exercise.id"
+          >
+            <summary>Ausführung</summary>
+            <div class="tm-exercise-detail">
+              <section>
+                <h4>Wofür ist die Übung gedacht?</h4>
+                <p>{{ exercise.area && exercise.area !== 'Allgemein' ? exercise.area : exercise.style || 'Der Trainingsbereich ist noch nicht angegeben.' }}</p>
+              </section>
+              <section>
+                <h4>Was brauche ich?</h4>
+                <p v-if="setupText(exercise)">
+                  {{ setupText(exercise) }}
+                </p>
+                <p v-if="exercise.equipment === 'Ohne Geräte'">
+                  Keine zusätzliche Ausrüstung.
+                </p>
+                <exercise-equipment
+                  :required="exercise.requiredEquipment"
+                  :interchangeable="exercise.alternativeEquipment"
+                  :optional="exercise.optionalEquipment"
+                  :settings="exercise.deviceSettings"
+                  :alternatives="equipmentChoices[exercise.id]"
+                  :unit="section === 'library' ? exerciseTarget : ''"
+                />
+              </section>
+              <section v-if="exercise.steps?.[0]?.instruction">
+                <h4>Wie beginne ich?</h4>
+                <p>{{ exercise.steps[0].instruction }}</p>
+              </section>
+              <section>
+                <h4>Wie führe ich sie aus?</h4>
+                <p v-if="!exercise.steps?.length">
+                  {{ exercise.description || 'Für diese Übung ist keine Beschreibung hinterlegt.' }}
+                </p>
+                <exercise-steps
+                  v-if="exercise.steps?.length"
+                  :steps="exercise.steps"
+                  :exercise-name="exercise.name"
+                />
+                <p v-if="exercise.specialFeatures">
+                  <strong>Darauf achten: </strong>{{ exercise.specialFeatures }}
+                </p>
+              </section>
+            </div>
+            <app-link
+              v-if="exercise.easierVariant && authenticated"
+              class="tm-link"
+              :to="{ path: '/uebungen', query: { suche: exercise.easierVariant, variante: '1', ...(section === 'library' && exerciseTarget ? { unit: exerciseTarget } : {}) } }"
+            >
+              Leichtere Variante: {{ exercise.easierVariant }}
+            </app-link>
+          </details>
+          <exercise-muscle-loads
+            v-if="authenticated"
+            :return-to="section === 'library' ? $route.fullPath : ''"
+            :muscles="exercise.muscles"
+            :mobility="exercise.movement === 'mobility'"
+          />
+          <template v-if="section === 'library' && authenticated">
+            <button
+              type="button"
+              class="tm-button tm-secondary"
+              :disabled="inTarget(exercise.id)"
+              @click="addToTarget(exercise)"
+            >
+              <b-icon
+                aria-hidden="true"
+                :icon="inTarget(exercise.id) ? 'check2' : 'plus-lg'"
+              /> {{ inTarget(exercise.id) ? 'Bereits hinzugefügt' : 'Hinzufügen' }}
+            </button>
+          </template>
+          <button
+            v-else-if="authenticated"
+            type="button"
+            class="tm-button tm-secondary"
+            :disabled="inPlan(exercise.id)"
+            @click="addExercise(exercise)"
+          >
+            <b-icon
+              aria-hidden="true"
+              :icon="inPlan(exercise.id) ? 'check2' : 'plus-lg'"
+            /> {{ inPlan(exercise.id) ? 'Im freien Training' : 'Zum freien Training' }}
+          </button>
+        </article>
+        <div
+          v-if="!visibleExercises.length"
+          class="tm-card tm-empty-exercises"
+        >
+          <template v-if="catalogError">
+            <p role="status">
+              {{ section === 'overview' || !authenticated ? 'Die Einstiegsübungen konnten nicht geladen werden.' : 'Die Übungen konnten nicht geladen werden.' }}
+            </p>
+            <button
+              class="tm-button tm-secondary"
+              type="button"
+              @click="loadCatalog"
+            >
+              Erneut laden
+            </button>
+          </template>
+          <p
+            v-else-if="catalogLoading || workspaceLoading"
+            role="status"
+          >
+            Übungen werden geladen …
+          </p>
+          <template v-else-if="section === 'library' && authenticated">
+            <p role="status">
+              Keine Übungen für diese Filter gefunden.
+            </p>
+            <button
+              class="tm-button tm-secondary"
+              type="button"
+              @click="resetFilters"
+            >
+              Filter zurücksetzen
+            </button>
+          </template>
+          <p
+            v-else-if="section === 'overview'"
+            role="status"
+          >
+            Derzeit sind keine Einstiegsübungen verfügbar.
+          </p>
+          <p v-else>
+            Derzeit sind keine Einstiegsübungen verfügbar.
+          </p>
+        </div>
+      </section>
+
+      <button
+        v-if="section === 'library' && authenticated && visibleExercises.length < filteredExercises.length"
+        type="button"
+        class="tm-button tm-secondary tm-load-exercises"
+        @click="exerciseLimit += 24"
+      >
+        Weitere Übungen anzeigen
+      </button>
+
+      <div
+        v-if="section === 'plans' && authenticated && !programs.length && workspaceReady"
+        class="tm-card"
+      >
+        <h2>Hilf mir bei der Auswahl</h2>
+        <p>Wähle erst dein Ziel und sieh dir eine Einheit an, bevor du selbst eine Trainingswoche zusammenstellst.</p>
+        <app-link
+          class="tm-link"
+          to="/einstieg"
+        >
+          Passende Übungen vorschlagen
+        </app-link>
+      </div>
+
+      <section
+        v-if="section === 'plans' && planFromRoute && workspaceReady && programs.some(plan => plan.id === planFromRoute)"
+        class="tm-card tm-plan-confirmation"
+        aria-label="Deine Planung im Überblick"
+      >
+        <h2>Deine Planung im Überblick</h2>
+        <p v-if="activeProgram">
+          <strong>Aktiver Plan</strong> · {{ activeProgram.name }}
+        </p>
+        <p v-else>
+          Aktiviere einen Plan, damit die Termine in deiner Übersicht erscheinen.
+        </p>
+        <p v-if="todayUnits.some(unit => !doneToday(unit))">
+          <strong>Nächster Termin</strong> · {{ dateLabel(new Date(now)) }} · {{ todayUnits.filter(unit => !doneToday(unit)).map(unit => unit.name).join(' · ') }}
+        </p>
+        <p v-else-if="nextScheduledTraining">
+          <strong>Nächster Termin</strong> · {{ dateLabel(nextScheduledTraining.date) }} · {{ nextScheduledTraining.units.map(unit => unit.name).join(' · ') }}
+        </p>
+        <p v-else-if="activeProgram?.block">
+          Im aktiven Trainingsblock stehen keine weiteren Termine an.
+        </p>
+        <p v-else-if="activeProgram">
+          Für den aktiven Plan ist noch kein Trainingstag eingetragen.
+        </p>
+      </section>
+
+      <plan-workspace
+        v-if="section === 'plans' && workspaceReady"
+        :key="workspaceGeneration"
+        :programs="programs"
+        :active-id="activeProgramId"
+        :exercises="exercises"
+        :initial-id="planFromRoute"
+        :profiles="muscleProfiles"
+        :authenticated="workspaceAdmin"
+        :training="Boolean(session)"
+        :today="weekday"
+        :history="history"
+        :session="session"
+        :now="now"
+        :initial-week="blockWeekFromRoute"
+        @create="createProgram"
+        @activate="activateProgram"
+        @remove="removeProgram"
+        @start="startPlannedWorkout"
+      />
+
+      <p
+        v-if="section === 'workout' && guestRestoring"
+        role="status"
+      >
+        Dein Gasttraining wird geladen …
+      </p>
+      <template v-else-if="section === 'workout'">
+        <section
+          v-if="!authenticated && demoResult && !session && !guestResultDismissed"
+          class="tm-card"
+          aria-label="Dein Beispieltraining"
+        >
+          <h2>{{ demoResult.guidanceGoal ? (demoResult.incomplete ? 'Training beendet' : 'Training abgeschlossen') : (demoResult.incomplete ? 'Beispiel beendet' : 'Beispiel abgeschlossen') }}</h2>
+          <p>{{ demoResult.logs.length }} {{ demoResult.items.every(item => item.duration != null) ? (demoResult.logs.length === 1 ? 'Durchgang erfasst' : 'Durchgänge erfasst') : (demoResult.logs.length === 1 ? 'Satz erfasst' : 'Sätze erfasst') }}. Du kannst dein Ergebnis im Konto speichern.</p>
+          <app-link
+            v-if="demoSaved"
+            class="tm-button tm-primary"
+            :to="{ path: '/login', query: { redirect: '/verlauf?beispiel=uebernehmen' } }"
+          >
+            Im Konto speichern
+          </app-link>
+          <p
+            v-else-if="demoSaving"
+            role="status"
+          >
+            Das Beispiel wird für die Anmeldung bereitgestellt …
+          </p>
+          <div
+            v-else
+            role="alert"
+          >
+            <p>Das Beispiel konnte noch nicht für die Anmeldung gespeichert werden.</p>
+            <button
+              type="button"
+              class="tm-link"
+              @click="saveDemoResult"
+            >
+              Erneut versuchen
+            </button>
+          </div>
+          <button
+            type="button"
+            class="tm-link"
+            :disabled="demoSaving"
+            @click="returnFromGuestWorkout"
+          >
+            {{ demoResult.guidanceGoal ? 'Zurück zu meinem Vorschlag' : 'Zurück zur Beispiel-Einheit' }}
+          </button>
+        </section>
+        <div
+          v-else-if="!session"
+          class="tm-workout-start"
+        >
+          <p v-if="!authenticated && demoResult">
+            <button
+              type="button"
+              class="tm-link"
+              @click="guestResultDismissed = false"
+            >
+              Letztes Ergebnis öffnen
+            </button>
+          </p>
+          <section
+            v-if="!showStarterPreview && !activeProgram && !plan.items.length"
+            class="tm-card"
+          >
+            <h2>Erste Einheit vorbereiten</h2>
+            <p>Wir schlagen dir Übungen vor und zeigen dir, was du Schritt für Schritt tun kannst.</p>
+            <app-link
+              class="tm-button tm-primary"
+              to="/einstieg"
+            >
+              Begleiteten Einstieg öffnen
+            </app-link>
+          </section>
+          <section
+            v-if="showStarterPreview"
+            class="tm-card"
+            aria-label="Beispiel-Einheit"
+          >
+            <h2>{{ starterEquipment.length ? 'Beispiel-Einheit' : 'Beispiel-Einheit ohne Geräte' }}</h2>
+            <template v-if="starterUnit.items.length">
+              <p>{{ exerciseCount(starterUnit) }} · ca. {{ starterMinutes }} {{ starterMinutes === 1 ? 'Minute' : 'Minuten' }}</p>
+              <p>{{ starterEquipment.length ? 'Benötigt: ' + starterEquipment.join(', ') : 'Ohne zusätzliche Ausrüstung' }}</p>
+              <ol class="tm-unit-preview">
+                <li
+                  v-for="(exercise, index) in starterUnit.items"
+                  :key="starterExercises[index].id"
+                >
+                  <strong>{{ exercise.name }}</strong><span>{{ exercise.sets }} × {{ measureText(exercise) }}</span>
+                  <details>
+                    <summary>So geht die Übung</summary>
+                    <exercise-steps
+                      v-if="exercise.steps?.length"
+                      :steps="exercise.steps"
+                      :exercise-name="exercise.name"
+                    />
+                    <p v-else-if="exercise.description">
+                      {{ exercise.description }}
+                    </p>
+                    <p v-if="exercise.specialFeatures">
+                      {{ exercise.specialFeatures }}
+                    </p>
+                  </details>
+                  <button
+                    v-if="starterAlternative(starterExercises[index])"
+                    type="button"
+                    class="tm-link"
+                    @click="toggleStarterExercise(starterExercises[index])"
+                  >
+                    {{ starterReplacements[starterExercises[index].id] ? 'Zur ursprünglichen Übung wechseln' : starterAlternative(starterExercises[index]).name + ' wählen' }}
+                  </button>
+                </li>
+              </ol>
+              <p>Nach jedem Satz kannst du die ausgeführten Wiederholungen erfassen und die nächste Pause starten.</p>
+            </template>
+            <p
+              v-else-if="catalogLoading"
+              role="status"
+            >
+              Die Beispiel-Einheit wird geladen …
+            </p>
+            <div
+              v-else-if="catalogError"
+              role="alert"
+            >
+              <p>Die Beispiel-Einheit konnte nicht geladen werden.</p>
+              <button
+                type="button"
+                class="tm-link"
+                @click="loadCatalog"
+              >
+                Erneut laden
+              </button>
+            </div>
+            <p v-else>
+              Derzeit ist keine Beispiel-Einheit verfügbar.
+            </p>
+            <button
+              v-if="!authenticated && starterUnit.items.length"
+              type="button"
+              class="tm-button tm-primary"
+              @click="startDemo"
+            >
+              Beispiel ohne Konto starten
+            </button>
+            <app-link
+              v-if="!authenticated && starterUnit.items.length"
+              class="tm-link"
+              :to="{ path: '/login', query: { redirect: '/training?start=beispiel' } }"
+            >
+              Anmelden und Training starten
+            </app-link>
+            <button
+              v-else-if="authenticated && starterUnit.items.length"
+              type="button"
+              class="tm-button tm-primary"
+              :disabled="!canStart(starterUnit)"
+              @click="startWorkout(starterUnit)"
+            >
+              Beispiel-Einheit starten
+            </button>
+          </section>
+          <p
+            v-if="authenticated && (activeProgram || plan.items.length)"
+            class="tm-card"
+          >
+            <app-link
+              class="tm-link"
+              to="/einstieg"
+            >
+              Begleitete Einheit vorbereiten
+            </app-link>
+          </p>
+          <section
+            v-if="authenticated"
+            class="tm-card tm-today"
+          >
+            <div class="tm-sectionhead tm-unit-header">
+              <div>
+                <h2>Heute geplant</h2><p v-if="activeProgram">
+                  {{ activeProgram.name }}
+                </p>
+              </div>
+              <app-link
+                class="tm-link"
+                to="/trainingsplaene"
+              >
+                Trainingspläne <b-icon
+                  aria-hidden="true"
+                  icon="arrow-right"
+                />
+              </app-link>
+            </div>
+            <p v-if="!activeProgram">
+              Aktiviere einen Trainingsplan, um deine Einheiten nach Wochentag zu sehen.
+            </p>
+            <p v-else-if="!todayUnits.length">
+              {{ hasSchedule ? 'Heute steht keine Einheit im Plan.' : 'Lege Trainingstage für deinen Plan fest.' }}
+            </p>
+            <article
+              v-for="unit in todayUnits"
+              :key="unit.id"
+              class="tm-today-unit"
+            >
+              <div class="tm-unit-header">
+                <h3>{{ unit.name }}</h3>
+                <span
+                  v-if="unitStatusToday(unit)"
+                  class="tm-chip"
+                >{{ unitStatusToday(unit) }}</span>
+              </div>
+              <ol
+                v-if="unit.items.length"
+                class="tm-unit-preview"
+              >
+                <li
+                  v-for="exercise in unit.items"
+                  :key="exercise.id"
+                >
+                  <strong>{{ exercise.name }}</strong>
+                  <span>{{ exercise.sets }} × {{ measureText(exercise) }}<template v-if="exercise.weight"> · {{ formatNumber(exercise.weight) }} kg</template></span>
+                </li>
+              </ol>
+              <p v-else>
+                Diese Einheit enthält noch keine Übungen.
+              </p>
+              <button
+                type="button"
+                class="tm-button tm-primary"
+                :disabled="!canStart(unit)"
+                @click="startPlannedWorkout(activeProgram, unit)"
+              >
+                <b-icon
+                  aria-hidden="true"
+                  icon="play-fill"
+                /> {{ doneToday(unit) ? 'Einheit erneut starten' : 'Einheit starten' }}
+              </button>
+            </article>
+          </section>
+          <section
+            v-if="authenticated"
+            id="freies-training"
+            ref="freeWorkout"
+            class="tm-card tm-plan"
+            tabindex="-1"
+          >
+            <div class="tm-sectionhead">
+              <h2>Freies Training</h2><app-link
+                class="tm-link"
+                to="/uebungen"
+              >
+                Übungen hinzufügen <b-icon
+                  aria-hidden="true"
+                  icon="plus-lg"
+                />
+              </app-link>
+            </div>
+            <div class="tm-free-builder">
+              <p>Stell eine einzelne Einheit selbst zusammen. Speichere sie als Standardplan, wenn du sie regelmäßig einplanen möchtest.</p>
+              <div
+                v-if="previousDraft"
+                class="tm-warning tm-undo"
+                role="status"
+              >
+                <span>{{ plan.name }} für dein freies Training übernommen.</span>
+                <button
+                  type="button"
+                  class="tm-link"
+                  @click="undoImport"
+                >
+                  Ersetzung rückgängig machen
+                </button>
+              </div>
+              <details>
+                <summary>Name der Einheit ändern</summary>
+                <label>Name der Einheit<input
+                  v-model.trim.lazy="plan.name"
+                  maxlength="80"
+                ></label>
+              </details>
+              <p v-if="!plan.items.length">
+                Wähle Übungen aus der Bibliothek oder starte mit einer Beispiel-Einheit.
+              </p>
+              <button
+                v-if="!plan.items.length && starterExercises.length"
+                class="tm-button tm-secondary"
+                type="button"
+                @click="loadStarter"
+              >
+                Beispiel-Einheit übernehmen
+              </button>
+              <exercise-prescription
+                v-for="(exercise, index) in plan.items"
+                :key="exercise.id"
+                :exercise="exercise"
+                :first="index === 0"
+                :last="index === plan.items.length - 1"
+                @update="Object.assign(exercise, $event)"
+                @move="move(index, $event)"
+                @remove="plan.items.splice(index, 1)"
+              />
+              <workout-muscle-balance
+                :items="plan.items"
+                :profiles="muscleProfiles"
+                @choose="addExercise"
+                @replace="replacePlannedExercise(plan, $event)"
+                @reduce="reducePlannedExercise(plan, $event)"
+              />
+              <p
+                v-if="plan.items.length && !canStart(plan)"
+                class="tm-warning"
+                role="status"
+              >
+                Prüfe den Namen der Einheit und die Vorgaben der Übungen.
+              </p>
+              <div
+                v-if="plan.items.length"
+                class="tm-item-actions"
+              >
+                <button
+                  class="tm-button tm-primary"
+                  :disabled="!canStart(plan)"
+                  type="button"
+                  @click="startWorkout()"
+                >
+                  <b-icon
+                    aria-hidden="true"
+                    icon="play-fill"
+                  /> Freies Training starten
+                </button>
+                <button
+                  class="tm-button tm-secondary"
+                  :disabled="!canStart(plan)"
+                  type="button"
+                  @click="saveDraftAsPlan"
+                >
+                  Als Standardplan speichern
+                </button>
+              </div>
+            </div>
+            <details
+              v-if="authenticated"
+              class="tm-existing"
+            >
+              <summary>Gespeicherten Plan übernehmen</summary>
+              <p v-if="!savedPlans.length">
+                Es sind keine gespeicherten Einheiten mit Übungen verfügbar.
+              </p>
+              <div
+                v-else
+                class="tm-saved-plans"
+              >
+                <label>Gespeicherte Einheit
+                  <select v-model="selectedSavedPlan">
+                    <option value="">Bitte auswählen</option>
+                    <option
+                      v-for="saved in savedPlans"
+                      :key="saved.id"
+                      :value="saved.id"
+                    >
+                      {{ saved.label }}
+                    </option>
+                  </select>
+                </label>
+                <section
+                  v-if="selectedImport"
+                  class="tm-import-preview"
+                  aria-label="Vorschau der gespeicherten Einheit"
+                >
+                  <strong>{{ selectedImport.label }}</strong>
+                  <p>{{ exerciseCount(selectedImport) }}</p>
+                  <ul>
+                    <li
+                      v-for="exercise in selectedImport.items"
+                      :key="exercise.id"
+                    >
+                      {{ exercise.name }}
+                    </li>
+                  </ul>
+                </section>
+                <button
+                  type="button"
+                  class="tm-button tm-secondary"
+                  :disabled="!selectedImport"
+                  @click="importPlan"
+                >
+                  {{ plan.items.length ? 'Aktuellen Entwurf ersetzen' : 'Einheit übernehmen' }}
+                </button>
+              </div>
+              <app-link
+                v-if="workspaceAdmin"
+                class="tm-link"
+                to="/training-plans/index"
+              >
+                Gespeicherte Pläne verwalten <b-icon
+                  aria-hidden="true"
+                  icon="arrow-right"
+                />
+              </app-link>
+            </details>
+          </section>
+        </div>
+
+        <div
+          v-else
+          class="tm-overview tm-active"
+        >
+          <section
+            v-if="session.restUntil"
+            class="tm-card tm-rest-bar"
+            aria-label="Pausentimer"
+          >
+            <strong>{{ timerLabel }}</strong>
+            <p>{{ secondsLeft ? 'Pause läuft' : 'Pause beendet' }}</p>
+            <button
+              v-if="secondsLeft && !currentExercise"
+              ref="workoutPrimary"
+              type="button"
+              class="tm-button tm-secondary"
+              @click="endWorkoutPause"
+            >
+              Pause beenden
+            </button>
+          </section>
+          <section class="tm-workout-main">
+            <p
+              v-if="!authenticated && guestWorkoutSaveError"
+              role="alert"
+              class="tm-warning"
+            >
+              Dieses Training konnte noch nicht zum Fortsetzen gespeichert werden.
+              <button
+                type="button"
+                class="tm-link"
+                @click="saveGuestWorkout"
+              >
+                Erneut versuchen
+              </button>
+            </p>
+            <p
+              v-else-if="!authenticated && guestWorkoutStored"
+              role="status"
+              class="tm-date"
+            >
+              Auf diesem Gerät zum Fortsetzen gespeichert
+            </p>
+            <header class="tm-workout-header">
+              <p class="tm-date">
+                {{ session.name }}
+              </p>
+              <h2
+                :ref="'currentWorkoutHeading'"
+                tabindex="-1"
+              >
+                {{ currentExercise ? currentExercise.name : (session.skipped.length ? 'Alles bearbeitet' : 'Training vollständig erfasst') }}
+              </h2>
+              <p>{{ session.logs.length }} von {{ targetSets }} {{ session.items.every(item => item.duration != null) ? 'Durchgängen' : 'Sätzen' }} erfasst</p>
+              <progress
+                :value="session.logs.length"
+                :max="targetSets"
+                aria-label="Trainingsfortschritt"
+              />
+              <p
+                v-if="lastRecordedSet"
+                class="tm-date"
+              >
+                Zuletzt erfasst · {{ lastRecordedSet.name }} · {{ beginnerMeasure(lastRecordedSet) }}<template v-if="lastRecordedSet.weight">
+                  · {{ formatNumber(lastRecordedSet.weight) }} kg
+                </template>
+              </p>
+              <p
+                v-if="currentExercise"
+                class="tm-set-target"
+              >
+                {{ currentExercise.duration == null ? 'Satz' : 'Durchgang' }} {{ currentSetNumber }} von {{ currentExercise.sets }} · Ziel {{ beginnerWorkout ? beginnerMeasure(currentExercise) : measureText(currentExercise) }}<template v-if="!beginnerWorkout && exercisePosition(currentExercise).eachSide">
+                  pro Seite
+                </template><span v-if="currentExercise.weight"> · {{ formatNumber(currentExercise.weight) }} kg</span>
+              </p>
+            </header>
+            <template v-if="currentExercise">
+              <div class="tm-workout-layout">
+                <div class="tm-workout-guide">
+                  <section
+                    v-if="showPreparation || currentExerciseSteps[0]?.src || currentExerciseProfile?.picture"
+                    class="tm-preparation"
+                    :class="{ 'tm-current-preview': !showPreparation }"
+                    :aria-label="showPreparation ? 'Vor dem ersten Durchgang' : 'Ausgangsposition'"
+                  >
+                    <img
+                      v-if="currentExerciseSteps[0]?.src || currentExerciseProfile?.picture"
+                      :src="currentExerciseSteps[0]?.src || currentExerciseProfile.picture"
+                      :alt="currentExercise.name + ' – Ausgangsposition'"
+                    >
+                    <div v-if="showPreparation">
+                      <h3>Vor dem ersten Durchgang</h3>
+                      <p v-if="setupText(currentExerciseProfile)">
+                        {{ setupText(currentExerciseProfile) }}
+                      </p>
+                      <p v-if="currentExerciseSteps[0]?.instruction">
+                        {{ currentExerciseSteps[0].instruction }}
+                      </p>
+                      <p v-if="currentStartCue && currentStartCue !== currentExerciseSteps[0]?.instruction">
+                        {{ currentStartCue }}
+                      </p>
+                      <p v-if="currentExerciseProfile.requiredEquipment?.length">
+                        Du brauchst {{ currentExerciseProfile.requiredEquipment.join(', ') }}.
+                      </p>
+                    </div>
+                  </section>
+                  <div
+                    v-if="session.guided"
+                    class="tm-guided-current"
+                  >
+                    <h3>Das ist jetzt dran</h3>
+                    <p v-if="!showPreparation && currentStartCue">
+                      {{ currentStartCue }}
+                    </p>
+                    <p v-if="currentExercise.duration != null">
+                      Starte die Zeit, wenn du mit der Bewegung beginnst. Übernimm die gemessene Zeit nach dem Durchgang.
+                    </p>
+                    <p v-else>
+                      Erfasse deine Wiederholungen, sobald du fertig bist.
+                    </p>
+                  </div>
+                  <div class="tm-item-actions">
+                    <button
+                      type="button"
+                      class="tm-link"
+                      @click="setWorkoutFeedback('unsure')"
+                    >
+                      Ich bin unsicher
+                    </button>
+                    <button
+                      type="button"
+                      class="tm-link"
+                      @click="setWorkoutFeedback('hard')"
+                    >
+                      Zu anstrengend
+                    </button>
+                  </div>
+                  <div
+                    v-if="workoutHelp"
+                    class="tm-warning"
+                    role="status"
+                  >
+                    <p>Die Ausführung ist geöffnet. Du kannst die Hinweise ansehen oder den aktuellen {{ currentExercise.duration == null ? 'Satz' : 'Durchgang' }} überspringen.</p>
+                    <button
+                      v-if="currentEasier"
+                      type="button"
+                      class="tm-button tm-secondary"
+                      @click="replaceCurrentExercise"
+                    >
+                      {{ currentEasier.name }} als leichtere Variante wählen
+                    </button>
+                  </div>
+                  <details
+                    ref="workoutInstructions"
+                    class="tm-instructions"
+                  >
+                    <summary>Ausführung und Hinweise</summary>
+                    <p v-if="!currentExerciseSteps.length">
+                      {{ currentExercise.description || 'Für diese Übung ist keine Beschreibung hinterlegt.' }}
+                    </p>
+                    <p v-if="currentExercise.specialFeatures">
+                      {{ currentExercise.specialFeatures }}
+                    </p>
+                    <exercise-steps
+                      v-if="currentExerciseSteps.length"
+                      :steps="currentExerciseSteps"
+                      :exercise-name="currentExercise.name"
+                    />
+                    <exercise-equipment
+                      :required="currentExerciseProfile?.requiredEquipment"
+                      :interchangeable="currentExerciseProfile?.alternativeEquipment"
+                      :optional="currentExerciseProfile?.optionalEquipment"
+                      :settings="currentWorkoutDeviceSettings"
+                    />
+                  </details>
+                </div>
+                <form
+                  class="tm-card tm-workout-entry"
+                  aria-label="Durchgang erfassen"
+                  @submit.prevent="logSet"
+                >
+                  <p
+                    v-if="currentTreadmill && treadmillPresetIncomplete"
+                    class="tm-warning"
+                  >
+                    Für diese Übung fehlen Startwerte für Tempo oder Steigung. Du kannst die Werte vom Laufband eintragen.
+                  </p>
+                  <treadmill-phases
+                    v-if="currentTreadmill"
+                    v-model:phases="treadmillPhases"
+                    :duration="Number(performed.duration) || currentExercise.duration"
+                    :elapsed="intervalElapsed"
+                    :invalid="!validTreadmillLog"
+                  />
+                  <div
+                    v-if="currentExercise.duration != null"
+                    class="tm-interval"
+                  >
+                    <p
+                      v-if="intervalStartedAt !== null"
+                      role="timer"
+                      aria-label="Durchgangszeit"
+                    >
+                      Zeit: {{ beginnerWorkout ? beginnerMeasure({ duration: intervalElapsed }) : intervalElapsed + ' s' }} · Ziel: {{ beginnerWorkout ? beginnerMeasure({ duration: targetDuration(currentExercise) }) : targetDuration(currentExercise) + ' s' }}<template v-if="exercisePosition(currentExercise).eachSide">
+                        für beide Seiten
+                      </template>
+                    </p>
+                    <p v-if="intervalStartedAt !== null && exercisePosition(currentExercise).eachSide && intervalElapsed >= currentExercise.duration && intervalElapsed < targetDuration(currentExercise)">
+                      Die Hälfte der Zeit ist erreicht. Wechsle zur anderen Seite.
+                    </p>
+                    <label v-if="currentTreadmill && intervalStartedAt === null">Tatsächliche Dauer (Sekunden)
+                      <input
+                        v-model.number="performed.duration"
+                        type="number"
+                        min="1"
+                        max="86400"
+                        required
+                        @input="durationMeasured = true"
+                      >
+                    </label>
+                  </div>
+                  <details class="tm-performed">
+                    <summary>{{ currentTreadmill ? 'Strecke und Anstrengung (optional)' : currentExercise.duration == null ? 'Werte für diesen Satz ändern' : 'Dauer, Strecke und Anstrengung' }}</summary>
+                    <div class="tm-fields">
+                      <label v-if="currentExercise.duration != null && !currentTreadmill">{{ exercisePosition(currentExercise).eachSide ? 'Dauer für beide Seiten zusammen (s)' : 'Dauer (s)' }}<input
+                        v-model.number="performed.duration"
+                        type="number"
+                        min="1"
+                        max="86400"
+                        required
+                        @input="durationMeasured = true"
+                      ></label>
+                      <label v-if="currentExercise.measurement === 'cardio'">Strecke (m), optional
+                        <input
+                          :value="performed.distance"
+                          type="number"
+                          min="0"
+                          max="1000000"
+                          step="0.01"
+                          @input="performed.distance = $event.target.value === '' ? null : $event.target.valueAsNumber"
+                        >
+                      </label>
+                      <label v-if="currentExercise.duration == null">Wiederholungen<input
+                        v-model.number="performed.reps"
+                        type="number"
+                        min="1"
+                        max="1000"
+                        required
+                      ></label>
+                      <label v-if="currentExercise.duration == null">Gewicht (kg)<input
+                        v-model.number="performed.weight"
+                        type="number"
+                        min="0"
+                        max="9999"
+                        step="0.01"
+                        required
+                      ></label>
+                      <label>Anstrengung
+                        <select
+                          v-model.number="performed.effort"
+                          aria-describedby="effort-guide"
+                        >
+                          <option :value="null">Optional</option><option
+                            v-for="score in 10"
+                            :key="score"
+                            :value="score"
+                          >{{ score }}/10</option>
+                        </select>
+                        <span id="effort-guide">1: sehr leicht · 5: mittel · 10: maximal</span>
+                      </label>
+                    </div>
+                  </details>
+                  <div class="tm-record-actions">
+                    <div>
+                      <span>Ziel: {{ beginnerWorkout ? beginnerMeasure(currentExercise) : measureText(currentExercise) }}<template v-if="currentExercise.weight"> · {{ formatNumber(currentExercise.weight) }} kg</template></span>
+                      <strong v-if="displayPreparedValue">{{ currentExercise.duration != null && durationMeasured ? 'Gemessen' : 'Wert beim Erfassen' }}: {{ measureText(performed) }}<template v-if="performed.weight"> · {{ formatNumber(performed.weight) }} kg</template></strong>
+                    </div>
+                    <button
+                      v-if="secondsLeft"
+                      ref="workoutPrimary"
+                      type="button"
+                      class="tm-button tm-primary"
+                      @click="endWorkoutPause"
+                    >
+                      Pause beenden
+                    </button>
+                    <button
+                      v-else-if="currentExercise.duration != null && intervalStartedAt !== null"
+                      ref="workoutPrimary"
+                      type="button"
+                      class="tm-button tm-primary"
+                      @click="captureInterval"
+                    >
+                      Gemessene Zeit übernehmen
+                    </button>
+                    <button
+                      v-else-if="currentExercise.duration != null && !durationMeasured"
+                      ref="workoutPrimary"
+                      type="button"
+                      class="tm-button tm-primary"
+                      @click="startInterval"
+                    >
+                      Zeit starten
+                    </button>
+                    <button
+                      v-else
+                      ref="workoutPrimary"
+                      class="tm-button tm-primary"
+                      type="submit"
+                      :disabled="!canLogSet"
+                    >
+                      <b-icon
+                        aria-hidden="true"
+                        icon="check2"
+                      /> {{ currentExercise.duration == null ? 'Satz erfassen' : 'Durchgang erfassen' }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+              <button
+                class="tm-link"
+                type="button"
+                @click="skipSet"
+              >
+                {{ session.guided && currentExercise.sets === 1 ? 'Diese Übung überspringen' : currentExercise.duration != null ? 'Durchgang überspringen' : 'Satz überspringen' }}
+              </button>
+            </template>
+            <details
+              v-if="authenticated"
+              class="tm-instructions"
+            >
+              <summary>Ich möchte eine andere Einheit trainieren</summary>
+              <p>Du kannst die bisherige Einheit abschließen oder verwerfen und anschließend eine andere wählen.</p>
+              <button
+                type="button"
+                class="tm-button tm-secondary"
+                :disabled="!canFinishWorkout"
+                @click="requestFinish"
+              >
+                Bisherige Einheit abschließen
+              </button>
+              <button
+                type="button"
+                class="tm-link"
+                @click="$refs.discardDetails.open = true"
+              >
+                Zum Verwerfen der Einheit
+              </button>
+            </details>
+            <fieldset
+              v-if="session.guided"
+              class="tm-fields"
+            >
+              <legend>Wie lief die Einheit?</legend>
+              <label>Dein Eindruck
+                <select v-model="session.feedback">
+                  <option :value="null">Noch keine Angabe</option>
+                  <option value="good">Ich bin gut zurechtgekommen</option>
+                  <option value="hard">Es war zu anstrengend</option>
+                  <option value="unsure">Ich war bei der Ausführung unsicher</option>
+                </select>
+              </label>
+              <label v-if="session.feedback === 'unsure' || session.feedback === 'hard'">Bei welcher Übung?
+                <select v-model="session.feedbackExercise">
+                  <option :value="null">Die Einheit insgesamt</option>
+                  <option
+                    v-for="exercise in session.items"
+                    :key="exercise.id"
+                    :value="exercise.id"
+                  >{{ exercise.name }}</option>
+                </select>
+              </label>
+            </fieldset>
+            <div class="tm-item-actions">
+              <button
+                v-if="session.skipped.length"
+                class="tm-link"
+                type="button"
+                @click="undoSkip"
+              >
+                Überspringen rückgängig
+              </button>
+              <button
+                v-if="session.logs.length"
+                class="tm-link"
+                type="button"
+                @click="undoSet"
+              >
+                {{ lastRecordedSet.duration != null ? 'Letzten Durchgang zurücknehmen' : 'Letzten Satz zurücknehmen' }}
+              </button>
+              <button
+                ref="finishWorkoutButton"
+                class="tm-button tm-secondary"
+                type="button"
+                :disabled="!canFinishWorkout"
+                @click="requestFinish"
+              >
+                {{ session.guided && !session.logs.length && session.feedback ? 'Beenden und Rückmeldung speichern' : 'Einheit abschließen' }}
+              </button>
+            </div>
+            <div
+              v-if="confirmFinish"
+              class="tm-warning"
+              role="status"
+            >
+              <p v-if="openSets">
+                {{ unfinishedWorkoutText(openSets, 'offen') }}
+              </p>
+              <p v-if="session.skipped.length">
+                {{ unfinishedWorkoutText(session.skipped.length, 'übersprungen') }}
+              </p>
+              <button
+                type="button"
+                class="tm-button tm-secondary"
+                @click="confirmFinish = false"
+              >
+                Weiter trainieren
+              </button>
+              <button
+                type="button"
+                class="tm-button tm-primary"
+                @click="finishWorkout"
+              >
+                Unvollständig speichern
+              </button>
+            </div>
+            <workout-set-editor
+              v-if="session.logs.length"
+              :label="session.items.every(item => item.duration != null) ? 'Erfasste Durchgänge bearbeiten' : 'Erfasste Sätze bearbeiten'"
+              :logs="session.logs"
+              @update="(index, values) => updateLoggedSet(session, index, values)"
+            />
+            <details
+              ref="discardDetails"
+              class="tm-instructions"
+            >
+              <summary>Einheit verwerfen</summary>
+              <p>
+                Die Aufzeichnungen dieser Einheit werden gelöscht.<template v-if="authenticated">
+                  Dein Plan bleibt gespeichert.
+                </template>
+              </p>
+              <button
+                class="tm-button tm-secondary"
+                type="button"
+                @click="discardWorkout"
+              >
+                Einheit verwerfen
+              </button>
+            </details>
+          </section>
+          <section class="tm-workout-overview">
+            <p
+              v-if="volume(session.logs) > 0"
+              class="tm-volume"
+            >
+              <strong>{{ formatNumber(volume(session.logs)) }} kg</strong> bewegtes Gewicht
+            </p>
+            <p
+              v-else-if="session.items.every(item => item.duration != null)"
+              class="tm-volume"
+            >
+              <strong>{{ session.logs.length }}</strong> {{ session.logs.length === 1 ? 'Durchgang erfasst' : 'Durchgänge erfasst' }}
+            </p>
+            <p
+              v-else
+              class="tm-volume"
+            >
+              <strong>{{ repetitions(session.logs) }}</strong> Wiederholungen erfasst
+            </p>
+            <div class="tm-workout-queue">
+              <h2>Übungen dieser Einheit</h2>
+              <ol class="tm-unit-preview">
+                <li
+                  v-for="step in workoutQueue"
+                  :key="step.exercise.id"
+                  :aria-current="step.active ? 'step' : null"
+                >
+                  <strong>{{ step.exercise.name }}</strong>
+                  <span>{{ step.completed }} von {{ step.exercise.sets }} {{ step.exercise.duration == null ? 'Sätzen' : 'Durchgängen' }}</span>
+                </li>
+              </ol>
+            </div>
+          </section>
+        </div>
+      </template>
+
+      <template v-if="section === 'history' && authenticated">
+        <p
+          v-if="demoSaveMessage"
+          class="tm-card"
+          role="status"
+        >
+          {{ demoSaveMessage }}
+        </p>
+        <section
+          v-if="lastGuidedWorkout"
+          class="tm-card"
+          aria-label="Dein nächster Schritt"
+        >
+          <h2>Dein nächstes Training</h2>
+          <p v-if="guidanceNext === 'practice'">
+            Du warst bei der Ausführung unsicher. Schau dir die Anleitung noch einmal in Ruhe an, bevor du die Einheit wiederholst.
+          </p>
+          <p v-else-if="guidanceNext === 'shorter'">
+            Deine letzte Einheit war zu schwer oder blieb offen. Der nächste Vorschlag ist kürzer.
+          </p>
+          <p v-else-if="guidanceNext === 'build'">
+            Du bist mit den letzten beiden Einheiten gut zurechtgekommen. Im nächsten Vorschlag kannst du eine kleine Steigerung ausprobieren.
+          </p>
+          <p v-else-if="guidanceNext === 'repeat'">
+            Du kannst die letzte Einheit mit denselben Vorgaben wiederholen.
+          </p>
+          <p v-else>
+            Öffne deinen Trainingsvorschlag, um die nächste Einheit vorzubereiten.
+          </p>
+          <app-link
+            class="tm-button tm-primary"
+            to="/einstieg"
+          >
+            Nächste Einheit ansehen
+          </app-link>
+          <app-link
+            v-if="postWorkoutAlternative"
+            class="tm-button tm-secondary"
+            :to="{ path: '/uebungen', query: { suche: postWorkoutAlternative.name, anleitung: postWorkoutAlternative.id } }"
+          >
+            Leichtere Variante ansehen · {{ postWorkoutAlternative.name }}
+          </app-link>
+        </section>
+        <section
+          v-if="!historyEntries.length"
+          class="tm-card"
+        >
+          <h2>Dein Verlauf beginnt mit der ersten Einheit</h2>
+          <p>Hier siehst du abgeschlossene Einheiten, Gewicht, Wiederholungen und deine empfundene Anstrengung.</p>
+          <app-link
+            class="tm-button tm-primary"
+            to="/einstieg"
+          >
+            Erste Einheit finden
+          </app-link>
+        </section>
+        <section
+          class="tm-card tm-weekly-goal"
+          aria-label="Wochenziel"
+        >
+          <div><h2>Wochenziel</h2><p>{{ completedThisWeek }} {{ completedThisWeek === 1 ? 'abgeschlossene Einheit' : 'abgeschlossene Einheiten' }} diese Woche<span v-if="weeklyGoal"> · Ziel: {{ weeklyGoal }}</span></p></div>
+          <label>Einheiten pro Woche
+            <select
+              v-model.number="weeklyGoal"
+              aria-label="Einheiten pro Woche"
+            >
+              <option :value="0">Kein Ziel festgelegt</option>
+              <option
+                v-for="goal in 7"
+                :key="goal"
+                :value="goal"
+              >{{ goal }}</option>
+            </select>
+          </label>
+          <progress
+            v-if="weeklyGoal"
+            :value="Math.min(completedThisWeek, weeklyGoal)"
+            :max="weeklyGoal"
+            aria-label="Stand des Wochenziels"
+          />
+          <p>Für das Wochenziel zählen vollständig abgeschlossene Einheiten.</p>
+        </section>
+        <section
+          v-if="historyEntries.length"
+          class="tm-card"
+          aria-label="Dein Training im Überblick"
+        >
+          <h2>Dein Training im Überblick</h2>
+          <p>Zuletzt trainiert am {{ dateLabel(historyEntries[0].finishedAt) }}.</p>
+          <p>
+            {{ historyEntries[0].name }} · {{ historyEntries[0].logs.length }} {{ historyEntries[0].logs.length === 1 ? 'Aufzeichnung' : 'Aufzeichnungen' }}<template v-if="historyEntries[0].incomplete">
+              · teilweise absolviert
+            </template>
+          </p>
+          <button
+            v-if="!session && !historyEntries[0].guided && canStart(historyEntries[0])"
+            type="button"
+            class="tm-button tm-secondary"
+            @click="repeatLastWorkout"
+          >
+            Letzte Einheit wiederholen
+          </button>
+          <p v-if="lastGuidedWorkout?.feedback">
+            {{ feedbackSummary(lastGuidedWorkout.feedback) }}
+          </p>
+          <p v-if="guidance">
+            Dein Ziel · {{ guidanceGoalLabel }}
+          </p>
+          <p
+            v-if="goalProgressText"
+            aria-live="polite"
+          >
+            {{ goalProgressText }}
+          </p>
+          <p v-if="guidanceNext === 'shorter'">
+            Eine kürzere Einheit hilft dir, auf deine letzte Rückmeldung zu reagieren.
+          </p>
+        </section>
+        <section
+          v-if="historyEntries.length"
+          class="tm-card"
+          aria-label="Trainingskonstanz"
+        >
+          <h2>Wie regelmäßig du trainierst</h2>
+          <ul class="tm-consistency">
+            <li
+              v-for="week in pastWeeks"
+              :key="week.start"
+            >
+              <span>Woche ab {{ shortDate(week.start) }}</span>
+              <meter
+                min="0"
+                :max="Math.max(1, ...pastWeeks.map(entry => entry.count))"
+                :value="week.count"
+                :aria-label="'Einheiten ab ' + shortDate(week.start)"
+              />
+              <strong>{{ week.count }}</strong>
+            </li>
+          </ul>
+        </section>
+        <training-block-progress
+          v-if="blockPrograms.length"
+          :programs="blockPrograms"
+          :active-id="activeProgramId"
+          :initial-id="planFromRoute"
+          :history="history"
+        />
+        <section
+          v-if="historyEntries.length"
+          class="tm-card tm-history-filter"
+          aria-label="Verlauf filtern"
+        >
+          <p v-if="blockPrograms.length">
+            Diese Filter gelten für das Trainingsprotokoll und den Vergleich pro Übung.
+          </p>
+          <label>Plan oder Übung suchen<input
+            v-model.trim="historyQuery"
+            type="search"
+            placeholder="z. B. Rudern"
+          ></label>
+          <label>Zeitraum
+            <select v-model.number="historyDays">
+              <option :value="0">Gesamter Verlauf</option>
+              <option :value="28">Letzte 4 Wochen</option>
+              <option :value="90">Letzte 3 Monate</option>
+            </select>
+          </label>
+        </section>
+        <exercise-progress
+          v-if="filteredHistory.some(entry => entry.logs.length)"
+          :history="filteredHistory"
+        />
+        <p
+          v-if="historyEntries.length && !filteredHistory.length"
+          class="tm-card"
+          role="status"
+        >
+          Für diese Suche und den gewählten Zeitraum gibt es keine Einträge.
+        </p>
+        <article
+          v-for="entry in filteredHistory"
+          :key="entry.startedAt"
+          class="tm-card tm-history"
+        >
+          <p class="tm-date">
+            {{ dateLabel(entry.finishedAt) }}
+          </p>
+          <h2>{{ entry.name }}</h2>
+          <p
+            v-if="entry.incomplete"
+            class="tm-chip"
+          >
+            Teilweise absolviert
+          </p>
+          <p v-if="entry.logs.length">
+            {{ entry.logs.length }} {{ entry.logs.length === 1 ? 'Aufzeichnung' : 'Aufzeichnungen' }}
+            <template v-if="repetitions(entry.logs)">
+              · {{ repetitions(entry.logs) }} Wdh.
+            </template>
+            <template v-if="totalMeasure(entry.logs, 'duration')">
+              · {{ formatNumber(totalMeasure(entry.logs, 'duration')) }} s
+            </template>
+            <template v-if="totalMeasure(entry.logs, 'distance')">
+              · {{ formatNumber(totalMeasure(entry.logs, 'distance')) }} m
+            </template>
+            <template v-if="volume(entry.logs) > 0">
+              · {{ formatNumber(volume(entry.logs)) }} kg bewegtes Gewicht
+            </template>
+          </p>
+          <p v-else>
+            Zu diesem Eintrag sind keine einzelnen Messwerte vorhanden.
+          </p>
+          <p v-if="entry.comment">
+            {{ entry.comment }}
+          </p>
+          <details v-if="entry.logs.length">
+            <summary>Trainingsprotokoll</summary>
+            <ul>
+              <li
+                v-for="(set, index) in entry.logs"
+                :key="index"
+              >
+                {{ set.name }}<template v-if="set.reps != null || set.duration != null">
+                  · {{ measureText(set) }}
+                </template>
+                <template v-else-if="set.distance != null">
+                  · {{ formatNumber(set.distance) }} m
+                </template>
+                <template v-if="set.weight">
+                  · {{ formatNumber(set.weight) }} kg
+                </template>
+                <template v-if="set.effort">
+                  · Anstrengung {{ set.effort }}/10
+                </template>
+                <ol
+                  v-if="set.treadmillPhases?.length"
+                  aria-label="Tempo und Steigung im Zeitverlauf"
+                >
+                  <li
+                    v-for="(phase, phaseIndex) in set.treadmillPhases"
+                    :key="phase.at"
+                  >
+                    Ab {{ phase.at }} s bis {{ set.treadmillPhases[phaseIndex + 1]?.at ?? set.duration }} s · {{ formatNumber(phase.speed) }} km/h<span v-if="phase.incline != null"> · {{ formatNumber(phase.incline) }} % Steigung</span>
+                  </li>
+                </ol>
+              </li>
+            </ul>
+          </details>
+          <workout-set-editor
+            label="Satzprotokoll korrigieren"
+            :logs="entry.logs"
+            @update="(index, values) => updateLoggedSet(entry, index, values)"
+          />
+        </article>
+      </template>
+    </fieldset>
   </div>
 </template>
 
 <script>
+import trainingHero from '../../images/training-hero.webp';
+import PlanWorkspace from '../components/PlanWorkspace.vue';
+import ExercisePrescription from '../components/ExercisePrescription.vue';
+import WorkoutSetEditor from '../components/WorkoutSetEditor.vue';
+import TreadmillPhases from '../components/TreadmillPhases.vue';
+import { isTreadmill, treadmillStart, validTreadmillPhases, workoutStartCue } from '../shared/treadmill';
+import { currentWorkoutSet, defaultsForSet, estimateWorkoutMinutes, measureText, plannedWorkoutSets, targetDuration } from '../shared/workoutSets';
+import ExerciseProgress from '../components/ExerciseProgress.vue';
+import TrainingBlockProgress from '../components/TrainingBlockProgress.vue';
+import { blockProgramsWithArchive, blockUnitTarget, localTrainingDate, plannedBlockItems, scheduledUnits } from '../shared/trainingBlocks';
+import TrainingWorkspace from '../controllers/trainingWorkspace';
+import ExerciseSteps from '../components/ExerciseSteps.vue';
+import ExerciseMuscleLoads from '../components/ExerciseMuscleLoads.vue';
+import WorkoutMuscleBalance from '../components/WorkoutMuscleBalance.vue';
+import { exercisePreview, exerciseSteps } from '../shared/exerciseMedia';
+import { isProgramReady, newProgram, planItem, validPrescription } from '../shared/workoutPlans';
+import { goalProgress, filterTrainingHistory, repetitions, trainingWeek, trainingWeeks } from '../shared/trainingProgress';
+import ExerciseEquipment from '../components/ExerciseEquipment.vue';
+import { equipmentAlternatives } from '../shared/exerciseEquipment';
+import ExerciseFilter from '../components/ExerciseFilter.vue';
+import { compareWorkspace, describePlanChanges, mergeWorkspace } from '../shared/workspaceMerge';
+import BeginnerGuide from '../components/BeginnerGuide.vue';
+import { beginnerGoals, beginnerSession, easierExercise, nextPractice } from '../shared/beginnerGuidance';
+import { beginnerMeasure, exercisePosition, setupText } from '../shared/exercisePresentation';
+import { exerciseFilterOptions, matchesExercise, matchesExerciseGoal } from '../shared/exerciseSearch';
+
+const libraryGoals = [
+  { value: 'home', label: 'Zu Hause' },
+  { value: 'equipmentFree', label: 'Ohne Geräte' },
+  { value: 'standing', label: 'Im Stehen' },
+  { value: 'easier', label: 'Mit leichterer Variante' },
+  { value: 'today', label: 'Für heute geplant' },
+  { value: 'dumbbell', label: 'Mit Kurzhanteln' },
+  { value: 'back', label: 'Rücken trainieren' },
+  { value: 'mobility', label: 'Beweglicher werden' }
+];
+
+const libraryFilterParameters = { query: 'suche', area: 'bereich', equipment: 'geraet', style: 'form', selectedGoals: 'ziel' };
+let libraryReturn = null;
+
+function initialWorkspace() {
+  return { plan: { name: 'Mein Training', items: [] }, session: null, history: [], programs: [], activeProgramId: null, weeklyGoal: 0, guidance: null };
+}
+
 export default {
-  name: "HomeView"
+  name: 'HomeView',
+  components: { TreadmillPhases, BeginnerGuide, ExerciseEquipment, ExerciseFilter, PlanWorkspace, ExercisePrescription, ExerciseProgress, TrainingBlockProgress, WorkoutSetEditor, ExerciseSteps, ExerciseMuscleLoads, WorkoutMuscleBalance },
+  async beforeRouteLeave(to, from, next) {
+    if (!this.authenticated && this.guestWorkoutPending) await this.guestWorkoutPending;
+    if (this.hasUnsavedChanges && !this.storageConflict) await this.persist(true);
+    if (this.hasUnsavedChanges && !window.confirm('Deine Änderungen sind noch nicht gespeichert. Möchtest du die Seite verlassen?')) {
+      next(false);
+      return;
+    }
+    if (this.section === 'library' && to.name === 'Muscle anatomy') {
+      libraryReturn = {
+        path: from.fullPath, position: window.scrollY, limit: this.exerciseLimit,
+        exercise: document.activeElement?.closest('.tm-exercise')?.dataset.exerciseId
+      };
+    }
+    next();
+  },
+  data() {
+    return {
+      ...initialWorkspace(),
+      guestGuidance: null,
+      publicGuideExercises: [],
+      guidanceIncrease: null,
+      trainingHero,
+      confirmFinish: false,
+      intervalStartedAt: null,
+      catalog: [],
+      libraryGoals,
+      selectedGoals: [],
+      showFilters: false,
+      exerciseLimit: 24,
+      starterReplacements: {},
+      catalogLoading: false,
+      publicGuideLoaded: false,
+      catalogError: false,
+      storageError: '',
+      storageConflict: false,
+      conflictRemote: null,
+      conflictLoading: false,
+      conflictError: '',
+      conflictDecisions: {},
+      conflictSides: [{ key: 'local', label: 'Meine Änderungen' }, { key: 'remote', label: 'Anderes Gerät' }],
+      workspaceReady: false,
+      workspaceAdmin: false,
+      historyQuery: '',
+      historyDays: 0,
+      workspaceLoading: false,
+      workspaceGeneration: 0,
+      revision: 0,
+      savedDocument: '',
+      saving: false,
+      pendingSave: null,
+      saveTimer: null,
+      previousDraft: null,
+      selectedSavedPlan: '',
+      query: typeof this.$route.query.suche === 'string' ? this.$route.query.suche : '',
+      area: '',
+      equipment: '',
+      style: '',
+      lastLibraryAddition: null,
+      workoutHelp: false,
+      demoResult: null,
+      guestResultDismissed: false,
+      demoImportStartedAt: null,
+      demoSaving: false,
+      demoSaved: false,
+      guestRestoring: false,
+      guestWorkoutSnapshot: null,
+      guestWorkoutPending: null,
+      guestWorkoutSaveError: false,
+      guestWorkoutStored: false,
+      demoSaveMessage: '',
+      treadmillPhases: [],
+      durationMeasured: false,
+      performed: { reps: 8, weight: 0, effort: null },
+      now: Date.now(),
+      clock: null
+    };
+  },
+  computed: {
+    section() { return this.$route.meta.workspace; },
+    heading() {
+      return { overview: 'Deine Trainingsübersicht', guide: 'Begleitet ins Training', library: 'Übungsbibliothek', workout: 'Dein Training', plans: 'Trainingspläne', history: 'Trainingsverlauf' }[this.section];
+    },
+    authenticated() { return this.$store.getters['security/isAuthenticated']; },
+    planFromRoute() { return typeof this.$route.query.plan === 'string' ? this.$route.query.plan : ''; },
+    blockWeekFromRoute() {
+      const week = this.$route.query.woche;
+      return typeof week === 'string' && /^\d+$/.test(week) ? Number(week) - 1 : null;
+    },
+    hasUnsavedChanges() { return this.workspaceReady && JSON.stringify(this.currentDocument()) !== this.savedDocument; },
+    changedGroups() {
+      if (!this.conflictRemote) return [];
+      return compareWorkspace(JSON.parse(this.savedDocument), this.currentDocument(), this.conflictRemote.document)
+        .filter(group => group.localChanged || group.remoteChanged);
+    },
+    canResolveConflict() {
+      return this.changedGroups.every(group => !group.conflict || this.conflictDecisions[group.key]);
+    },
+    activeProgram() { return this.programs.find(program => program.id === this.activeProgramId); },
+    starterUnit() {
+      return {
+        name: 'Beispiel-Einheit',
+        items: this.starterExercises.map(exercise => ({
+          ...planItem(this.starterReplacements[exercise.id] || exercise),
+          ...(!this.authenticated ? { sets: 1 } : {})
+        }))
+      };
+    },
+    starterMinutes() { return estimateWorkoutMinutes(this.starterUnit); },
+    starterEquipment() {
+      return [...new Set(this.starterUnit.items.flatMap(exercise => [...(exercise.requiredEquipment ?? []), ...(exercise.alternativeEquipment ?? [])]))];
+    },
+    showStarterPreview() { return !this.authenticated || this.$route.query.start === 'beispiel'; },
+    guideDevices() {
+      return [...new Set(this.exercises.filter(exercise => exercise.beginnerGoal).flatMap(exercise => [...(exercise.requiredEquipment ?? []), ...(exercise.alternativeEquipment ?? [])]))];
+    },
+    guidedProgram() {
+      return this.programs.find(program => program.id === this.guidance?.programId && program.type === 'standard' && !program.block);
+    },
+    lastGuidedWorkout() { return this.history.find(entry => entry.guided); },
+    goalProgressText() {
+      const current = goalProgress(this.historyEntries, this.guidance?.goal);
+      if (!current) return '';
+      if (current.kind === 'waiting') return 'Nach zwei abgeschlossenen Einheiten mit diesem Ziel kannst du sie vergleichen.';
+      if (current.kind === 'adjusted') return 'Bei ' + current.name + ' war die zweite Einheit bewusst kürzer, weil du zuvor eine hohe Anstrengung gemeldet hast.';
+      if (current.kind === 'different') return 'Die Einheiten unterscheiden sich bei den Übungen oder Einstellungen. Vergleiche die Werte im Trainingsprotokoll.';
+      if (current.kind === 'practice') return 'Sieh im Verlauf, welche Bewegungen du regelmäßig übst und wie du damit zurechtkommst.';
+      if (!current.difference) return 'Bei ' + current.name + ' hast du unter vergleichbaren Vorgaben denselben Wert erreicht.';
+      return current.name + ' · ' + Math.abs(current.difference) + (current.metric === 'duration' ? ' Sekunden' : ' Wiederholungen') +
+        (current.difference > 0 ? ' mehr' : ' weniger') + ' als beim vorherigen vergleichbaren Training.';
+    },
+    guidanceGoalLabel() { return beginnerGoals.find(goal => goal.id === this.guidance?.goal)?.label; },
+    postWorkoutAlternative() {
+      const entry = this.lastGuidedWorkout;
+      if (!entry || !['hard', 'unsure'].includes(entry.feedback)) return null;
+      const candidates = entry.feedbackExercise
+        ? entry.items?.filter(item => item.id === entry.feedbackExercise)
+        : entry.items;
+      for (const item of candidates ?? []) {
+        const profile = this.muscleProfiles[item.id] ?? item;
+        const equipment = [...(this.guidance?.equipment ?? []), ...(profile.requiredEquipment ?? [])];
+        const alternative = easierExercise(profile, this.exercises, equipment, entry.items ?? [], this.guidance?.place);
+        if (alternative) return alternative;
+      }
+      return null;
+    },
+    guidanceNext() {
+      const matching = this.history.filter(entry => entry.guided && entry.guidanceGoal === (this.guidance || this.guestGuidance)?.goal);
+      return nextPractice(matching[0], matching[1]);
+    },
+    guidedPreview() {
+      const settings = this.guidance || this.guestGuidance;
+      const previous = this.history.find(entry => entry.guided && entry.guidanceGoal === settings?.goal);
+      return settings && !this.catalogLoading ? beginnerSession(
+        this.exercises, settings, previous, this.guidanceNext === 'build' ? this.guidanceIncrease : null
+      ) : null;
+    },
+    guideReturnPath() {
+      const settings = this.guestGuidance;
+      if (!settings) return '/einstieg';
+      const query = new URLSearchParams({ ziel: settings.goal, minuten: settings.minutes, erfahrung: settings.experience });
+      settings.equipment.forEach(device => query.append('geraet', device));
+      if (settings.place) query.set('ort', settings.place);
+      for (const [source, target] of Object.entries(settings.choices ?? {})) query.append('wechsel', source + ':' + target);
+      return '/einstieg?' + query.toString();
+    },
+    guestIntroduction() {
+      return {
+        library: {
+          title: 'Einstiegsübungen ansehen',
+          description: 'Öffne eine Übung, um die Ausführung zu sehen. Nach der Anmeldung kannst du den ganzen Katalog durchsuchen und Übungen in deinen Plan übernehmen.',
+          action: 'Anmelden und alle Übungen durchsuchen'
+        },
+        plans: {
+          title: 'Deine Trainingswoche planen',
+          description: 'Lege fest, wann du trainierst und welche Übungen zu jedem Tag gehören.',
+          action: 'Anmelden und Trainingspläne öffnen'
+        },
+        history: {
+          title: 'Deinen Fortschritt ansehen',
+          description: 'Sieh deine abgeschlossenen Einheiten und vergleiche Wiederholungen und Gewichte.',
+          action: 'Anmelden und Verlauf öffnen'
+        }
+      }[this.section];
+    },
+    nextStep() {
+      if (this.session) return { to: '/training', label: 'Training fortsetzen' };
+      if (this.activeProgram && this.todayUnits.length) return { to: '/training', label: 'Heutiges Training öffnen' };
+      if (this.activeProgram && !this.hasSchedule) return { to: '/trainingsplaene', label: 'Trainingstage festlegen' };
+      if (this.activeProgram) return {
+        to: { path: '/trainingsplaene', query: { plan: this.activeProgram.id } },
+        label: this.activeProgram.block && !this.nextScheduledTraining ? 'Trainingsblock ansehen' : 'Nächsten Termin ansehen'
+      };
+      if (this.plan.items.length) return { to: '/training', label: 'Freies Training öffnen' };
+      return this.authenticated
+        ? { to: '/trainingsplaene', label: 'Zu den Trainingsplänen' }
+        : { to: { path: '/login', query: { redirect: '/trainingsplaene' } }, label: 'Anmelden' };
+    },
+    weekday() { return new Date(this.now).getDay(); },
+    blockPrograms() { return blockProgramsWithArchive(this.programs, this.history); },
+    todayUnits() { return scheduledUnits(this.activeProgram, this.now); },
+    hasSchedule() {
+      if (this.activeProgram?.block) return this.activeProgram.block.weeks.some(week => week.units.some(unit => unit.days.length));
+      return this.activeProgram?.units.some(unit => unit.days.length);
+    },
+    canStartToday() {
+      return this.workspaceReady && !this.session && this.todayUnits.length === 1
+        && !this.unitStatusToday(this.todayUnits[0]) && this.canStart(this.todayUnits[0]);
+    },
+    nextScheduledTraining() {
+      if (!this.hasSchedule) return null;
+      const date = new Date(this.now);
+      const block = this.activeProgram.block;
+      if (block && localTrainingDate(date) < block.start) {
+        date.setTime(new Date(block.start + 'T12:00:00').getTime());
+        date.setDate(date.getDate() - 1);
+      }
+      for (let offset = 1; offset <= (block ? block.weeks.length * 7 : 7); offset++) {
+        date.setDate(date.getDate() + 1);
+        const units = scheduledUnits(this.activeProgram, date);
+        if (units.length) return { date, units };
+      }
+      return null;
+    },
+    todayLabel() { return this.dateLabel(this.now); },
+    exercises() { return this.catalog.filter(exercise => exercise.selectable !== false); },
+    muscleProfiles() {
+      return Object.fromEntries(this.catalog.map(exercise => [exercise.id, exercise]));
+    },
+    starterExercises() {
+      if (!this.authenticated) return this.exercises;
+      const candidates = this.exercises.filter(exercise =>
+        ['Ohne Geräte', 'Trainingsmatte'].includes(exercise.equipment) && exercise.style.split(', ').includes('Eigengewicht')
+      );
+      const selected = ['knee-dominant', 'horizontal-push', 'hip-dominant']
+        .map(pattern => {
+          const matching = candidates.filter(exercise => exercise.movement === pattern && exercise.picture);
+          return matching.find(exercise => exercise.beginnerGoal === 'strength') ?? matching[0];
+        })
+        .filter(Boolean);
+      return [...selected, ...candidates.filter(exercise => !selected.includes(exercise))].slice(0, 3);
+    },
+    areas() { return exerciseFilterOptions(this.exercises, 'area', 'Allgemein'); },
+    equipmentOptions() { return exerciseFilterOptions(this.exercises, 'equipment', 'Keine Angabe'); },
+    styles() { return exerciseFilterOptions(this.exercises, 'style'); },
+    savedPlans() {
+      return this.planTargets.filter(target => target.unit.items.length)
+        .map(({ unit, id, label }) => ({ ...unit, id, label }));
+    },
+    selectedImport() {
+      return this.savedPlans.find(item => item.id === this.selectedSavedPlan);
+    },
+    planTargets() {
+      return this.programs.flatMap(program => {
+        const toPlan = { path: '/trainingsplaene', query: { plan: program.id } };
+        const template = program.units.map(unit => ({
+          id: unit.id, label: (program.name === unit.name ? unit.name : program.name + ' – ' + unit.name) + (program.block ? ' · Vorlage' : ''), unit, returnTo: toPlan
+        }));
+        const weeks = program.block?.weeks.flatMap((week, index) => week.units.map(unit => ({
+          id: blockUnitTarget(program.id, index, unit.id), label: program.name + ' – Woche ' + (index + 1) + ' – ' + unit.name, unit,
+          returnTo: { ...toPlan, query: { ...toPlan.query, woche: String(index + 1) } }
+        }))) ?? [];
+        return [...weeks, ...template];
+      });
+    },
+    exerciseTarget() {
+      const requested = this.$route.query.unit ?? '';
+      return this.planTargets.some(target => target.id === requested) ? requested : '';
+    },
+    activeFilters() {
+      const values = {
+        query: this.query, area: this.area, equipment: this.equipment, style: this.style
+      };
+      return [
+        ...this.libraryGoals.filter(choice => this.selectedGoals.includes(choice.value))
+          .map(({ value, label }) => ({ key: 'goal:' + value, label })),
+        ...Object.entries(values).filter(([, label]) => label).map(([key, label]) => ({ key, label }))
+      ];
+    },
+    filteredExercises() {
+      const today = new Set(this.todayUnits.flatMap(unit => unit.items.map(item => item.id)));
+      return this.exercises.filter(exercise => matchesExercise(exercise, this)
+        && this.selectedGoals.every(goal => goal === 'today' ? today.has(exercise.id) : matchesExerciseGoal(exercise, goal)));
+    },
+    equipmentChoices() {
+      if (!this.authenticated) return {};
+      return Object.fromEntries(this.visibleExercises.filter(exercise => exercise.requiredEquipment?.length)
+        .map(exercise => [exercise.id, equipmentAlternatives(exercise, this.exercises)]));
+    },
+    visibleExercises() {
+      if (this.section === 'overview') return this.starterExercises;
+      return this.filteredExercises.slice(0, this.exerciseLimit);
+    },
+    currentStep() { return currentWorkoutSet(this.session); },
+    workoutQueue() {
+      if (!this.session) return [];
+      return this.session.items.map((exercise, index) => ({
+        exercise,
+        completed: this.session.logs.filter(log => log.slot?.startsWith(index + ':')).length,
+        active: this.currentStep?.exerciseIndex === index
+      }));
+    },
+    currentExercise() { return this.currentStep?.exercise ?? null; },
+    currentExerciseProfile() {
+      return this.muscleProfiles[this.currentExercise?.id] ?? this.currentExercise;
+    },
+    beginnerWorkout() { return Boolean(this.session?.guided) || !this.authenticated; },
+    showPreparation() {
+      return this.currentSetNumber === 1 && this.beginnerWorkout && this.intervalStartedAt === null && !this.durationMeasured;
+    },
+    lastRecordedSet() { return this.session?.logs.at(-1); },
+    displayPreparedValue() {
+      if (this.currentExercise.duration != null) return this.durationMeasured && this.performed.duration !== '';
+      return this.performed.reps !== this.currentExercise.reps || this.performed.weight !== this.currentExercise.weight;
+    },
+    currentExerciseSteps() {
+      if (!this.currentExercise) return [];
+      return this.currentExerciseProfile.steps ?? exerciseSteps(this.currentExercise);
+    },
+    treadmillPresetIncomplete() {
+      const { speed, incline } = treadmillStart(this.currentExerciseProfile);
+      return speed == null || incline == null;
+    },
+    currentTreadmill() { return this.currentExercise?.duration != null && isTreadmill(this.currentExerciseProfile); },
+    currentEasier() {
+      if (!this.currentStep || this.intervalStartedAt !== null ||
+        [...this.session.logs.map(log => log.slot), ...this.session.skipped].some(slot => slot?.startsWith(this.currentStep.exerciseIndex + ':'))) return null;
+      const settings = this.guidance || this.guestGuidance;
+      const equipment = [...new Set([...(settings?.equipment ?? []), ...(this.currentExerciseProfile.requiredEquipment ?? [])])];
+      const catalogue = !this.authenticated && this.session.guidanceGoal ? this.publicGuideExercises : this.exercises;
+      return easierExercise(this.currentExerciseProfile, catalogue, equipment, this.session.items, settings?.place);
+    },
+    currentStartCue() { return workoutStartCue(this.currentExerciseProfile); },
+    currentWorkoutDeviceSettings() {
+      const settings = this.currentExerciseProfile?.deviceSettings ?? [];
+      return this.currentTreadmill ? settings.filter(option => option.device !== 'Laufband' ||
+        !['Geschwindigkeit (km/h)', 'Steigung (%)'].includes(option.name)) : settings;
+    },
+    recordedTreadmillPhases() {
+      if (!this.currentTreadmill) return [];
+      const [start] = this.treadmillPhases;
+      return this.treadmillPhases.length === 1 && start.speed === null && start.incline === null ? [] : this.treadmillPhases;
+    },
+    validTreadmillLog() { return validTreadmillPhases(this.recordedTreadmillPhases, Number(this.performed.duration) || this.currentExercise?.duration); },
+    workoutAnnouncement() {
+      if (this.section !== 'workout' || !this.session) return '';
+      if (!this.currentExercise) return this.canFinishWorkout
+        ? 'Alle offenen Durchgänge sind bearbeitet. Du kannst die Einheit abschließen.'
+        : 'Du hast nichts erfasst. Wähle eine Rückmeldung oder verwirf die Einheit.';
+      const position = this.currentSetNumber + ' von ' + this.currentExercise.sets;
+      const label = this.currentExercise.duration == null ? 'Satz ' : 'Durchgang ';
+      const next = this.currentExercise.name + ', ' + label + position + '.';
+      if (this.secondsLeft) return 'Pause begonnen. Danach ' + next;
+      if (this.session.restUntil) return 'Pause beendet. Jetzt ' + next;
+      if (this.intervalStartedAt !== null) {
+        if (this.intervalElapsed >= targetDuration(this.currentExercise)) return 'Die geplante Zeit ist erreicht.';
+        if (exercisePosition(this.currentExercise).eachSide && this.intervalElapsed >= this.currentExercise.duration) {
+          return 'Die Hälfte der Zeit ist erreicht. Wechsle zur anderen Seite.';
+        }
+        return 'Der Timer läuft.';
+      }
+      return next;
+    },
+    currentSetNumber() { return this.currentStep?.position ?? 0; },
+    canLogSet() {
+      return this.intervalStartedAt === null && (this.currentExercise?.duration == null || this.durationMeasured) && this.validTreadmillLog && validPrescription({ ...this.performed, sets: 1, rest: 0 });
+    },
+    targetSets() { return plannedWorkoutSets(this.session).length; },
+    canFinishWorkout() {
+      return Boolean(this.session?.logs.length || this.session?.skipped.length || (this.session?.guided && this.session.feedback));
+    },
+    openSets() { return this.targetSets - this.session.logs.length - this.session.skipped.length; },
+    intervalElapsed() { return this.intervalStartedAt === null ? 0 : Math.max(0, Math.floor((this.now - this.intervalStartedAt) / 1000)); },
+    secondsLeft() { return Math.max(0, Math.ceil(((this.session?.restUntil || 0) - this.now) / 1000)); },
+    timerLabel() {
+      return Math.floor(this.secondsLeft / 60) + ':' + String(this.secondsLeft % 60).padStart(2, '0');
+    },
+    historyEntries() {
+      return [...this.history].sort((a, b) => b.finishedAt - a.finishedAt);
+    },
+    filteredHistory() {
+      return filterTrainingHistory(this.historyEntries, { query: this.historyQuery, days: this.historyDays }, this.now);
+    },
+    pastWeeks() { return trainingWeeks(this.historyEntries, this.now); },
+    completedThisWeek() { return trainingWeek(this.historyEntries, this.now); },
+    weekSchedule() {
+      if (!this.activeProgram) return [];
+      const monday = new Date(this.now);
+      monday.setHours(12, 0, 0, 0);
+      monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+      return Array.from({ length: 7 }, (_, offset) => {
+        const date = new Date(monday);
+        date.setDate(date.getDate() + offset);
+        return scheduledUnits(this.activeProgram, date).map(unit => ({ unit, date }));
+      }).flat();
+    },
+    completedScheduledThisWeek() {
+      return this.weekSchedule.filter(({ unit, date }) => this.unitStatusOn(unit, date) === 'Abgeschlossen').length;
+    },
+    weekNextTraining() {
+      const remainingToday = this.todayUnits.filter(unit => !this.doneToday(unit));
+      return remainingToday.length
+        ? { date: new Date(this.now), units: remainingToday, today: true }
+        : this.nextScheduledTraining;
+    }
+  },
+  watch: {
+    secondsLeft(remaining, previous) {
+      if (!remaining && previous && document.activeElement === this.$refs.workoutPrimary) {
+        this.focusWorkoutAction();
+      }
+    },
+    plan: { deep: true, handler: 'queueSave' },
+    programs: { deep: true, handler: 'queueSave' },
+    activeProgramId: 'queueSave',
+    weeklyGoal: 'queueSave',
+    guidance: 'queueSave',
+    session: { deep: true, handler: 'saveCurrentSession' },
+    intervalStartedAt() {
+      if (!this.authenticated && this.session) this.saveGuestWorkout();
+    },
+    history: { deep: true, handler: 'queueSave' },
+    authenticated: 'reloadWorkspace',
+    workspaceReady: 'focusFreeWorkoutLink',
+    '$route.hash': 'focusFreeWorkoutLink',
+    activeFilters() {
+      if (this.section !== 'library') return;
+      this.exerciseLimit = 24;
+      const query = { ...this.$route.query };
+      let changed = false;
+      for (const [field, parameter] of Object.entries(libraryFilterParameters)) {
+        const value = field === 'selectedGoals' ? this.selectedGoals.join(',') : this[field];
+        if ((query[parameter] ?? '') === value) continue;
+        changed = true;
+        if (value) query[parameter] = value;
+        else delete query[parameter];
+      }
+      if (changed) this.$router?.replace({ path: this.$route.path, query })?.catch(() => {});
+    },
+    currentTreadmill(active) {
+      if (active && this.intervalStartedAt === null) this.resetPerformed();
+    },
+    '$route.query'(parameters) {
+      if (this.section !== 'library') return;
+      this.readLibraryFilters(parameters);
+    },
+    section(section) {
+      if (section !== 'library') this.lastLibraryAddition = null;
+      if (section !== 'guide') this.guidanceIncrease = null;
+      if (section === 'workout') this.guestResultDismissed = false;
+      if (!this.authenticated && (
+        (section === 'guide' && !this.publicGuideLoaded) ||
+        (['overview', 'workout', 'library'].includes(section) && this.publicGuideLoaded)
+      )) this.loadCatalog();
+      if (!this.catalog.length && (section === 'overview' || section === 'workout' || section === 'library' || section === 'guide' || section === 'plans')) this.loadCatalog();
+    }
+  },
+  created() {
+    if (this.section === 'library') this.readLibraryFilters(this.$route.query);
+    this.resetPerformed();
+    this.clock = setInterval(() => { this.now = Date.now(); }, 1000);
+    this.reloadWorkspace();
+    window.addEventListener('beforeunload', this.warnBeforeUnload);
+  },
+  beforeUnmount() {
+    window.removeEventListener('beforeunload', this.warnBeforeUnload);
+    clearInterval(this.clock);
+    clearTimeout(this.saveTimer);
+    this.persist(true);
+  },
+  methods: {
+    measureText,
+    exercisePosition,
+    setupText,
+    targetDuration,
+    focusFreeWorkoutLink() {
+      if (this.$route.hash !== '#freies-training' || this.section !== 'workout' || !this.workspaceReady) return;
+      this.$nextTick(() => this.$refs.freeWorkout?.focus());
+    },
+    warnBeforeUnload(event) {
+      if (!this.hasUnsavedChanges) return;
+      event.preventDefault();
+      event.returnValue = '';
+    },
+    async inspectConflict() {
+      this.conflictLoading = true;
+      this.conflictError = '';
+      const generation = this.workspaceGeneration;
+      try {
+        const { data } = await TrainingWorkspace.load();
+        if (generation === this.workspaceGeneration) this.conflictRemote = data;
+      } catch {
+        if (generation === this.workspaceGeneration) this.storageError = 'Der andere Stand konnte nicht geladen werden. Deine Änderungen sind noch in dieser Ansicht.';
+      } finally {
+        if (generation === this.workspaceGeneration) this.conflictLoading = false;
+      }
+    },
+    conflictSummary(key, side) {
+      const previousDocument = JSON.parse(this.savedDocument);
+      const document = side === 'local' ? this.currentDocument() : this.conflictRemote.document;
+      const describe = unit => unit.name + ': ' + (unit.items.map(item => item.name + ' · ' + item.sets + ' × ' + measureText(item)).join(', ') || 'noch keine Übungen');
+      if (key === 'plan') return [...describePlanChanges(previousDocument.plan, document.plan), describe(document.plan)];
+      if (key === 'guidance') return [document.guidance ? 'Ziel: ' + (beginnerGoals.find(goal => goal.id === document.guidance.goal)?.label ?? '') + ' · ' + document.guidance.minutes + ' Minuten' : 'Noch keine Auswahl'];
+      if (key === 'weeklyGoal') return [document.weeklyGoal ? document.weeklyGoal + ' Einheiten pro Woche' : 'Kein Wochenziel'];
+      if (key === 'programs') {
+        return document.programs.length ? document.programs.flatMap(program => [
+          program.name + (program.id === document.activeProgramId ? ' · aktiv' : ''),
+          ...(program.block ? [
+            'Trainingsblock ab ' + program.block.start + ' · ' + program.block.weeks.length + ' Wochen',
+            ...program.block.weeks.flatMap((week, index) => week.units.flatMap(unit =>
+              describePlanChanges(previousDocument.programs.find(candidate => candidate.id === program.id)?.block?.weeks[index]?.units.find(candidate => candidate.id === unit.id), unit)
+                .map(change => 'Woche ' + (index + 1) + ' · ' + change)))
+          ] : []),
+          ...program.units.flatMap(unit => [
+            ...describePlanChanges(previousDocument.programs.find(candidate => candidate.id === program.id)?.units.find(candidate => candidate.id === unit.id), unit),
+            describe(unit)
+          ])
+        ]) : ['Keine Trainingspläne'];
+      }
+      return [
+        document.session ? document.session.name + ' · ' + document.session.logs.length + ' erfasste Sätze im laufenden Training' : 'Kein laufendes Training',
+        ...document.history.slice(0, 5).map(entry => this.dateLabel(entry.finishedAt) + ': ' + entry.name + ' · ' + entry.logs.length + ' erfasste Sätze')
+      ];
+    },
+    resolveConflict() {
+      const remote = this.conflictRemote;
+      const merged = mergeWorkspace(this.changedGroups, this.currentDocument(), remote.document, this.conflictDecisions);
+      if (!merged) return;
+      this.revision = remote.revision;
+      this.savedDocument = JSON.stringify(remote.document);
+      Object.assign(this, merged);
+      this.resetPerformed();
+      this.storageConflict = false;
+      this.storageError = '';
+      this.conflictRemote = null;
+      this.conflictDecisions = {};
+      this.persist();
+    },
+    readLibraryFilters(parameters) {
+      for (const [field, parameter] of Object.entries(libraryFilterParameters)) {
+        const value = parameters[parameter];
+        if (field === 'selectedGoals') {
+          const requested = (Array.isArray(value) ? value : [value])
+            .filter(entry => typeof entry === 'string').flatMap(entry => entry.split(','));
+          const goals = [...new Set(requested)].filter(goal => this.libraryGoals.some(choice => choice.value === goal));
+          if (goals.join(',') !== this.selectedGoals.join(',')) this.selectedGoals = goals;
+        } else {
+          this[field] = typeof value === 'string' ? value : '';
+        }
+      }
+    },
+    restoreLibraryPosition() {
+      if (this.section !== 'library' || libraryReturn?.path !== this.$route.fullPath) return;
+      const { position, limit, exercise } = libraryReturn;
+      libraryReturn = null;
+      this.exerciseLimit = limit;
+      this.$nextTick(() => {
+        const card = [...this.$el.querySelectorAll('.tm-exercise')].find(element => element.dataset.exerciseId === exercise);
+        const details = card?.querySelector('.exercise-loads');
+        if (details) details.open = true;
+        window.scrollTo(0, position);
+        details?.querySelector('a')?.focus({ preventScroll: true });
+      });
+    },
+    currentDocument() {
+      return Object.fromEntries(Object.keys(initialWorkspace()).filter(key => key !== 'guidance' || this.guidance !== null).map(key => [key, this[key]]));
+    },
+    queueSave() {
+      if (!this.workspaceReady || this.storageConflict) return;
+      clearTimeout(this.saveTimer);
+      this.saveTimer = setTimeout(() => this.persist(), 300);
+    },
+    async reloadWorkspace() {
+      const generation = ++this.workspaceGeneration;
+      clearTimeout(this.saveTimer);
+      this.workspaceReady = false;
+      this.catalogLoading = false;
+      this.storageError = '';
+      this.storageConflict = false;
+      this.conflictRemote = null;
+      this.conflictDecisions = {};
+      this.workspaceLoading = this.authenticated;
+      this.guestRestoring = false;
+      this.guestWorkoutSnapshot = null;
+      this.guestWorkoutStored = false;
+      this.guestWorkoutSaveError = false;
+      if (!this.authenticated) {
+        Object.assign(this, initialWorkspace());
+        this.catalog = [];
+        this.publicGuideLoaded = false;
+        this.publicGuideExercises = [];
+        this.starterReplacements = {};
+        this.previousDraft = null;
+        this.workspaceAdmin = false;
+        if (['overview', 'workout', 'library', 'guide'].includes(this.section)) {
+          this.guestRestoring = true;
+          try {
+            await Promise.all([this.restoreGuestWorkout(generation), this.loadCatalog()]);
+          } finally {
+            if (generation === this.workspaceGeneration) this.guestRestoring = false;
+          }
+        }
+        return;
+      }
+      try {
+        if (this.pendingSave) await this.pendingSave.catch(() => {});
+        const { data } = await TrainingWorkspace.load();
+        if (generation !== this.workspaceGeneration) return;
+        this.revision = data.revision;
+        this.workspaceAdmin = Boolean(data.account?.admin);
+        Object.assign(this, initialWorkspace(), data.document);
+        this.savedDocument = JSON.stringify(this.currentDocument());
+        this.resetPerformed();
+        this.workspaceReady = true;
+        this.workspaceLoading = false;
+        if (this.section === 'history' && this.$route.query.beispiel === 'uebernehmen') this.importDemoResult();
+        await this.loadCatalog();
+      } catch {
+        if (generation === this.workspaceGeneration) this.storageError = 'Deine Trainingsdaten konnten nicht geladen werden.';
+      } finally {
+        if (generation === this.workspaceGeneration) this.workspaceLoading = false;
+      }
+    },
+    async persist(drain = false) {
+      if (!this.workspaceReady || !this.authenticated || this.storageConflict) return;
+      if (this.pendingSave) {
+        if (drain) await this.pendingSave.catch(() => {});
+        else return;
+      }
+      if (!this.workspaceReady || !this.authenticated || this.storageConflict) return;
+      clearTimeout(this.saveTimer);
+      const snapshot = JSON.stringify(this.currentDocument());
+      if (snapshot === this.savedDocument) return;
+      const generation = this.workspaceGeneration;
+      let saved = false;
+      this.saving = true;
+      this.pendingSave = TrainingWorkspace.save(this.revision, JSON.parse(snapshot));
+      try {
+        const { data } = await this.pendingSave;
+        if (generation !== this.workspaceGeneration) return;
+        this.savedDocument = snapshot;
+        this.revision = data.revision;
+        this.storageError = '';
+        if (this.section === 'history' && this.$route.query.beispiel === 'uebernehmen'
+          && this.demoImportStartedAt && JSON.parse(snapshot).history.some(entry => entry.startedAt === this.demoImportStartedAt)) {
+          this.demoImportStartedAt = null;
+          TrainingWorkspace.deleteDemo().catch(() => {});
+          this.demoSaveMessage = 'Dein Beispieltraining wurde im Verlauf gespeichert.';
+          this.$router.replace('/verlauf');
+        }
+        saved = true;
+      } catch (error) {
+        if (generation !== this.workspaceGeneration) return;
+        this.storageConflict = error.response?.status === 409;
+        this.conflictRemote = null;
+        this.conflictDecisions = {};
+        this.storageError = this.storageConflict
+          ? 'Der Trainingsstand wurde auf einem anderen Gerät geändert. Deine offenen Änderungen wurden nicht gespeichert.'
+          : error.response?.data?.message || 'Deine Änderungen konnten nicht gespeichert werden.';
+      } finally {
+        this.pendingSave = null;
+        this.saving = false;
+        if (generation === this.workspaceGeneration && saved && JSON.stringify(this.currentDocument()) !== this.savedDocument) {
+          this.persist();
+        }
+      }
+    },
+    async loadCatalog() {
+      if (this.catalogLoading || (!this.authenticated && !['overview', 'workout', 'library', 'guide'].includes(this.section))) return;
+      const generation = this.workspaceGeneration;
+      this.catalogLoading = true;
+      this.catalogError = false;
+      const guide = !this.authenticated && this.section === 'guide';
+      try {
+        const { data } = await (this.authenticated ? TrainingWorkspace.catalog() : guide ? TrainingWorkspace.guidance() : TrainingWorkspace.starters());
+        if (generation === this.workspaceGeneration && !this.authenticated) this.publicGuideLoaded = guide;
+        if (generation !== this.workspaceGeneration) return;
+        this.catalog = data.map(exercise => {
+          const media = { ...exercise, id: exercise.id.slice('catalog-'.length) };
+          return { ...exercise, picture: exercisePreview(media), steps: exerciseSteps(media) };
+        });
+        if (guide) this.publicGuideExercises = this.catalog;
+        if (this.section === 'guide' && this.authenticated && this.workspaceReady) this.restoreGuideAnswers();
+        this.restoreLibraryPosition();
+      } catch {
+        if (generation === this.workspaceGeneration) this.catalogError = true;
+      } finally {
+        if (generation === this.workspaceGeneration) {
+          this.catalogLoading = false;
+          if (!this.authenticated && ['overview', 'workout', 'library', 'guide'].includes(this.section) && guide !== (this.section === 'guide')) {
+            this.loadCatalog();
+          }
+        }
+      }
+    },
+    importPlan() {
+      if (!this.selectedImport) return;
+      this.previousDraft = JSON.parse(JSON.stringify(this.plan));
+      this.plan = { name: this.selectedImport.name, items: JSON.parse(JSON.stringify(this.selectedImport.items)) };
+      this.selectedSavedPlan = '';
+    },
+    undoImport() {
+      if (!this.previousDraft) return;
+      this.plan = this.previousDraft;
+      this.previousDraft = null;
+    },
+    resetFilters() {
+      this.query = this.area = this.equipment = this.style = '';
+      this.selectedGoals = [];
+    },
+    toggleLibraryGoal(goal) {
+      this.selectedGoals = this.selectedGoals.includes(goal)
+        ? this.selectedGoals.filter(selected => selected !== goal)
+        : [...this.selectedGoals, goal];
+    },
+    removeFilter(key) {
+      if (key.startsWith('goal:')) {
+        this.selectedGoals = this.selectedGoals.filter(goal => 'goal:' + goal !== key);
+      } else {
+        this[key] = '';
+      }
+    },
+    changeExerciseTarget(id) {
+      const query = { ...this.$route.query };
+      if (id) query.unit = id;
+      else delete query.unit;
+      this.$router.replace({ path: this.$route.path, query });
+    },
+    targetItems() {
+      return this.planTargets.find(target => target.id === this.exerciseTarget)?.unit.items ?? this.plan.items;
+    },
+    inTarget(id) {
+      return this.targetItems().some(item => item.id === id);
+    },
+    addToTarget(exercise) {
+      if (this.inTarget(exercise.id)) return;
+      this.targetItems().push(planItem(exercise));
+      this.lastLibraryAddition = { name: exercise.name, target: this.planTargets.find(target => target.id === this.exerciseTarget) };
+    },
+    inPlan(id) { return this.plan.items.some(item => item.id === id); },
+    addExercise(exercise) {
+      if (!this.inPlan(exercise.id)) this.plan.items.push(planItem(exercise));
+    },
+    starterAlternative(exercise) {
+      return exercise.easierVariant && this.exercises.find(candidate => candidate.name === exercise.easierVariant);
+    },
+    toggleStarterExercise(exercise) {
+      this.starterReplacements[exercise.id] = this.starterReplacements[exercise.id] ? null : this.starterAlternative(exercise);
+    },
+    previewGuidance(answers) {
+      this.guidanceIncrease = null;
+      const programId = this.guidance?.goal === answers.goal ? this.guidance.programId : null;
+      if (this.authenticated) this.guidance = { ...answers, ...(programId ? { programId } : {}) };
+      else this.guestGuidance = answers;
+    },
+    chooseGuidedExercise(source, target) {
+      const current = this.guidance || this.guestGuidance;
+      if (!current) return;
+      const choices = { ...current.choices };
+      if (target) choices[source] = target;
+      else delete choices[source];
+      this.previewGuidance({ ...current, choices });
+    },
+    restoreGuideAnswers() {
+      const { ziel, minuten, erfahrung, geraet, ort, wechsel } = this.$route.query;
+      const minutes = Number(minuten);
+      if (!['strength', 'endurance', 'mobility'].includes(ziel) || ![5, 10, 15].includes(minutes)) return;
+      this.previewGuidance({
+        goal: ziel, minutes, experience: erfahrung === 'returning' ? 'returning' : 'first',
+        equipment: [].concat(geraet ?? []).filter(device => this.guideDevices.includes(device)),
+        ...(['home', 'outdoors', 'gym'].includes(ort) ? { place: ort } : {}),
+        ...(wechsel ? { choices: Object.fromEntries([].concat(wechsel).slice(0, 20)
+          .filter(choice => /^catalog-\d+:(?:catalog-\d+|skip)$/.test(choice)).map(choice => choice.split(':'))) } : {})
+      });
+      const query = { ...this.$route.query };
+      for (const key of ['ziel', 'minuten', 'erfahrung', 'geraet', 'ort', 'wechsel']) delete query[key];
+      this.$router.replace({ path: this.$route.path, query });
+    },
+    scheduleGuidance(unit, days, createAnother = false) {
+      if (!this.workspaceReady || !this.guidance || !this.canStart(unit) || !days.length) return;
+      if (this.guidedProgram && !createAnother) {
+        this.guidedProgram.units[0].days = [...days];
+        this.$router.push({ path: '/trainingsplaene', query: { plan: this.guidedProgram.id } });
+        return;
+      }
+      let name = unit.name;
+      for (let suffix = 2; this.programs.some(program => program.name === name); suffix++) name = unit.name + ' (' + suffix + ')';
+      const program = newProgram(name, 'standard', unit.items);
+      program.units[0].days = [...days];
+      this.createProgram(program);
+      if (!createAnother) this.guidance = { ...this.guidance, programId: program.id };
+      if (!this.activeProgramId) this.activateProgram(program.id);
+      this.$router.push({ path: '/trainingsplaene', query: { plan: program.id } });
+    },
+    applyGuidedProposal(unit) {
+      if (!this.workspaceReady || !this.guidedProgram || !this.canStart(unit)) return;
+      this.guidedProgram.units[0].items = unit.items.map(item => ({ ...item }));
+      this.$router.push({ path: '/trainingsplaene', query: { plan: this.guidedProgram.id } });
+    },
+    startGuidedWorkout(unit) {
+      if (this.session) {
+        this.$router.push('/training');
+        return;
+      }
+      const settings = this.guidance || this.guestGuidance;
+      if (!settings) return;
+      const source = { guided: true, guidanceGoal: settings.goal, feedback: null, feedbackExercise: null };
+      if (!this.authenticated) source.guestGuidance = settings;
+      if (this.startWorkout(unit, source, !this.authenticated)) {
+        this.$router.push('/training', () => {
+          requestAnimationFrame(() => {
+            if (this.section === 'workout') this.$refs.currentWorkoutHeading?.focus();
+          });
+        });
+      }
+    },
+    loadStarter() { this.starterUnit.items.forEach(this.addExercise); },
+    replacePlannedExercise(unit, { from, to }) {
+      if (unit.items.some(item => item.id === to.id)) return;
+      const index = unit.items.findIndex(item => item.id === from);
+      if (index >= 0) unit.items.splice(index, 1, planItem(to));
+    },
+    reducePlannedExercise(unit, id) {
+      const exercise = unit.items.find(item => item.id === id);
+      if (exercise?.sets > 1) exercise.sets--;
+    },
+    move(index, offset) {
+      const [exercise] = this.plan.items.splice(index, 1);
+      this.plan.items.splice(index + offset, 0, exercise);
+    },
+    saveDraftAsPlan() {
+      if (!this.canStart(this.plan)) return;
+      const program = newProgram(this.plan.name, 'standard', JSON.parse(JSON.stringify(this.plan.items)));
+      this.createProgram(program);
+      this.$router.push({ path: '/trainingsplaene', query: { plan: program.id } });
+    },
+    createProgram(program) {
+      this.programs.push(program);
+    },
+    activateProgram(id) {
+      const program = this.programs.find(item => item.id === id);
+      if (isProgramReady(program)) this.activeProgramId = id;
+    },
+    removeProgram(id) {
+      this.programs = this.programs.filter(program => program.id !== id);
+      if (this.activeProgramId === id) this.activeProgramId = null;
+      if (this.guidance?.programId === id) {
+        const settings = { ...this.guidance };
+        delete settings.programId;
+        this.guidance = settings;
+      }
+    },
+    exerciseCount(unit) {
+      const count = unit.items.length;
+      return count + (count === 1 ? ' Übung' : ' Übungen');
+    },
+    unitStatusToday(unit) {
+      return this.unitStatusOn(unit, this.now);
+    },
+    unitStatusOn(unit, date) {
+      const scheduledDate = localTrainingDate(date);
+      const entries = this.history.filter(entry => entry.unitId === unit.id && (this.activeProgram?.block
+        ? entry.programId === this.activeProgram.id && entry.blockStart === this.activeProgram.block.start && entry.scheduledFor === scheduledDate
+        : !entry.scheduledFor && (!entry.programId || entry.programId === this.activeProgram?.id) && localTrainingDate(entry.finishedAt) === scheduledDate));
+      if (entries.some(entry => !entry.incomplete)) return 'Abgeschlossen';
+      return entries.length ? 'Teilweise absolviert' : '';
+    },
+    doneToday(unit) {
+      return this.unitStatusToday(unit) === 'Abgeschlossen';
+    },
+    canStart(unit) {
+      return Boolean(unit?.name && unit.items?.length && unit.items.every(validPrescription));
+    },
+    repeatLastWorkout() {
+      const recent = this.historyEntries[0];
+      if (!recent) return;
+      if (this.startWorkout({ name: recent.name, items: recent.items })) this.$router.push('/training');
+    },
+    startPlannedWorkout(program, unit, date = localTrainingDate(this.now)) {
+      if (program.block) {
+        const planned = scheduledUnits(program, new Date(date + 'T12:00:00')).find(candidate => candidate.id === unit.id);
+        if (!planned || date > localTrainingDate(this.now)) return;
+        unit = planned;
+      }
+      const guidance = this.guidance?.programId === program.id
+        ? { guided: true, guidanceGoal: this.guidance.goal, feedback: null, feedbackExercise: null }
+        : {};
+      const block = program.block ? { blockStart: program.block.start, blockName: program.name, scheduledFor: date, plannedItems: plannedBlockItems(unit.items) } : {};
+      if (!this.startWorkout(unit, { programId: program.id, unitId: unit.id, ...guidance, ...block })) return;
+      if (this.section !== 'workout') this.$router.push('/training');
+    },
+    startDemo() {
+      if (this.authenticated || this.session || !this.canStart(this.starterUnit)) return;
+      this.session = { ...JSON.parse(JSON.stringify(this.starterUnit)), startedAt: Date.now(), logs: [], skipped: [], restUntil: null };
+      this.resetPerformed();
+    },
+    returnFromGuestWorkout() {
+      if (this.demoResult?.guidanceGoal) this.$router.push('/einstieg');
+      else this.guestResultDismissed = true;
+    },
+    saveCurrentSession() {
+      if (this.authenticated) this.queueSave();
+      else if (this.session || !this.demoSaving) this.saveGuestWorkout();
+    },
+    saveGuestWorkout() {
+      const session = this.session;
+      const snapshot = session ? JSON.stringify({
+        ...session, ...(this.intervalStartedAt === null ? {} : { guestIntervalStartedAt: this.intervalStartedAt })
+      }) : null;
+      if (snapshot === this.guestWorkoutSnapshot && !this.guestWorkoutSaveError) return;
+      this.guestWorkoutSnapshot = snapshot;
+      this.guestWorkoutStored = false;
+      this.guestWorkoutSaveError = false;
+      this.guestWorkoutPending = Promise.resolve(this.guestWorkoutPending).then(async () => {
+        if (snapshot) await TrainingWorkspace.saveDemo(JSON.parse(snapshot), true);
+        else await TrainingWorkspace.deleteDemo(true);
+        if (this.guestWorkoutSnapshot === snapshot) this.guestWorkoutStored = Boolean(snapshot);
+      }).catch(() => {
+        if (this.guestWorkoutSnapshot === snapshot) this.guestWorkoutSaveError = true;
+      });
+    },
+    async restoreGuestWorkout(generation) {
+      const response = await TrainingWorkspace.loadDemo(true).catch(() => null);
+      if (generation !== this.workspaceGeneration) return;
+      const { result: active, completed } = response?.data ?? {};
+      const result = active ?? completed;
+      if (!result) return;
+      if (result.guestGuidance) this.guestGuidance = result.guestGuidance;
+      this.demoResult = completed ?? null;
+      this.demoSaved = Boolean(completed);
+      if (active) {
+        this.guestWorkoutSnapshot = JSON.stringify(active);
+        this.guestWorkoutStored = true;
+        const { guestIntervalStartedAt, ...session } = active;
+        this.session = session;
+        this.resetPerformed();
+        if (guestIntervalStartedAt != null) this.intervalStartedAt = guestIntervalStartedAt;
+      }
+    },
+    async saveDemoResult() {
+      if (!this.demoResult || this.demoSaving) return;
+      this.demoSaving = true;
+      try {
+        await this.guestWorkoutPending;
+        await TrainingWorkspace.saveDemo(this.demoResult);
+        this.guestWorkoutSnapshot = null;
+        this.guestWorkoutStored = false;
+        this.demoSaved = true;
+      } catch {
+        this.demoSaved = false;
+      } finally {
+        this.demoSaving = false;
+      }
+    },
+    async importDemoResult() {
+      let result;
+      try {
+        ({ data: { result } } = await TrainingWorkspace.loadDemo());
+      } catch {
+        this.demoSaveMessage = 'Das Beispieltraining konnte nicht geladen werden.';
+        return;
+      }
+      if (!result) {
+        this.demoSaveMessage = 'Es ist kein Beispieltraining zum Übernehmen verfügbar.';
+        return;
+      }
+      const { guestGuidance, ...entry } = result;
+      this.demoImportStartedAt = entry.startedAt;
+      if (!this.history.some(existing => existing.startedAt === entry.startedAt)) {
+        if (guestGuidance) this.previewGuidance(guestGuidance);
+        this.history.unshift(entry);
+      } else {
+        this.demoImportStartedAt = null;
+        TrainingWorkspace.deleteDemo().catch(() => {});
+        this.demoSaveMessage = 'Dein Beispieltraining wurde im Verlauf gespeichert.';
+        this.$router.replace('/verlauf');
+        return;
+      }
+      await this.$nextTick();
+      await this.persist(true);
+    },
+    startWorkout(unit = this.plan, source = {}, guest = false) {
+      if ((!this.workspaceReady && !guest) || this.session || !this.canStart(unit)) return false;
+      this.session = { ...JSON.parse(JSON.stringify(unit)), ...source, startedAt: Date.now(), logs: [], skipped: [], restUntil: null };
+      this.resetPerformed();
+      return true;
+    },
+    setWorkoutFeedback(kind) {
+      this.session.guided = true;
+      this.session.feedback = kind;
+      this.session.feedbackExercise = this.currentExercise.id;
+      this.workoutHelp = true;
+      if (this.$refs.workoutInstructions) this.$refs.workoutInstructions.open = true;
+    },
+    replaceCurrentExercise() {
+      if (!this.currentEasier) return;
+      const item = planItem(this.currentEasier);
+      item.sets = this.currentExercise.sets;
+      if (item.reps != null && this.currentExercise.reps != null) item.reps = Math.min(item.reps, this.currentExercise.reps);
+      this.session.items.splice(this.currentStep.exerciseIndex, 1, item);
+      this.session.feedbackExercise = item.id;
+      this.resetPerformed();
+    },
+    resetPerformed() {
+      this.workoutHelp = false;
+      this.intervalStartedAt = null;
+      this.performed = defaultsForSet(this.session, this.currentStep);
+      if (this.currentTreadmill) this.performed.duration = '';
+      this.durationMeasured = false;
+      this.treadmillPhases = [{ at: 0, ...treadmillStart(this.currentExerciseProfile) }];
+    },
+    focusWorkoutAction() {
+      this.$nextTick(() => {
+        const action = this.$refs.workoutPrimary ?? this.$refs.finishWorkoutButton;
+        (action && !action.disabled ? action : this.$refs.currentWorkoutHeading)?.focus();
+      });
+    },
+    endWorkoutPause() {
+      this.session.restUntil = this.now;
+    },
+    startInterval() {
+      this.now = Date.now();
+      this.intervalStartedAt = this.now;
+      this.focusWorkoutAction();
+    },
+    captureInterval() {
+      this.now = Date.now();
+      this.performed.duration = Math.max(1, Math.min(86400, this.intervalElapsed));
+      this.durationMeasured = true;
+      this.intervalStartedAt = null;
+      this.focusWorkoutAction();
+    },
+    logSet() {
+      const set = this.currentStep;
+      if (!set || !this.canLogSet) return;
+      this.session.logs.push({
+        ...this.performed, name: set.exercise.name, slot: set.id,
+        ...(this.recordedTreadmillPhases.length ? { treadmillPhases: this.recordedTreadmillPhases.map(phase => ({ ...phase })) } : {})
+      });
+      this.now = Date.now();
+      this.session.restUntil = this.currentStep && set.exercise.rest ? this.now + set.exercise.rest * 1000 : null;
+      this.confirmFinish = false;
+      this.resetPerformed();
+      this.focusWorkoutAction();
+    },
+    skipSet() {
+      if (!this.currentStep) return;
+      this.session.skipped.push(this.currentStep.id);
+      this.session.restUntil = null;
+      this.confirmFinish = false;
+      this.resetPerformed();
+      this.focusWorkoutAction();
+    },
+    undoSkip() {
+      if (!this.session.skipped.length) return;
+      this.session.skipped.pop();
+      this.confirmFinish = false;
+      this.resetPerformed();
+    },
+    undoSet() {
+      if (!this.session.logs.length) return;
+      const { reps, weight, effort, duration, distance, treadmillPhases } = this.session.logs.pop();
+      this.resetPerformed();
+      if (treadmillPhases) this.treadmillPhases = treadmillPhases;
+      if (duration != null) this.durationMeasured = true;
+      this.performed = { reps, weight, effort, ...(duration == null ? {} : { duration, distance: distance ?? null }) };
+      this.intervalStartedAt = null;
+      this.session.restUntil = null;
+      this.confirmFinish = false;
+    },
+    updateLoggedSet(entry, index, values) {
+      if (!entry.logs[index] || !validTreadmillPhases(values.treadmillPhases ?? entry.logs[index].treadmillPhases ?? [], values.duration)) return;
+      Object.assign(entry.logs[index], values);
+
+    },
+    unfinishedWorkoutText(count, status) {
+      const timed = this.session.items.every(item => item.duration != null);
+      const label = timed ? (count === 1 ? 'Durchgang' : 'Durchgänge') : (count === 1 ? 'Satz' : 'Sätze');
+      const verb = status === 'offen' ? (count === 1 ? 'ist noch' : 'sind noch') : (count === 1 ? 'wurde' : 'wurden');
+      return count + ' ' + label + ' ' + verb + ' ' + status + '.';
+    },
+    requestFinish() {
+      if (!this.canFinishWorkout) return;
+      if (this.session.logs.length < this.targetSets) this.confirmFinish = true;
+      else this.finishWorkout();
+    },
+    discardWorkout() {
+      this.session = null;
+      this.intervalStartedAt = null;
+      this.confirmFinish = false;
+    },
+    finishWorkout() {
+      if (!this.canFinishWorkout) return;
+      const result = { ...this.session, incomplete: this.session.logs.length < this.targetSets, finishedAt: Date.now() };
+      if (!this.authenticated) {
+        this.demoResult = result;
+        this.guestResultDismissed = false;
+        this.demoSaved = false;
+        this.discardWorkout();
+        this.saveDemoResult();
+        return;
+      }
+      this.history.unshift(result);
+      this.discardWorkout();
+      this.$router.push('/verlauf');
+      this.$nextTick(() => this.persist());
+    },
+    feedbackSummary(value) {
+      return {
+        good: 'Bei deinem letzten begleiteten Training bist du gut zurechtgekommen.',
+        hard: 'Dein letztes begleitetes Training war zu anstrengend.',
+        unsure: 'Bei deinem letzten begleiteten Training warst du bei der Ausführung unsicher.'
+      }[value];
+    },
+    beginnerMeasure,
+    repetitions,
+    totalMeasure(logs, key) { return logs.reduce((sum, set) => sum + (set[key] ?? 0), 0); },
+    shortDate(value) { return new Date(value).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }); },
+    volume(logs) { return logs.reduce((sum, set) => sum + set.reps * set.weight, 0); },
+    formatNumber(value) { return value.toLocaleString('de-DE', { maximumFractionDigits: 2 }); },
+    dateLabel(value) {
+      return new Date(value).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+  }
 };
 </script>

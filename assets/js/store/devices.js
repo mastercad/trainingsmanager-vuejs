@@ -105,7 +105,6 @@ export default {
     [CREATING_DEVICE_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.devices = [];
     },
     [UPDATE_DEVICE](state) {
       state.isPanelLoading = true;
@@ -136,7 +135,6 @@ export default {
     [UPDATE_DEVICE_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.devices = [];
     },
     [DELETE_DEVICE](state) {
       state.isPanelLoading = true;

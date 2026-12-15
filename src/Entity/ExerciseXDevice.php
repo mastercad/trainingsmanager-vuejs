@@ -56,6 +56,38 @@ class ExerciseXDevice
     #[Groups(['read', 'write'])]
     private Devices $device;
 
+    #[ORM\Column(name: 'optional_equipment', options: ['default' => false])]
+    #[Groups(['read', 'write'])]
+    private bool $optionalEquipment = false;
+
+    #[ORM\Column(name: 'alternative_equipment', options: ['default' => false])]
+    #[Groups(['read', 'write'])]
+    private bool $alternativeEquipment = false;
+
+    public function isAlternativeEquipment(): bool
+    {
+        return $this->alternativeEquipment;
+    }
+
+    public function setAlternativeEquipment(bool $alternativeEquipment): self
+    {
+        $this->alternativeEquipment = $alternativeEquipment;
+
+        return $this;
+    }
+
+    public function isOptionalEquipment(): bool
+    {
+        return $this->optionalEquipment;
+    }
+
+    public function setOptionalEquipment(bool $optionalEquipment): self
+    {
+        $this->optionalEquipment = $optionalEquipment;
+
+        return $this;
+    }
+
     #[ORM\ManyToOne(targetEntity: 'Users')]
     #[ORM\JoinColumn(name: 'creator', nullable: false, referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[Groups(['read'])]

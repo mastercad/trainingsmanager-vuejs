@@ -10,14 +10,31 @@
     <div class="row">
       <div class="col-md-4">
         <img
-          alt="Device Preview Picture"
+          v-if="preview"
+          :alt="device.name + ' in Benutzung'"
           style="width: 100%"
-          :src="'/images/content/dynamic/devices/'+device.id+'/'+device.previewPicturePath"
+          :src="preview"
           @error="imageAlternative"
         >
       </div>
     </div>
 
+    <section
+      v-if="relatedExercises.length"
+      class="tm-device-exercises"
+    >
+      <h2>Übungen mit diesem Gerät</h2>
+      <ul>
+        <li
+          v-for="exercise in relatedExercises"
+          :key="exercise.id"
+        >
+          <app-link :to="{ path: '/uebungen', query: { suche: exercise.name } }">
+            {{ exercise.name }}
+          </app-link>
+        </li>
+      </ul>
+    </section>
     <div class="flex-grid">
       <div
         v-for="deviceOption in prepareDeviceOptions"
@@ -70,6 +87,8 @@
 
 <script>
 
+import TrainingWorkspace from "../controllers/trainingWorkspace";
+import { devicePreview } from "../shared/exerciseMedia";
 import OptionFunctions from "../shared/optionFunctions.js";
 
 export default {
@@ -86,10 +105,12 @@ export default {
   },
   data() {
     return {
-      currentPossibleDeviceOptions: this.possibleDeviceOptions
+      currentPossibleDeviceOptions: this.possibleDeviceOptions,
+      relatedExercises: []
     }
   },
   computed: {
+    preview() { return devicePreview(this.device); },
     prepareDeviceOptions () {
       return OptionFunctions.generateCurrentOptions(
         undefined !== this.device ? this.device.id : null,
@@ -120,6 +141,11 @@ export default {
   },
   created() {
     this.$store.dispatch("devices/loadImages", this.device.id);
+    if (this.device.id) {
+      TrainingWorkspace.deviceExercises(this.device.id)
+        .then(({ data }) => { this.relatedExercises = data; })
+        .catch(() => { this.relatedExercises = []; });
+    }
   },
   methods: {
     extractFileName(fileName) {

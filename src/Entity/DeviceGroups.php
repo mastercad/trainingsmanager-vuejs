@@ -42,16 +42,16 @@ class DeviceGroups
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read'])]
     private int $id;
 
     #[ORM\Column(name: 'name', type: 'string', length: 250, nullable: false)]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read'])]
     private string $name;
 
     #[ORM\Column(name: 'seo_link', type: 'string', length: 250, nullable: false)]
     #[Groups(['read', 'write'])]
-    private string $seoLink;
+    private string $seoLink = '';
 
     #[ORM\ManyToOne(targetEntity: 'Users')]
     #[ORM\JoinColumn(name: 'creator', nullable: false, referencedColumnName: 'id')]

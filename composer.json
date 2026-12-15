@@ -27,6 +27,8 @@
         "symfony/flex": "*",
         "symfony/form": "^6.4",
         "symfony/framework-bundle": "6.4.*",
+        "symfony/lock": "^7.4",
+        "symfony/mailer": "^8.0",
         "symfony/mime": "*",
         "symfony/monolog-bundle": "*",
         "symfony/property-access": "*",

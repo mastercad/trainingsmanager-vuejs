@@ -46,18 +46,15 @@
 
         <b-row>
           <b-col sm="3">
-            <label :for="'muscle_group_seo_link'">Color:</label>
+            <label for="muscle_group_color">Farbe</label>
           </b-col>
           <b-col sm="9">
-            <verte
+            <input
+              id="muscle_group_color"
               v-model="origMuscleGroup.color"
-              :picker="square"
-              model="hex"
-              value="'origMuscleGroup.color'"
-              :style="'display: block; backgroundColor:'+origMuscleGroup.color"
+              type="color"
+              class="form-control"
             >
-              <span />
-            </verte>
           </b-col>
         </b-row>
       </b-form-group>
@@ -78,7 +75,7 @@
           class="btn btn-primary"
           @click="updateMuscleGroup()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
@@ -92,7 +89,7 @@
           class="btn btn-primary"
           @click="createMuscleGroup()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 
@@ -113,15 +110,8 @@
 
 const STATUS_INITIAL = 0, STATUS_SAVING = 1, STATUS_SUCCESS = 2, STATUS_FAILED = 3;
 
-import Verte from 'verte';
-
-import 'verte/dist/verte.css';
-
 export default {
   name: 'MUscleGroupEditView',
-  components: {
-    Verte
-  },
   props: {
     muscleGroup: {
       type: Object,
@@ -131,7 +121,7 @@ export default {
   data() {
     return {
       currentStatus: null,
-      origMuscleGroup: this.origMuscleGroup
+      origMuscleGroup: this.muscleGroup
     }
   },
   computed: {
@@ -173,7 +163,7 @@ export default {
       );
     },
     async deleteMuscleGroup() {
-      await this.$store.dispatch("muscleGroups/delete", this.id);
+      await this.$store.dispatch("muscleGroups/delete", this.origMuscleGroup.id);
     },
     reset() {
       // reset form to initial state

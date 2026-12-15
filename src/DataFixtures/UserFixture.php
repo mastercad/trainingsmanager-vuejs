@@ -9,13 +9,19 @@ use App\Entity\Exercises;
 use App\Entity\Users;
 use DateTime;
 use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-class UserFixture extends Fixture
+class UserFixture extends Fixture implements OrderedFixtureInterface
 {
     public function __construct(private UserPasswordHasherInterface $passwordHasher)
     {
+    }
+
+    public function getOrder(): int
+    {
+        return 0;
     }
 
     public function load(ObjectManager $manager): void

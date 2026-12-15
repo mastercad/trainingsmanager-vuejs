@@ -7,13 +7,20 @@ namespace App\Tests\Integration\Controller;
 use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
 use ApiPlatform\Symfony\Bundle\Test\Client;
 use App\Tests\ApiHelper;
+use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Mime\Email;
 
+use function bin2hex;
 use function json_decode;
 use function json_encode;
+use function preg_match;
+use function random_bytes;
 
 final class SecurityControllerTest extends ApiTestCase
 {
+    use MailerAssertionsTrait;
+
     private ApiHelper $apiHelper;
 
     private Client $client;
@@ -174,6 +181,101 @@ final class SecurityControllerTest extends ApiTestCase
         $this->client->request(Request::METHOD_GET, '/logout');
 
         self::assertResponseRedirects('http://localhost/');
+    }
+
+    public function testPublicRegistrationRejectsInvalidInputWithFieldErrors(): void
+    {
+        $this->client->request(Request::METHOD_POST, '/api/account/register', [
+            'json' => [
+                'firstName' => 'Tina',
+                'lastName' => 'Beispiel',
+                'email' => 'ungültig',
+                'plainPassword' => ['first' => 'too-short', 'second' => 'does-not-match'],
+            ]
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        $response = $this->client->getResponse()->toArray(false);
+        self::assertArrayHasKey('email', $response['errors']);
+        self::assertArrayHasKey('plainPassword', $response['errors']);
+    }
+
+    public function testPublicRegistrationCanSignInAndDuplicateAddressIsRejected(): void
+    {
+        $email = 'account-' . bin2hex(random_bytes(6)) . '@example.com';
+        $password = 'Lange Beispiel-Passphrase 123';
+        $account = [
+            'firstName' => 'Tina',
+            'lastName' => 'Beispiel',
+            'email' => $email,
+            'plainPassword' => ['first' => $password, 'second' => $password],
+        ];
+
+        $this->client->request(Request::METHOD_POST, '/api/account/register', ['json' => $account]);
+        self::assertResponseStatusCodeSame(201);
+
+        $this->client->request(Request::METHOD_POST, '/api/account/register', ['json' => $account]);
+        self::assertResponseStatusCodeSame(422);
+
+        $response = $this->client->request(Request::METHOD_POST, '/api/login_check', [
+            'json' => [
+                'email' => $email,
+                'password' => $password,
+            ]
+        ]);
+        self::assertResponseStatusCodeSame(200);
+
+        $this->client->request(Request::METHOD_GET, '/api/training-workspace', ['auth_bearer' => $response->toArray()['token']]);
+        self::assertResponseStatusCodeSame(200);
+        self::assertFalse($this->client->getResponse()->toArray()['account']['admin']);
+    }
+
+    public function testPasswordResetDoesNotRevealWhetherEmailExists(): void
+    {
+        $known = $this->client->request(Request::METHOD_POST, '/api/account/password/request', ['json' => ['email' => 'test@example.com']])->toArray();
+        self::assertResponseStatusCodeSame(202);
+        self::assertEmailCount(1);
+
+        $unknown = $this->client->request(Request::METHOD_POST, '/api/account/password/request', ['json' => ['email' => 'unknown@example.invalid']])->toArray();
+        self::assertResponseStatusCodeSame(202);
+        self::assertEmailCount(0);
+        self::assertSame($known, $unknown);
+    }
+
+    public function testPasswordResetRejectsAnInvalidTokenAndConsumesAValidTokenOnlyOnce(): void
+    {
+        $email = 'reset-' . bin2hex(random_bytes(6)) . '@example.com';
+        $original = 'Alte Beispiel-Passphrase 123';
+        $replacement = 'Neue Beispiel-Passphrase 456';
+        $this->client->request(Request::METHOD_POST, '/api/account/register', [
+            'json' => [
+                'firstName' => 'Tina',
+                'lastName' => 'Beispiel',
+                'email' => $email,
+                'plainPassword' => ['first' => $original, 'second' => $original],
+            ]
+        ]);
+        self::assertResponseStatusCodeSame(201);
+
+        $this->client->request(Request::METHOD_POST, '/api/account/password/request', ['json' => ['email' => $email]]);
+        self::assertResponseStatusCodeSame(202);
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $message);
+        self::assertSame(1, preg_match('~#token=([a-f0-9.-]+)~', (string) $message->getTextBody(), $matches));
+
+        $this->client->request(Request::METHOD_POST, '/api/account/password/reset', ['json' => ['token' => 'invalid', 'password' => $replacement]]);
+        self::assertResponseStatusCodeSame(422);
+
+        $payload = ['json' => ['token' => $matches[1], 'password' => $replacement]];
+        $this->client->request(Request::METHOD_POST, '/api/account/password/reset', $payload);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->request(Request::METHOD_POST, '/api/account/password/reset', $payload);
+        self::assertResponseStatusCodeSame(422);
+
+        $this->client->request(Request::METHOD_POST, '/api/login_check', ['json' => ['email' => $email, 'password' => $original]]);
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request(Request::METHOD_POST, '/api/login_check', ['json' => ['email' => $email, 'password' => $replacement]]);
+        self::assertResponseStatusCodeSame(200);
     }
 
     public function testRegisterWithMissingRequirements(): void

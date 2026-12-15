@@ -1,25 +1,37 @@
 <template>
   <div>
-    <div class="row mt-2">
-      <h1>Training Plans</h1>
+    <div class="row mt-2 tm-record-heading">
+      <h1>Gespeicherte Pläne verwalten</h1>
       <div class="col-3">
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn-primary tm-add-record"
           @click="editTrainingPlan(generateNewTrainingPlan())"
         >
-          Add
+          <b-icon
+            icon="plus-lg"
+            aria-hidden="true"
+          />
+          Plan anlegen
         </button>
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-4">
+    <record-status
+      :loading="isLoading"
+      :failed="hasError"
+      :empty="!trainingPlans?.length"
+      empty-message="Noch keine Trainingspläne angelegt."
+      @retry="$store.dispatch('trainingPlans/findAll')"
+    />
+
+    <div class="row tm-record-layout">
+      <div class="col-4 tm-record-list">
         <ul>
           <li
             v-for="currentTrainingPlan in trainingPlans"
             :key="currentTrainingPlan.id"
-            class="row"
+            class="row tm-editable-record"
             @contextmenu.prevent.stop="handleClick($event, currentTrainingPlan)"
             @click="loadTrainingPlan($event, currentTrainingPlan)"
           >
@@ -31,11 +43,30 @@
             >
               {{ currentTrainingPlan.name }}
             </div>
+            <button
+              type="button"
+              class="tm-button tm-secondary tm-edit-record"
+              :aria-label="currentTrainingPlan.name + ' bearbeiten'"
+              @click.stop="editTrainingPlan(currentTrainingPlan)"
+            >
+              <b-icon
+                icon="pencil"
+                aria-hidden="true"
+              />
+              <span>Bearbeiten</span>
+            </button>
           </li>
         </ul>
       </div>
-      <div class="col-8">
+      <div class="col-8 tm-record-panel">
+        <training-plan-edit
+          v-if="panelMode === 'edit' && trainingPlan"
+          :key="trainingPlan.id"
+          :training-plan="trainingPlan"
+          :layouts="trainingPlanLayouts"
+        />
         <b-dropdown
+          v-if="panelMode !== 'edit'"
           split-variant="outline-primary"
           variant="primary"
           class="m-md-2"
@@ -53,7 +84,7 @@
         </b-dropdown>
         <component
           :is="currentPanel"
-          v-if="trainingPlan"
+          v-if="trainingPlan && panelMode === 'show'"
           v-show="leftPanelVisibility && !isPanelLoading"
 
           :id="trainingPlan.id"
@@ -78,25 +109,25 @@
 </template>
 
 <script>
+import RecordStatus from "../components/RecordStatus.vue";
 import TrainingPlan from "../components/TrainingPlan";
 import TrainingPlanSplit from "../components/TrainingPlanSplit";
 import TrainingPlanEdit from  "../components/TrainingPlanEdit";
-import TrainingPlanSplitEdit from  "../components/TrainingPlanSplitEdit";
 import IdGenerator from "../shared/idGenerator";
 
 export default {
   name: "TrainingPlansView",
   components: {
+    RecordStatus,
     TrainingPlan,
     TrainingPlanSplit,
-    TrainingPlanEdit,
-    TrainingPlanSplitEdit
+    TrainingPlanEdit
   },
   data() {
     return {
       trainingPlan: null,
       trainingPlanLayout: null,
-      trainingPlanLayoutText: 'Training Plan Layout',
+      trainingPlanLayoutText: 'Planvorlage',
       panelMode: null,
       result: [],
       delay: 200,
@@ -106,18 +137,18 @@ export default {
       leftPanelVisibility: false,
       options: [
         {
-          name: 'Edit',
+          name: 'Bearbeiten',
           slug: 'edit'
         },
         {
-          name: 'Show',
+          name: 'Ansehen',
           slug: 'show'
         },
         {
           type: 'divider'
         },
         {
-          name: 'Delete',
+          name: 'Löschen',
           slug: 'delete'
         }
       ]
@@ -141,7 +172,7 @@ export default {
     },
     trainingPlans() {
       return this.$store.getters["trainingPlans/trainingPlans"].filter(
-        trainingPlan => trainingPlan.parent === null
+        trainingPlan => trainingPlan.parent == null
       );
     },
     hasTrainingPlanLayouts() {
@@ -195,18 +226,17 @@ export default {
     async showTrainingPlan(trainingPlan) {
       this.panelMode = 'show';
       this.trainingPlan = trainingPlan;
-      this.trainingPlanLayoutText = trainingPlan.trainingPlanLayout.name;
+      this.trainingPlanLayoutText = trainingPlan.trainingPlanLayout?.name ?? 'Planvorlage';
       this.currentPanel = this.trainingPlanLayoutText === 'Split' ? 'TrainingPlanSplit' : 'TrainingPlan';
       this.leftPanelVisibility=true;
     },
     async editTrainingPlan(trainingPlan) {
       this.panelMode = 'edit';
       this.trainingPlan = trainingPlan;
-      this.trainingPlanLayoutText = trainingPlan.trainingPlanLayout.name;
-      this.currentPanel = this.trainingPlanLayoutText === 'Split' ? 'TrainingPlanSplitEdit' : 'TrainingPlanEdit';
+      this.trainingPlanLayoutText = trainingPlan.trainingPlanLayout?.name ?? 'Planvorlage';
       this.leftPanelVisibility = true;
     },
-    async deleteMuscle(trainingPlan) {
+    async deleteTrainingPlan(trainingPlan) {
       if (this.isGenericId(trainingPlan.id)) {
         await this.$store.dispatch("trainingPlans/unregister", trainingPlan.id);
         this.leftPanelVisibility = false;
@@ -232,33 +262,14 @@ export default {
       this.trainingPlanLayoutText = trainingPlanLayout.name;
       if ('show' === this.panelMode) {
         this.currentPanel = 'Split' === this.trainingPlanLayoutText ? 'TrainingPlanSplit' : 'TrainingPlan';
-      } else if ('edit' === this.panelMode) {
-        this.currentPanel = 'Split' === this.trainingPlanLayoutText ? 'TrainingPlanSplitEdit' : 'TrainingPlanEdit';
+
       }
     },
     generateIdentifier() {
       return IdGenerator.generate('training_plan_')
     },
     generateNewTrainingPlan() {
-      let trainingPlan = this.$store.getters["trainingPlans/findOldRegistered"];
-
-      if (!trainingPlan) {
-        trainingPlan = {
-          id: this.generateIdentifier(),
-          name: '',
-          active: false,
-          order: 0,
-          user: {},
-          parent: null,
-          children: [],
-          trainingPlanLayout: {},
-          trainingPlanXExercises: []
-        };
-
-        this.$store.dispatch("trainingPlans/register", trainingPlan);
-      }
-
-      return trainingPlan;
+      return { id: this.generateIdentifier(), name: '', active: false, order: 0 };
     },
     isGenericId(id) {
       return id && ((typeof id === 'string' || id instanceof String) && id.startsWith('training_plan_'));

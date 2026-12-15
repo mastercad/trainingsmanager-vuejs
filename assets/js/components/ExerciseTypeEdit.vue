@@ -46,7 +46,7 @@
           class="btn btn-primary"
           @click="updateExerciseType()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
@@ -60,7 +60,7 @@
           class="btn btn-primary"
           @click="createExerciseType()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 

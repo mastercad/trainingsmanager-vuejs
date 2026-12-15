@@ -1,38 +1,66 @@
 <template>
   <div>
-    <div class="row mt-2">
-      <h1>MuscleGroups</h1>
+    <div class="row mt-2 tm-record-heading">
+      <h1>Muskelgruppen</h1>
       <div class="col-3">
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn-primary tm-add-record"
           @click="editMuscleGroup(generateNewMuscleGroup())"
         >
-          Add
+          <b-icon
+            icon="plus-lg"
+            aria-hidden="true"
+          />
+          Gruppe hinzufügen
         </button>
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-3">
+    <record-status
+      :loading="isLoading"
+      :failed="hasError"
+      :empty="!muscleGroups?.length"
+      empty-message="Noch keine Muskelgruppen angelegt."
+      @retry="$store.dispatch('muscleGroups/findAll')"
+    />
+
+    <div class="row tm-record-layout">
+      <div class="col-3 tm-record-list">
         <b-list-group>
-          <b-list-group-item
+          <div
             v-for="currentMuscleGroup in muscleGroups"
             :key="currentMuscleGroup.id"
-            href="#"
-            class="list-group-item"
-            :active="muscleGroup && muscleGroup.id === currentMuscleGroup.id"
-            unselectable="on"
-            onselectstart="return false;"
-            @contextmenu.prevent.stop="handleClick($event, currentMuscleGroup)"
-            @click="loadMuscleGroup($event, currentMuscleGroup)"
+            class="tm-editable-record"
           >
-            {{ currentMuscleGroup.name }}
-          </b-list-group-item>
+            <b-list-group-item
+              href="#"
+              class="list-group-item"
+              :active="muscleGroup && muscleGroup.id === currentMuscleGroup.id"
+              unselectable="on"
+              onselectstart="return false;"
+              @contextmenu.prevent.stop="handleClick($event, currentMuscleGroup)"
+              @click="loadMuscleGroup($event, currentMuscleGroup)"
+            >
+              {{ currentMuscleGroup.name }}
+            </b-list-group-item>
+            <button
+              type="button"
+              class="tm-button tm-secondary tm-edit-record"
+              :aria-label="currentMuscleGroup.name + ' bearbeiten'"
+              @click="editMuscleGroup(currentMuscleGroup)"
+            >
+              <b-icon
+                icon="pencil"
+                aria-hidden="true"
+              />
+              <span>Bearbeiten</span>
+            </button>
+          </div>
         </b-list-group>
       </div>
 
-      <div class="col-9">
+      <div class="col-9 tm-record-panel">
         <component
           :is="currentPanel"
           v-if="muscleGroup"
@@ -59,6 +87,7 @@
 </template>
 
 <script>
+import RecordStatus from "../components/RecordStatus.vue";
 import MuscleGroup from "../components/MuscleGroup.vue";
 import MuscleGroupEdit from "../components/MuscleGroupEdit.vue";
 import IdGenerator from "../shared/idGenerator";
@@ -66,6 +95,7 @@ import IdGenerator from "../shared/idGenerator";
 export default {
   name: "MuscleGroupsView",
   components: {
+    RecordStatus,
     MuscleGroup,
     MuscleGroupEdit
   },
@@ -80,18 +110,18 @@ export default {
       leftPanelVisibility: false,
       options: [
         {
-          name: 'Edit',
+          name: 'Bearbeiten',
           slug: 'edit'
         },
         {
-          name: 'Show',
+          name: 'Ansehen',
           slug: 'show'
         },
         {
           type: 'divider'
         },
         {
-          name: 'Delete',
+          name: 'Löschen',
           slug: 'delete'
         }
       ]

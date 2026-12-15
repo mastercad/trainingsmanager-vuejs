@@ -78,7 +78,7 @@
             split-variant="outline-primary"
             variant="primary"
             class="m-md-2"
-            :text="undefined !== origDevice.deviceXDeviceGroups && origDevice.deviceXDeviceGroups[0] && origDevice.deviceXDeviceGroups[0].device ? origDevice.deviceXDeviceGroups[0].deviceGroup.name : 'None'"
+            :text="currentSelectedDeviceGroups[0]?.deviceGroup?.name || 'Keine Gerätegruppe'"
           >
             <b-dropdown-item
               :id="'device_group_null'"
@@ -131,10 +131,19 @@
             @change="filesChange($event.target.name, $event.target.files); fileCount = $event.target.files.length"
           >
           <p v-if="isInitial">
-            Drag your file(s) here to begin<br> or click to browse
+            Bilder ablegen oder über die Dateiauswahl hinzufügen.
           </p>
-          <p v-if="isSaving">
-            Uploading {{ fileCount }} files...
+          <p
+            v-if="isSaving"
+            role="status"
+          >
+            {{ fileCount }} Bilder werden hochgeladen …
+          </p>
+          <p
+            v-if="isFailed"
+            role="alert"
+          >
+            Die Bilder konnten nicht hochgeladen werden.
           </p>
         </div>
       </form>
@@ -215,7 +224,7 @@
           class="btn btn-primary"
           @click="updateDevice()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
@@ -230,7 +239,7 @@
           class="btn btn-primary"
           @click="createDevice()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 

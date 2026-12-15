@@ -19,6 +19,24 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class TrainingDiaryXTrainingPlanExercise
 {
+    #[ORM\Column(name: 'set_slot', length: 24, nullable: true)]
+    private string|null $setSlot = null;
+
+    #[ORM\Column(nullable: true)]
+    private int|null $repetitions = null;
+
+    #[ORM\Column(name: 'duration_seconds', nullable: true)]
+    private int|null $durationSeconds = null;
+
+    #[ORM\Column(name: 'distance_metres', nullable: true)]
+    private float|null $distanceMetres = null;
+
+    #[ORM\Column(name: 'weight_kg', nullable: true)]
+    private float|null $weightKg = null;
+
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private int|null $effort = null;
+
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]

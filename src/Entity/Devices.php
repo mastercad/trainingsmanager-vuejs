@@ -20,6 +20,7 @@ use App\Controller\DeviceImageController;
 use App\Controller\DeviceImageDeleteController;
 use App\Controller\DeviceImageUploadController;
 use App\Controller\UploadImageDeleteController;
+use App\State\MediaRecordProcessor;
 use ArrayObject;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -77,9 +78,9 @@ use Symfony\Component\Validator\Constraints as Assert;
                 ),
             ),
         ),
-        new Post(),
-        new Patch(),
-        new Put(),
+        new Post(processor: MediaRecordProcessor::class),
+        new Patch(processor: MediaRecordProcessor::class),
+        new Put(processor: MediaRecordProcessor::class),
         new Delete(
             uriTemplate: '/uploads/image/{fileName}',
             deserialize: false,
@@ -114,6 +115,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Index(name: 'device_updater', columns: ['updater'])]
 #[ORM\UniqueConstraint(name: 'unique_device_name', columns: ['name'])]
 #[ORM\UniqueConstraint(name: 'unique_device_seo_link', columns: ['seo_link'])]
+#[ORM\Index(name: 'IDX_DEVICE_REPLACEMENT', columns: ['replacement_device'])]
 #[ORM\Entity]
 #[ORM\HasLifecycleCallbacks]
 #[ApiFilter(PropertyFilter::class)]
@@ -128,6 +130,10 @@ class Devices
     #[Groups([self::READ_GROUP, self::WRITE_GROUP])]
     private int $id;
 
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(name: 'replacement_device', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    private self|null $replacementDevice = null;
+
     #[ORM\Column(name: 'name', type: 'string', length: 250, nullable: true)]
     #[Assert\NotBlank]
     #[Groups([self::READ_GROUP, self::WRITE_GROUP])]
@@ -135,7 +141,7 @@ class Devices
 
     #[ORM\Column(name: 'seo_link', type: 'string', length: 250, nullable: false)]
     #[Groups([self::READ_GROUP, self::WRITE_GROUP])]
-    private string $seoLink;
+    private string $seoLink = '';
 
     #[ORM\Column(name: 'preview_picture_path', type: 'string', length: 250, nullable: false)]
     #[Groups([self::READ_GROUP, self::WRITE_GROUP])]

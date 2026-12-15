@@ -54,7 +54,7 @@ class Muscles
 
     #[ORM\Column(name: 'seo_link', type: 'string', length: 250, nullable: false)]
     #[Groups(['read', 'write'])]
-    private string $seoLink;
+    private string $seoLink = '';
 
     #[ORM\ManyToOne(targetEntity: 'Users')]
     #[ORM\JoinColumn(name: 'creator', nullable: false, referencedColumnName: 'id')]
@@ -200,7 +200,7 @@ class Muscles
     /**
      * Get the value of updater
      */
-    public function getUpdater(): Users
+    public function getUpdater(): Users|null
     {
         return $this->updater;
     }

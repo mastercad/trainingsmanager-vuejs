@@ -82,7 +82,6 @@ export default {
     [CREATING_DEVICE_GROUP_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.deviceGroups = [];
     },
     [UPDATE_DEVICE_GROUP](state) {
       state.isPanelLoading = true;
@@ -110,7 +109,6 @@ export default {
     [UPDATE_DEVICE_GROUP_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.deviceGroups = [];
     },
     [DELETE_DEVICE_GROUP](state) {
       state.isPanelLoading = true;

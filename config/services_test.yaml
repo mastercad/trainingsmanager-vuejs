@@ -1,5 +1,6 @@
 parameters:
-    public_directory: 'vfs://public'
+    test_public_directory_default: 'vfs://public'
+    public_directory: '%env(default:test_public_directory_default:TRAINING_E2E_PUBLIC_DIRECTORY)%'
     uploads_directory: '%public_directory%/uploads'
     dynamic_content_directory: '%public_directory%/images/content/dynamic'
 

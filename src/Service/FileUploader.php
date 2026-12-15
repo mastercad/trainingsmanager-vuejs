@@ -67,6 +67,10 @@ class FileUploader
     public function moveAllUploadedFiles(string $userIdentifier, string $type, int $objectId): int
     {
         $uploadDir = $this->uploadsDirectory . '/' . $userIdentifier;
+        if (! is_dir($uploadDir)) {
+            return 0;
+        }
+
         $imageDir = $this->dynamicContentDirectory . '/' . $type . '/' . $objectId;
 
         if (! is_dir($imageDir)) {

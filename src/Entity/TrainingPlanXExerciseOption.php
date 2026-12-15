@@ -38,7 +38,7 @@ class TrainingPlanXExerciseOption
 
     #[ORM\ManyToOne(targetEntity: 'TrainingPlanXExercise', inversedBy: 'trainingPlanXExerciseOptions')]
     #[ORM\JoinColumn(name: 'training_plan_x_exercise', referencedColumnName: 'id')]
-    #[Groups(['read', 'write'])]
+    #[Groups(['write'])]
     private TrainingPlanXExercise $trainingPlanXExercise;
 
     #[ORM\ManyToOne(targetEntity: 'Users')]

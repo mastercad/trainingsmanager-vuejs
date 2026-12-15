@@ -132,6 +132,12 @@ final class FileUploaderTest extends TestCase
         self::assertNull($this->virtualFileSystem->getChild('dummyImage.png'), 'Orig file should removed!');
     }
 
+    public function testSavingWithoutPriorUploadDoesNotCreateAnImageDirectory(): void
+    {
+        self::assertSame(0, $this->fileUploader->moveAllUploadedFiles('new@example.test', 'exercises', 999));
+        self::assertFalse($this->virtualFileSystem->hasChild('images/content/dynamic/exercises/999'));
+    }
+
     public function testModeAllUploadedFiles(): void
     {
         self::assertSame(4, $this->fileUploader->moveAllUploadedFiles('test@example.com', 'exercises', 1));

@@ -1,0 +1,14 @@
+@media (max-width: 640px) {
+    .swagger-ui .wrapper { padding-inline: .75rem; }
+    .swagger-ui .opblock-summary-path { min-width: 0; overflow-wrap: anywhere; }
+    .swagger-ui .opblock-summary-path a { white-space: normal; }
+    .swagger-ui .opblock-summary-control { min-width: 0; }
+    .swagger-ui .opblock-tag { min-width: 0; overflow-wrap: anywhere; }
+    .swagger-ui .opblock-tag > a { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+    .swagger-ui .opblock-tag .expand-operation { flex-shrink: 0; }
+    .swagger-ui .opblock-body, .swagger-ui .model-container { overflow-x: auto; }
+    .swagger-ui section.models { min-width: 0; overflow-x: auto; }
+    .swagger-ui .scheme-container .schemes { flex-wrap: wrap; }
+    .swagger-ui .topbar .download-url-wrapper { flex-wrap: wrap; }
+    .swagger-ui select, .swagger-ui input, .swagger-ui textarea { max-width: 100%; }
+}

@@ -35,7 +35,7 @@
         class="list-group-item exercise-sort-item"
       >
         {{ trainingPlanExercise.exercise.name }}
-        <span @click="editTrainingPlanExercise(trainingPlanExercise);">Edit</span>
+        <span @click="editTrainingPlanExercise(trainingPlanExercise);">Bearbeiten</span>
       </div>
     </draggable>
 

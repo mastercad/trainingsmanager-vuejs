@@ -1,3 +1,4 @@
+jest.mock('../../controllers/trainingWorkspace', () => ({ __esModule: true, default: { deviceExercises: jest.fn().mockResolvedValue({ data: [] }) } }));
 import Vue from 'vue';
 import Vuex from 'vuex';
 import { mount } from '@vue/test-utils';

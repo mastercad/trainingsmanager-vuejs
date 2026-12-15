@@ -97,6 +97,7 @@ export default {
         state.exercises[index].updater = exercise.updater;
         state.exercises[index].name = exercise.name;
         state.exercises[index].previewPicturePath = exercise.previewPicturePath;
+        state.exercises[index].movementPattern = exercise.movementPattern;
         state.exercises[index].seoLink = exercise.seoLink;
         state.exercises[index].exerciseXDeviceOptions = exercise.exerciseXDeviceOptions;
         state.exercises[index].exerciseXExerciseOptions = exercise.exerciseXExerciseOptions;
@@ -107,7 +108,6 @@ export default {
     [CREATING_EXERCISE_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.exercises = [];
     },
     [UPDATE_EXERCISE](state) {
       state.isPanelLoading = true;
@@ -130,6 +130,7 @@ export default {
         state.exercises[index].updater = exercise.updater;
         state.exercises[index].name = exercise.name;
         state.exercises[index].previewPicturePath = exercise.previewPicturePath;
+        state.exercises[index].movementPattern = exercise.movementPattern;
         state.exercises[index].seoLink = exercise.seoLink;
         state.exercises[index].exerciseXDeviceOptions = exercise.exerciseXDeviceOptions;
         state.exercises[index].exerciseXExerciseOptions = exercise.exerciseXExerciseOptions;
@@ -140,7 +141,6 @@ export default {
     [UPDATE_EXERCISE_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.exercises = [];
     },
     [DELETE_EXERCISE](state) {
       state.isPanelLoading = true;

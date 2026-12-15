@@ -62,7 +62,7 @@
           class="btn btn-primary"
           @click="updateDeviceOption()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
@@ -76,7 +76,7 @@
           class="btn btn-primary"
           @click="createDeviceOption()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 

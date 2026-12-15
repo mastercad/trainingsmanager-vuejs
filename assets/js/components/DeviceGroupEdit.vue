@@ -62,7 +62,7 @@
           class="btn btn-primary"
           @click="updateDeviceGroup()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
@@ -76,7 +76,7 @@
           class="btn btn-primary"
           @click="createDeviceGroup()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 

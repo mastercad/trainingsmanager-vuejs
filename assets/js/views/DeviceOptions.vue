@@ -1,37 +1,65 @@
 <template>
   <div>
-    <div class="row mt-2">
-      <h1>Device Options</h1>
+    <div class="row mt-2 tm-record-heading">
+      <h1>Geräteoptionen</h1>
       <div class="col-3">
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn-primary tm-add-record"
           @click="editDeviceOption(generateNewDeviceOption())"
         >
-          Add
+          <b-icon
+            icon="plus-lg"
+            aria-hidden="true"
+          />
+          Option hinzufügen
         </button>
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-3">
+    <record-status
+      :loading="isLoading"
+      :failed="hasError"
+      :empty="!deviceOptions?.length"
+      empty-message="Noch keine Geräteoptionen angelegt."
+      @retry="$store.dispatch('deviceOptions/findAll')"
+    />
+
+    <div class="row tm-record-layout">
+      <div class="col-3 tm-record-list">
         <b-list-group>
-          <b-list-group-item
+          <div
             v-for="currentDeviceOption in deviceOptions"
             :key="currentDeviceOption.id"
-            href="#"
-            class="list-group-item"
-            :active="deviceOption && deviceOption.id === currentDeviceOption.id"
-            unselectable="on"
-            onselectstart="return false;"
-            @contextmenu.prevent.stop="handleClick($event, currentDeviceOption)"
-            @click="loadDeviceOption($event, currentDeviceOption)"
+            class="tm-editable-record"
           >
-            {{ currentDeviceOption.name }}
-          </b-list-group-item>
+            <b-list-group-item
+              href="#"
+              class="list-group-item"
+              :active="deviceOption && deviceOption.id === currentDeviceOption.id"
+              unselectable="on"
+              onselectstart="return false;"
+              @contextmenu.prevent.stop="handleClick($event, currentDeviceOption)"
+              @click="loadDeviceOption($event, currentDeviceOption)"
+            >
+              {{ currentDeviceOption.name }}
+            </b-list-group-item>
+            <button
+              type="button"
+              class="tm-button tm-secondary tm-edit-record"
+              :aria-label="currentDeviceOption.name + ' bearbeiten'"
+              @click="editDeviceOption(currentDeviceOption)"
+            >
+              <b-icon
+                icon="pencil"
+                aria-hidden="true"
+              />
+              <span>Bearbeiten</span>
+            </button>
+          </div>
         </b-list-group>
       </div>
-      <div class="col-9">
+      <div class="col-9 tm-record-panel">
         <component
           :is="currentPanel"
           v-if="deviceOption"
@@ -59,6 +87,7 @@
 </template>
 
 <script>
+import RecordStatus from "../components/RecordStatus.vue";
 import DeviceOption from "../components/DeviceOption.vue";
 import DeviceOptionEdit from "../components/DeviceOptionEdit.vue";
 import IdGenerator from "../shared/idGenerator";
@@ -66,6 +95,7 @@ import IdGenerator from "../shared/idGenerator";
 export default {
   name: "DeviceOptionsView",
   components: {
+    RecordStatus,
     DeviceOption,
     DeviceOptionEdit
   },
@@ -80,18 +110,18 @@ export default {
       leftPanelVisibility: false,
       options: [
         {
-          name: 'Edit',
+          name: 'Bearbeiten',
           slug: 'edit'
         },
         {
-          name: 'Show',
+          name: 'Ansehen',
           slug: 'show'
         },
         {
           type: 'divider'
         },
         {
-          name: 'Delete',
+          name: 'Löschen',
           slug: 'delete'
         }
       ]

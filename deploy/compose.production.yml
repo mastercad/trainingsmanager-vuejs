@@ -19,6 +19,9 @@ services:
       JWT_PUBLIC_KEY: /run/app-secrets/public.pem
       JWT_PASSPHRASE: ${JWT_PASSPHRASE:-}
       CORS_ALLOW_ORIGIN: '^https://trainingsmanager\.org$'
+      MAILER_DSN: ${MAILER_DSN:?missing production mail transport}
+      ACCOUNT_RESET_ORIGIN: https://trainingsmanager.org
+      ACCOUNT_MAIL_FROM: ${ACCOUNT_MAIL_FROM:?missing password reset sender}
     ports:
       - "127.0.0.1:18092:80"
     volumes:

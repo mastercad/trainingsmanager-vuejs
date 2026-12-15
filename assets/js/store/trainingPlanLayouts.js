@@ -70,7 +70,6 @@ export default {
     [CREATING_TRAINING_PLAN_LAYOUT_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.trainingPlanLayouts = [];
     },
     [UPDATE_TRAINING_PLAN_LAYOUT](state) {
       state.isLoading = true;
@@ -97,7 +96,6 @@ export default {
     [UPDATE_TRAINING_PLAN_LAYOUT_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.trainingPlanLayouts = [];
     },
     [DELETE_TRAINING_PLAN_LAYOUT](state) {
       state.isLoading = true;
@@ -113,7 +111,6 @@ export default {
     [DELETE_TRAINING_PLAN_LAYOUT_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.trainingPlanLayouts = [];
     },
     [FETCHING_TRAINING_PLAN_LAYOUTS](state) {
       state.isLoading = true;

@@ -1,23 +1,30 @@
 import axios from "axios";
 
+function relatedIri(record, resource) {
+  return typeof record === 'string' ? record : record?.['@id'] ?? '/api/' + resource + '/' + record.id;
+}
+
+function devicePayload(device) {
+  return {
+    name: device.name,
+    seoLink: device.seoLink,
+    previewPicturePath: device.previewPicturePath,
+    deviceXDeviceOptions: device.deviceXDeviceOptions?.map(link => ({
+      deviceOption: relatedIri(link.deviceOption, 'device_options'),
+      deviceOptionValue: link.deviceOptionValue
+    })),
+    deviceXDeviceGroups: device.deviceXDeviceGroups?.map(link => ({
+      deviceGroup: relatedIri(link.deviceGroup, 'device_groups')
+    }))
+  };
+}
+
 export default {
   create(device) {
-    return axios.post("/api/devices", {
-      name: device.name,
-      seoLink: device.seoLink,
-      previewPicturePath: device.previewPicturePath,
-      deviceXDeviceOptions: device.deviceXDeviceOptions,
-      deviceXDeviceGroups: device.deviceXDeviceGroups
-    });
+    return axios.post("/api/devices", devicePayload(device));
   },
   update(device) {
-    return axios.put("/api/devices/"+device.id, {
-      name: device.name,
-      seoLink: device.seoLink,
-      previewPicturePath: device.previewPicturePath,
-      deviceXDeviceOptions: device.deviceXDeviceOptions,
-      deviceXDeviceGroups: device.deviceXDeviceGroups
-    });
+    return axios.put("/api/devices/" + device.id, devicePayload(device));
   },
   delete(id) {
     return axios.delete("/api/devices/"+id, {

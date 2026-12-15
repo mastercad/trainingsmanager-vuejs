@@ -1,147 +1,166 @@
 <template>
-  <div>
-    <div class="row col">
-      <h1>Register</h1>
-    </div>
-
-    <div class="row col">
-      <form>
-        <div class="form-row">
-          <div class="col-4">
-            <input
-              v-model="email"
-              type="email"
-              class="form-control"
-              placeholder="email"
-            >
-          </div>
-          <div class="col-4">
-            <input
-              v-model="login"
-              type="text"
-              class="form-control"
-              placeholder="login"
-            >
-          </div>
-          <div class="col-4">
-            <input
-              v-model="firstName"
-              type="text"
-              class="form-control"
-              placeholder="First Name"
-            >
-          </div>
-          <div class="col-4">
-            <input
-              v-model="lastName"
-              type="text"
-              class="form-control"
-              placeholder="Name"
-            >
-          </div>
-          <div class="col-4">
-            <input
-              v-model="firstPassword"
-              type="password"
-              class="form-control"
-              placeholder="Password"
-            >
-          </div>
-          <div class="col-4">
-            <input
-              v-model="secondPassword"
-              type="password"
-              class="form-control"
-              placeholder="Repeat Password"
-            >
-          </div>
-          <div class="col-4">
-            <button
-              :disabled="email.length === 0 || firstName.length === 0 || lastName.length === 0 || firstPassword.length === 0 || secondPassword.length === 0 || firstPassword !== secondPassword || isLoading"
-              type="button"
-              class="btn btn-primary"
-              @click="performRegister()"
-            >
-              Register
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-
-    <div
-      v-if="isLoading"
-      class="row col"
+  <div class="tm-account-form">
+    <h1>Konto erstellen</h1>
+    <form
+      class="tm-account-fields"
+      novalidate
+      @submit.prevent="register"
     >
-      <p>Loading...</p>
-    </div>
-
-    <div
-      v-else-if="hasError"
-      class="row col"
-    >
-      <div
-        class="alert alert-danger"
-        role="alert"
-      >
-        {{ error }}
+      <div class="tm-account-field-pair">
+        <label>
+          Vorname
+          <input
+            v-model.trim="firstName"
+            required
+            maxlength="250"
+            class="form-control"
+            autocomplete="given-name"
+            :aria-invalid="Boolean(errors.firstName)"
+            :aria-describedby="errors.firstName ? 'register-first-name-error' : null"
+          >
+          <span
+            v-if="errors.firstName"
+            id="register-first-name-error"
+            role="alert"
+          >{{ errors.firstName }}</span>
+        </label>
+        <label>
+          Nachname
+          <input
+            v-model.trim="lastName"
+            required
+            maxlength="250"
+            class="form-control"
+            autocomplete="family-name"
+            :aria-invalid="Boolean(errors.lastName)"
+            :aria-describedby="errors.lastName ? 'register-last-name-error' : null"
+          >
+          <span
+            v-if="errors.lastName"
+            id="register-last-name-error"
+            role="alert"
+          >{{ errors.lastName }}</span>
+        </label>
       </div>
+      <label>
+        E-Mail
+        <input
+          ref="emailField"
+          v-model.trim="email"
+          type="email"
+          required
+          maxlength="250"
+          class="form-control"
+          autocomplete="email"
+          :aria-invalid="Boolean(errors.email)"
+          :aria-describedby="errors.email ? 'register-email-error' : null"
+        >
+        <span
+          v-if="errors.email"
+          id="register-email-error"
+          role="alert"
+        >{{ errors.email }}</span>
+      </label>
+      <label>
+        Passwort
+        <input
+          v-model="password"
+          type="password"
+          required
+          class="form-control"
+          autocomplete="new-password"
+          aria-label="Passwort"
+          aria-describedby="register-password-hint"
+        >
+        <span id="register-password-hint">Mindestens 12 Zeichen. Eine kurze Passphrase mit mehreren Wörtern ist leichter zu merken.</span>
+      </label>
+      <label>
+        Passwort wiederholen
+        <input
+          v-model="confirmation"
+          type="password"
+          required
+          class="form-control"
+          autocomplete="new-password"
+          :aria-invalid="Boolean(errors.plainPassword)"
+          :aria-describedby="errors.plainPassword ? 'register-password-error' : null"
+        >
+        <span
+          v-if="errors.plainPassword"
+          id="register-password-error"
+          role="alert"
+        >{{ errors.plainPassword }}</span>
+      </label>
+      <button
+        :disabled="saving"
+        type="submit"
+        class="tm-button tm-primary"
+      >
+        {{ saving ? 'Konto wird erstellt …' : 'Konto erstellen' }}
+      </button>
+    </form>
+    <p
+      v-if="failure"
+      class="tm-account-feedback"
+      role="alert"
+    >
+      {{ failure }}
+    </p>
+    <div class="tm-account-footer">
+      <app-link
+        class="tm-link"
+        :to="{ path: '/login', query: redirect ? { redirect } : {} }"
+      >
+        Zur Anmeldung
+      </app-link>
     </div>
   </div>
 </template>
 
 <script>
+import Security from '../controllers/security';
+
 export default {
-  name: "RegisterView",
-  data() {
-    return {
-      email: "",
-      login: "",
-      firstName: "",
-      lastName: "",
-      firstPassword: "",
-      secondPassword: ""
-    };
-  },
+  name: 'RegisterView',
+  data: () => ({ firstName: '', lastName: '', email: '', password: '', confirmation: '', errors: {}, failure: '', saving: false }),
   computed: {
-    isLoading() {
-      return this.$store.getters["security/isLoading"];
-    },
-    hasError() {
-      return this.$store.getters["security/hasError"];
-    },
-    error() {
-      return this.$store.getters["security/error"];
-    }
+    redirect() { return this.$route.query.redirect; }
   },
   created() {
-    let redirect = this.$route.query.redirect;
-
-    if (true === this.$store.getters["security/isAuthenticated"]) {
-      if (typeof redirect !== "undefined") {
-        this.$router.push({path: redirect});
-      } else {
-        this.$router.push({path: "/home"});
-      }
-    }
-
+    if (this.$store.getters['security/isAuthenticated']) this.$router.replace(this.redirect || '/home');
   },
   methods: {
-    async performRegister() {
-      let payload = {email: this.$data.email, login: this.$data.login, firstName: this.$data.firstName, lastName: this.$data.lastName, firstPassword: this.$data.firstPassword, secondPassword: this.$data.secondPassword},
-        redirect = this.$route.query.redirect;
+    async register() {
+      if (this.saving) return;
+      this.failure = '';
+      this.errors = {};
+      if (!this.firstName) this.errors.firstName = 'Gib deinen Vornamen ein.';
+      if (!this.lastName) this.errors.lastName = 'Gib deinen Nachnamen ein.';
+      if (!this.$refs.emailField.validity.valid) this.errors.email = 'Gib eine gültige E-Mail-Adresse ein.';
+      if (Array.from(this.password).length < 12) this.errors.plainPassword = 'Wähle ein Passwort mit mindestens 12 Zeichen.';
+      else if (this.password !== this.confirmation) this.errors.plainPassword = 'Die beiden Passwörter stimmen nicht überein.';
+      if (Object.keys(this.errors).length) return;
 
-      await this.$store.dispatch("security/register", payload);
-
-      if (!this.$store.getters["security/hasError"]) {
-        if (typeof redirect !== "undefined") {
-          this.$router.push({path: redirect});
-        } else {
-          this.$router.push({path: "/home"});
-        }
+      this.saving = true;
+      try {
+        await Security.createAccount({
+          firstName: this.firstName, lastName: this.lastName, email: this.email,
+          plainPassword: { first: this.password, second: this.confirmation }
+        });
+        await this.$router.push({
+          path: '/login',
+          query: { registered: '1', ...(this.redirect ? { redirect: this.redirect } : {}) }
+        });
+      } catch (error) {
+        const response = error.response;
+        if (response?.status === 422 && response.data?.errors) this.errors = response.data.errors;
+        else this.failure = response?.status === 429
+          ? 'Zu viele Versuche. Bitte warte einen Moment.'
+          : 'Das Konto konnte gerade nicht erstellt werden. Bitte versuche es erneut.';
+      } finally {
+        this.saving = false;
       }
-
     }
   }
-}
+};
 </script>

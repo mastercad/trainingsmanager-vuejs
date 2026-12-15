@@ -1,143 +1,142 @@
 <template>
-  <b-container>
-    <div>
-      <b-navbar
-        toggleable="lg"
-        type="dark"
-        variant="info"
+  <div class="tm-shell">
+    <a
+      class="tm-skip"
+      href="#main-content"
+    >Zum Inhalt</a>
+    <aside class="tm-sidebar">
+      <app-link
+        class="tm-brand"
+        to="/home"
       >
-        <b-navbar-toggle target="nav-collapse" />
-
-        <b-navbar-brand href="#">
-          NavBar
-        </b-navbar-brand>
-
-        <b-collapse
-          id="nav-collapse"
-          is-nav
+        <span class="tm-mark"><b-icon
+          aria-hidden="true"
+          icon="lightning-charge-fill"
+        /></span>
+        <span>Trainingsmanager<small>Dein Training im Alltag</small></span>
+      </app-link>
+      <nav
+        class="tm-navigation"
+        aria-label="Hauptnavigation"
+      >
+        <app-link
+          v-for="item in links"
+          :key="item.path"
+          :to="item.path"
         >
-          <b-navbar-nav>
-            <nav-item
-              v-for="item in routes"
-              :key="item.name"
-              :item="item"
-            />
-          </b-navbar-nav>
-
-          <b-navbar-nav class="ml-auto">
-            <b-nav-form>
-              <b-form-input
-                size="sm"
-                class="mr-sm-2"
-                placeholder="Search"
-              />
-              <b-button
-                size="sm"
-                class="my-2 my-sm-0"
-                type="submit"
-              >
-                Search
-              </b-button>
-            </b-nav-form>
-
-            <b-nav-item-dropdown
-              text="Lang"
-              right
-            >
-              <b-dropdown-item href="#">
-                EN
-              </b-dropdown-item>
-              <b-dropdown-item href="#">
-                DE
-              </b-dropdown-item>
-              <b-dropdown-item href="#">
-                RU
-              </b-dropdown-item>
-            </b-nav-item-dropdown>
-
-            <b-nav-item-dropdown right>
-              <!-- Using 'button-content' slot -->
-              <template #button-content>
-                <em>User</em>
-              </template>
-              <b-dropdown-item href="#">
-                Profile
-              </b-dropdown-item>
-              <b-dropdown-item href="#">
-                Sign Out
-              </b-dropdown-item>
-            </b-nav-item-dropdown>
-          </b-navbar-nav>
-        </b-collapse>
-      </b-navbar>
-    </div>
-
-    <router-view />
-  </b-container>
+          <b-icon
+            aria-hidden="true"
+            :icon="item.icon"
+          /><span>{{ item.label }}</span>
+        </app-link>
+      </nav>
+      <div class="tm-account">
+        <details
+          v-if="administrator"
+          class="tm-manage"
+        >
+          <summary>
+            <b-icon
+              aria-hidden="true"
+              icon="gear"
+            /> <span>Verwaltung</span>
+          </summary>
+          <app-link to="/training-plans/index">
+            Gespeicherte Pläne
+          </app-link>
+          <app-link
+            v-for="item in adminLinks"
+            :key="item.path"
+            :to="item.path"
+          >
+            {{ item.label }}
+          </app-link>
+          <a
+            href="/api"
+            target="_blank"
+            rel="noopener"
+          >API-Dokumentation</a>
+        </details>
+        <details
+          v-if="authenticated"
+          class="tm-account-menu"
+        >
+          <summary>Konto</summary>
+          <app-link to="/passwort-vergessen">
+            Passwort ändern
+          </app-link>
+          <button
+            type="button"
+            class="tm-link"
+            @click="logout"
+          >
+            Abmelden
+          </button>
+        </details>
+        <app-link
+          v-else
+          to="/login"
+        >
+          <b-icon
+            aria-hidden="true"
+            icon="person-circle"
+          /> Anmelden
+        </app-link>
+      </div>
+    </aside>
+    <main
+      id="main-content"
+      class="tm-main"
+      tabindex="-1"
+    >
+      <router-view :key="$route.meta.workspace ? 'training-workspace' : $route.path" />
+    </main>
+  </div>
 </template>
 
 <script>
-import store from "../store";
-import router from "../router";
-import NavItem from "./NavItem.vue"
+const adminLinks = [
+  ['/admin/exercises', 'Übungen'], ['/admin/exercise-types', 'Übungstypen'],
+  ['/admin/exercise-options', 'Übungsoptionen'], ['/admin/devices', 'Geräte'],
+  ['/admin/device-groups', 'Gerätegruppen'], ['/admin/device-options', 'Geräteoptionen'],
+  ['/admin/muscle', 'Muskeln'], ['/admin/muscle-groups', 'Muskelgruppen'],
+  ['/admin/training-plan-layouts', 'Planvorlagen'], ['/admin/contacts', 'Kontakte'],
+  ['/authentication_token', 'Token erstellen']
+];
 
 export default {
   name: "AppView",
-  components: {
-    NavItem
+  data() {
+    return {
+      links: [
+        { path: '/home', icon: 'grid', label: 'Übersicht' },
+        { path: '/uebungen', icon: 'collection', label: 'Übungen' },
+        { path: '/training', icon: 'play-circle', label: 'Training' },
+        { path: '/trainingsplaene', icon: 'calendar3', label: 'Pläne' },
+        { path: '/verlauf', icon: 'graph-up', label: 'Verlauf' }
+      ],
+      adminLinks: adminLinks.map(([path, label]) => ({ path, label }))
+    };
   },
   computed: {
-    isAuthenticated() {
-      return this.$store.getters['security/isAuthenticated']
+    authenticated() {
+      return this.$store.getters['security/isAuthenticated'];
     },
-    routes() {
-      return router.options.routes;
+    administrator() {
+      return this.authenticated && this.$store.getters['security/hasRole']('ROLE_ADMIN');
     }
   },
-  created() {
-    let payload = {
-      isAuthenticated: localStorage.getItem('isAuthenticated'),
-      user: localStorage.getItem('user'),
-      token: localStorage.getItem('token'),
-      refreshToken: localStorage.getItem('refreshToken')
-    };
-    this.$store.dispatch("security/onReload", payload);
-
-    router.addRoutes(
-      [
-        {
-          name: 'Logout1',
-          path: '/users/logout'
-        }
-      ]
-    );
-
-    router.addRoutes(
-      [
-        {
-          name: 'Logout2',
-          path: '/users/logout'
-        }
-      ]
-    );
+  watch: {
+    '$route.path'() {
+      this.$nextTick(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
+    }
   },
   methods: {
-    incrementCounter() {
-      this.counter += 1;
-    },
-    logout() {
-      store.dispatch('security/clearUserData');
+    async logout() {
+      await this.$store.dispatch('security/logout');
+      await this.$store.dispatch('security/clearUserData');
+      if (this.$route.path !== '/home') await this.$router.push('/home');
     }
-  },
+  }
 };
 </script>
-
-<style>
-.center {
-  text-align: center;
-}
-.counter {
-  color: #f00;
-}
-
-</style>

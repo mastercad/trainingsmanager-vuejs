@@ -46,7 +46,7 @@
           class="btn btn-primary"
           @click="updateTrainingPlanLayout()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
@@ -60,7 +60,7 @@
           class="btn btn-primary"
           @click="createTrainingPlanLayout()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 

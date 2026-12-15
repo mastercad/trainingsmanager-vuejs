@@ -6,7 +6,7 @@
     <b-form-group
       :id="type+'_options'"
       label-cols-lg="3"
-      :label="capitalizeFirstLetter(type)+' Options'"
+      :label="heading || (capitalizeFirstLetter(type)+' Options')"
       label-size="lg"
       label-class="font-weight-bold pt-0"
       class="mb-0"
@@ -104,6 +104,7 @@ export default {
       type: Array,
       default: () => { return new Array(); }
     },
+    heading: { type: String, default: '' },
     description: {
       type: String,
       default: ''
@@ -137,7 +138,6 @@ export default {
         preparedAdditionalOptions
       );
 
-      console.log(generatedOptions);
 
       return generatedOptions;
     }
@@ -232,7 +232,6 @@ export default {
         this.currentSelectedOption = option.key+'_'+option.value;
       }
 
-      console.log("PREPARED OPTION NAME: "+preparedOption.name);
 
       preparedOption.parts.forEach( part => {
         part.isActive = false;

@@ -50,7 +50,6 @@ export default {
     [CREATING_CONTACT_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.contacts = [];
     },
     [UPDATE_CONTACT](state) {
       state.isLoading = true;
@@ -68,7 +67,6 @@ export default {
     [UPDATE_CONTACT_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.contacts = [];
     },
     [DELETE_CONTACT](state) {
       state.isLoading = true;
@@ -84,7 +82,6 @@ export default {
     [DELETE_CONTACT_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.contacts = [];
     },
     [FETCHING_CONTACTS](state) {
       state.isLoading = true;

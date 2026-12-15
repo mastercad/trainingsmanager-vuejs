@@ -1,367 +1,183 @@
 <template>
-  <b-container fluid>
-    <h1 class="row">
-      TrainingPlan Layout Normal Edit
-    </h1>
-
-    <div>
-      <b-tabs content-class="mt-3">
-        <b-tab
-          title="First"
-          active
-        >
-          <p>I'm the first tab</p>
-        </b-tab>
-        <b-tab title="Second">
-          <p>I'm the second tab</p>
-        </b-tab>
-        <b-tab
-          title="Disabled"
+  <form
+    class="tm-card tm-account-fields"
+    @submit.prevent="save"
+  >
+    <h2>{{ recordId ? 'Gespeicherten Plan bearbeiten' : 'Gespeicherten Plan anlegen' }}</h2>
+    <label>Planname
+      <input
+        v-model.trim="name"
+        required
+        maxlength="250"
+      >
+    </label>
+    <label>Planvorlage
+      <select
+        v-model="layout"
+        required
+      >
+        <option
           disabled
+          value=""
+        >Vorlage auswählen</option>
+        <option
+          v-for="entry in layouts"
+          :key="iri(entry, 'training_plan_layouts')"
+          :value="iri(entry, 'training_plan_layouts')"
         >
-          <p>I'm a disabled tab!</p>
-        </b-tab>
-      </b-tabs>
-    </div>
-  </b-container>
+          {{ entry.name }}
+        </option>
+      </select>
+    </label>
+    <template v-if="!recordId">
+      <label>Konto für diesen Plan
+        <select
+          v-model="owner"
+          required
+        >
+          <option
+            disabled
+            value=""
+          >Konto auswählen</option>
+          <option
+            v-for="user in users"
+            :key="iri(user, 'users')"
+            :value="iri(user, 'users')"
+          >
+            {{ user.firstName }} {{ user.lastName }}{{ user.email ? ' · ' + user.email : '' }}
+          </option>
+        </select>
+      </label>
+      <p
+        v-if="loadingUsers"
+        role="status"
+      >
+        Die Konten werden geladen …
+      </p>
+      <p
+        v-if="userError"
+        role="alert"
+      >
+        Die Konten konnten nicht geladen werden.
+      </p>
+      <button
+        v-if="userError"
+        class="tm-link"
+        type="button"
+        @click="loadUsers"
+      >
+        Konten erneut laden
+      </button>
+    </template>
+    <label>Reihenfolge
+      <input
+        v-model.number="order"
+        type="number"
+        min="0"
+        max="2147483647"
+        required
+      >
+    </label>
+    <label class="tm-check">
+      <input
+        v-model="active"
+        type="checkbox"
+      >
+      Plan als aktiv markieren
+    </label>
+    <p
+      v-if="notice"
+      role="status"
+    >
+      Plan gespeichert.
+    </p>
+    <p
+      v-if="failed"
+      role="alert"
+    >
+      Der Plan konnte nicht gespeichert werden. Deine Eingaben sind noch im Formular.
+    </p>
+    <button
+      class="tm-button tm-primary"
+      type="submit"
+      :disabled="!canSave"
+    >
+      {{ saving ? 'Wird gespeichert …' : 'Plan speichern' }}
+    </button>
+  </form>
 </template>
 
-<script scoped>
+<script>
+import TrainingPlans from '../controllers/trainingPlans';
 
+function iri(record, collection) {
+  if (typeof record === 'string') return record;
+  return record?.['@id'] ?? (record?.id != null ? '/api/' + collection + '/' + record.id : '');
+}
 
 export default {
-  name: "TrainingPlanEditView",
+  name: 'TrainingPlanEdit',
   props: {
-    trainingPlan: {
-      type: Object,
-      required: true
-    }
+    trainingPlan: { type: Object, required: true },
+    layouts: { type: Array, required: true }
   },
   data() {
+    const plan = this.trainingPlan;
     return {
-      display: 'Clone',
-      activeTabIndex: 0,
-      maxTabIndex: 1,
-      selectedExercise: null,
-      selectedDevice: null,
-      origTrainingPlan: this.trainingPlan
-    }
+      recordId: /^\d+$/.test(String(plan.id)) ? plan.id : null,
+      name: plan.name,
+      layout: iri(plan.trainingPlanLayout, 'training_plan_layouts'),
+      owner: '',
+      order: plan.order ?? 0,
+      active: Boolean(plan.active),
+      users: [],
+      loadingUsers: false,
+      userError: false,
+      saving: false,
+      failed: false,
+      notice: false
+    };
   },
   computed: {
-    sortTrainingPlanExercises() {
-      // eslint-disable-next-line vue/no-side-effects-in-computed-properties
-      return this.origTrainingPlan.trainingPlanXExercises.sort(
-        (a, b) => { // sort using this.orderBy
-          if (null === a
-            || null === b
-          ) {
-            return 0;
-          }
-
-          const first = a.order
-          const next = b.order
-          if (first > next) {
-            return 1
-          }
-          if (first < next) {
-            return -1
-          }
-          return 0
-        }
-      );
-    },
-    possibleDevices() {
-      return this.$store.getters['devices/devices'];
-    },
-    possibleExercises() {
-      return this.$store.getters['exercises/exercises'];
-    },
-    possibleExerciseOptions() {
-      return this.$store.getters['exerciseOptions/exerciseOptions'];
-    },
-    possibleDeviceOptions() {
-      return this.$store.getters['deviceOptions/deviceOptions'];
-    },
-    possibleExerciseOptionsWithFilteredValues() {
-      if (!this.selectedExercise) {
-        return [];
-      }
-
-      let finalExerciseOptions = [];
-      let preparedPossibleOptions = {};
-
-      this.possibleExerciseOptions.forEach(exerciseOption => {
-        preparedPossibleOptions[exerciseOption.id] = exerciseOption;
-      });
-
-      for (let key in this.selectedTrainingPlanExerciseOptions) {
-        if (undefined !== preparedPossibleOptions[key]
-          && null !== this.selectedTrainingPlanExerciseOptions[key]
-          && this.selectedTrainingPlanExerciseOptions[key].length
-        ) {
-          finalExerciseOptions.push({
-            value: this.selectedTrainingPlanExerciseOptions[key],
-            exerciseOption: preparedPossibleOptions[key]
-          });
-        }
-      }
-
-      return finalExerciseOptions;
-    },
-    possibleDeviceOptionsWithFilteredValues() {
-      if (!this.selectedDevice) {
-        return [];
-      }
-
-      let finalDeviceOptions = [];
-      let preparedPossibleOptions = {};
-
-      this.possibleDeviceOptions.forEach(deviceOption => {
-        preparedPossibleOptions[deviceOption.id] = deviceOption;
-      });
-
-      for (let key in this.selectedTrainingPlanDeviceOptions) {
-        if (undefined !== preparedPossibleOptions[key]
-          && this.selectedTrainingPlanDeviceOptions[key].length
-        ) {
-          finalDeviceOptions.push({
-            value: this.selectedTrainingPlanDeviceOptions[key],
-            deviceOption: preparedPossibleOptions[key]
-          });
-        }
-      }
-
-      return finalDeviceOptions;
+    canSave() {
+      return !this.saving && this.name && this.layout && (this.recordId || this.owner)
+        && Number.isInteger(this.order) && this.order >= 0 && this.order <= 2147483647;
     }
   },
+  created() {
+    if (!this.recordId) this.loadUsers();
+  },
   methods: {
-    onExercisesMove(event) {
-      if (event.added) {
-        this.$parent.newIndex = event.added.newIndex;
-        this.$parent.exerciseMoveTarget = this;
-
-        return;
-      }
-
-      if (event.removed) {
-        this.$parent.exerciseMoveTarget.trainingPlan.trainingPlanXExercises.forEach(function(item, index) {
-          item.order = index;
-        });
-        this.$parent.newIndex = 0;
-
-        return
-      }
-
-      if (event.moved) {
-        let oldIndex = event.moved.oldIndex;
-        let newIndex = event.moved.newIndex;
-        this.origTrainingPlan.trainingPlanXExercises.splice(newIndex, 0, this.origTrainingPlan.trainingPlanXExercises.splice(oldIndex, 1)[0]);
-        this.origTrainingPlan.trainingPlanXExercises.forEach(function(item, index) {
-          item.order = index;
-        });
+    iri,
+    async loadUsers() {
+      this.loadingUsers = true;
+      this.userError = false;
+      try {
+        const { data } = await TrainingPlans.users();
+        this.users = data;
+      } catch {
+        this.userError = true;
+      } finally {
+        this.loadingUsers = false;
       }
     },
-    onFormWizardChanged(prevIndex, currentIndex) {
-      this.activeTabIndex = 0 <= currentIndex ? currentIndex : 1;
-      let maxTabIndex = this.$refs.formWiz.tabs.length - 1;
-      this.maxTabIndex = 0 < maxTabIndex ? maxTabIndex : 1;
-    },
-    addExercise() {
-      console.log(this.$refs.formWiz);
-
-      let preparedPossibleExerciseOptions = {};
-      let preparedPossibleDeviceOptions = {};
-      let preparedExistingTrainingPlanExerciseOptions = {};
-
-      this.possibleExerciseOptions.forEach(exerciseOption => {
-        preparedPossibleExerciseOptions[exerciseOption.id] = exerciseOption;
-      });
-
-      this.possibleDeviceOptions.forEach(deviceOption => {
-        preparedPossibleDeviceOptions[deviceOption.id] = deviceOption;
-      });
-
-      console.log(preparedExistingTrainingPlanExerciseOptions);
-
-      if (null !== this.currentTrainingPlanExercise) {
-        this.currentTrainingPlanExercise.trainingPlanXExerciseOptions.forEach((trainingPlanXExerciseOption, key) => {
-          preparedExistingTrainingPlanExerciseOptions[trainingPlanXExerciseOption.exerciseOption.id] = trainingPlanXExerciseOption;
-          preparedExistingTrainingPlanExerciseOptions[trainingPlanXExerciseOption.exerciseOption.id].pos = key;
-        });
+    async save() {
+      if (!this.canSave) return;
+      this.saving = true;
+      this.failed = false;
+      this.notice = false;
+      try {
+        const changes = { name: this.name, trainingPlanLayout: this.layout, active: this.active, order: this.order };
+        const plan = await this.$store.dispatch(
+          this.recordId ? 'trainingPlans/update' : 'trainingPlans/create',
+          this.recordId ? { id: this.recordId, ...changes } : { ...changes, user: this.owner }
+        );
+        this.failed = !plan;
+        this.notice = Boolean(plan);
+        if (plan) this.recordId = plan.id;
+      } finally {
+        this.saving = false;
       }
-
-      let isNewTrainingPlanExercise = false;
-      if (null === this.currentTrainingPlanExercise) {
-        this.currentTrainingPlanExercise = this.generateTrainingPlanExercise();
-        isNewTrainingPlanExercise = true;
-      }
-
-      for (let key in this.selectedTrainingPlanExerciseOptions) {
-        if (undefined !== preparedExistingTrainingPlanExerciseOptions[key]) {
-          this.currentTrainingPlanExercise.trainingPlanXExerciseOptions[preparedExistingTrainingPlanExerciseOptions[key].pos].optionValue = this.selectedTrainingPlanExerciseOptions[key];
-        } else if (undefined !== preparedPossibleExerciseOptions[key]
-          && this.selectedTrainingPlanExerciseOptions[key].length
-        ) {
-          this.currentTrainingPlanExercise.trainingPlanXExerciseOptions.push(
-            this.generateTrainingPlanXExerciseOption(
-              this.currentTrainingPlanExercise,
-              preparedPossibleExerciseOptions[key],
-              this.selectedTrainingPlanExerciseOptions[key]
-            )
-          )
-        }
-      }
-
-      if (true === isNewTrainingPlanExercise) {
-        /** @TODO hier muss noch geprüft werden ob diese trainingplanexercise bereits vorhanden ist! **/
-        this.origTrainingPlan.trainingPlanXExercises.push(this.currentTrainingPlanExercise);
-      }
-
-      this.cancel();
-    },
-    // function considers possible changed exercise with existing in current trainingplan
-    considerCurrentSelectedExercise() {
-      if (this.currentTrainingPlanExercise
-        && undefined !== this.currentTrainingPlanExercise.exercise
-        && this.currentTrainingPlanExercise.exercise.id !== this.selectedExercise.id
-      ) {
-        this.currentTrainingPlanExercise.exercise = this.selectedExercise;
-      }
-    },
-    generateTrainingPlanExercise() {
-      let trainingPlanExercise = {};
-      trainingPlanExercise.exercise = this.selectedExercise;
-      trainingPlanExercise.id = crypto.randomUUID();
-      trainingPlanExercise.order = 0;
-      trainingPlanExercise.remark = '';
-      trainingPlanExercise.trainingPlan = '/api/training_plan/'+this.id;
-      trainingPlanExercise.trainingPlanXExerciseOptions = [];
-
-      return trainingPlanExercise;
-    },
-    generateTrainingPlanXExerciseOption(trainingPlanExercise, exerciseOption, value) {
-      let trainingPlanXExerciseOption = {};
-      trainingPlanXExerciseOption.exerciseOption = exerciseOption;
-      trainingPlanXExerciseOption.id = crypto.randomUUID();
-      trainingPlanXExerciseOption.optionValue = value;
-      trainingPlanXExerciseOption.trainingPlanXExercise = null !== trainingPlanExercise.id ? '/api/training_plan_x_exercises/'+trainingPlanExercise.id : crypto.randomUUID();
-
-      return trainingPlanXExerciseOption;
-    },
-    onComplete() {
-
-    },
-    selectExercise(exercise) {
-      if (this.selectedExercise === exercise) {
-        this.selectedExercise = null;
-        this.selectedDevice = null;
-      } else {
-        this.selectedExercise = exercise
-        this.selectedDevice = exercise.exerciseXDevice.device;
-      }
-    },
-    saveDevice(device) {
-      if (this.selectedDevice === device) {
-        this.selectedDevice = null;
-      } else {
-        this.selectedDevice = device;
-      }
-    },
-    editTrainingPlanExercise(trainingPlanExercise) {
-      console.log("EDIT TRAININGPLAN EXERCISE!");
-      this.selectedTrainingPlanExerciseOptions = {};
-
-      let preparedCurrentExerciseOptions = {};
-      trainingPlanExercise.exercise.exerciseXExerciseOptions.forEach(option => {
-        preparedCurrentExerciseOptions[option.exerciseOption.id] = option;
-      });
-
-      this.$store.getters['exerciseOptions/exerciseOptions'].forEach(option => {
-        if (undefined !== preparedCurrentExerciseOptions[option.id]) {
-          this.selectedTrainingPlanExerciseOptions[option.id] = {value: preparedCurrentExerciseOptions[option.id].optionValue};
-        } else {
-          this.selectedTrainingPlanExerciseOptions[option.id] = {value: null};
-        }
-      });
-
-      console.log("SETZE EXERCISE!");
-
-      this.currentTrainingPlanExercise = trainingPlanExercise;
-      this.selectedExercise = trainingPlanExercise.exercise;
-      this.selectedDevice = null !== trainingPlanExercise.exercise.exerciseXDevice ? trainingPlanExercise.exercise.exerciseXDevice.device : null;
-      this.currentTrainingPlanExerciseOptions = trainingPlanExercise.trainingPlanXExerciseOptions;
-
-      this.showModal();
-    },
-    showModal() {
-      this.$root.$emit('bv::show::modal', 'modal-'+this.origTrainingPlan.id, '#btnShow')
-    },
-    hideModal() {
-      this.$root.$emit('bv::hide::modal', 'modal-'+this.origTrainingPlan.id, '#btnShow')
-    },
-    toggleModal() {
-      this.$root.$emit('bv::toggle::modal', 'modal-'+this.origTrainingPlan.id, '#btnToggle')
-    },
-    back() {
-      this.$refs.formWiz.prevTab();
-    },
-    next() {
-      this.$refs.formWiz.nextTab();
-    },
-    cancel() {
-      this.currentTrainingPlanExercise = null;
-      this.$refs.formWiz.reset();
-
-      this.hideModal();
-    },
-    retrieveExerciseOptionValue(exerciseOption) {
-      this.selectedTrainingPlanExerciseOptions.forEach(trainingPlanExerciseOption => {
-        if (trainingPlanExerciseOption.exerciseOption.id === exerciseOption.id
-          && trainingPlanExerciseOption.optionValue.length
-        ) {
-          return trainingPlanExerciseOption.optionValue;
-        }
-      });
-      if (exerciseOption.exerciseOptionValue
-        && undefined !== exerciseOption.exerciseOptionValue
-      ) {
-        return exerciseOption.exerciseOptionValue;
-      } else if (undefined !== exerciseOption.exerciseOption
-        && undefined !== exerciseOption.exerciseOption.defaultValue
-        && exerciseOption.exerciseOption.defaultValue.length
-        && !this.checkIsMultipartOption(exerciseOption.exerciseOption.defaultValue)
-      ) {
-        return exerciseOption.exerciseOption.defaultValue;
-      }
-      return 'None';
-    },
-    retrieveDeviceOptionValue(deviceOption) {
-      this.selectedTrainingPlanDeviceOptions.forEach(trainingPlanDeviceOption => {
-        if (trainingPlanDeviceOption.deviceOption.id === deviceOption.id
-          && trainingPlanDeviceOption.optionValue.length
-        ) {
-          return trainingPlanDeviceOption.optionValue;
-        }
-      });
-      if (deviceOption.deviceOptionValue
-        && undefined !== deviceOption.deviceOptionValue
-      ) {
-        return deviceOption.deviceOptionValue;
-      } else if (undefined !== deviceOption.deviceOption
-        && undefined !== deviceOption.deviceOption.defaultValue
-        && deviceOption.deviceOption.defaultValue.length
-        && !this.checkIsMultipartOption(deviceOption.deviceOption.defaultValue)
-      ) {
-        return deviceOption.deviceOption.defaultValue;
-      }
-      return 'None';
-    },
-    checkIsMultipartOption(value) {
-      const regex = /\|/;
-      let regexResult = regex.exec(value);
-      let result = regexResult && 0 < regexResult.length
-
-      return result ? true : false;
     }
   }
 };

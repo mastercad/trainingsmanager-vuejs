@@ -81,7 +81,6 @@ export default {
     [CREATING_DEVICE_OPTION_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.deviceOptions = [];
     },
     [UPDATE_DEVICE_OPTION](state) {
       state.isPanelLoading = true;
@@ -109,7 +108,6 @@ export default {
     [UPDATE_DEVICE_OPTION_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.deviceOptions = [];
     },
     [DELETE_DEVICE_OPTION](state) {
       state.isPanelLoading = true;

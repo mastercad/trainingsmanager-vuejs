@@ -38,10 +38,12 @@ services:
         decorates: 'api_platform.openapi.factory'
         arguments: ['@.inner']
 
-    listener.exercise:
-        class: App\Listener\SaveListener
+    App\Listener\SaveListener:
         tags:
-            - { name: doctrine.event_subscriber, connection: default, lazy: true }
+            - { name: doctrine.event_listener, event: prePersist, connection: default }
+            - { name: doctrine.event_listener, event: preUpdate, connection: default }
+            - { name: doctrine.event_listener, event: postPersist, connection: default }
+            - { name: doctrine.event_listener, event: postUpdate, connection: default }
 
     Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
       arguments:

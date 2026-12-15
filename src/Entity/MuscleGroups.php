@@ -13,6 +13,7 @@ use ApiPlatform\Metadata\Put;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * MuscleGroups
@@ -50,9 +51,10 @@ class MuscleGroups
 
     #[ORM\Column(name: 'seo_link', type: 'string', length: 250, nullable: false)]
     #[Groups(['read', 'write'])]
-    private string $seoLink;
+    private string $seoLink = '';
 
     #[ORM\Column(name: 'color', type: 'string', length: 250, nullable: false)]
+    #[Assert\NotBlank(message: 'Wähle eine Farbe für die Muskelgruppe.')]
     #[Groups(['read', 'write'])]
     private string $color;
 
@@ -193,7 +195,7 @@ class MuscleGroups
     /**
      * Get the value of updater
      */
-    public function getUpdater(): Users
+    public function getUpdater(): Users|null
     {
         return $this->updater;
     }

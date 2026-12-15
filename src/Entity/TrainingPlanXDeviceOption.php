@@ -39,7 +39,7 @@ class TrainingPlanXDeviceOption
 
     #[ORM\ManyToOne(targetEntity: TrainingPlanXExercise::class, inversedBy: 'trainingPlanXDeviceOptions')]
     #[ORM\JoinColumn(name: 'training_plan_x_exercise', referencedColumnName: 'id')]
-    #[Groups(['read', 'write'])]
+    #[Groups(['write'])]
     private TrainingPlanXExercise $trainingPlanXExercise;
 
     #[ORM\ManyToOne(targetEntity: 'Users')]

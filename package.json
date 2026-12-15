@@ -9,6 +9,7 @@
     "watch": "encore dev --watch",
     "build": "encore production --progress",
     "test": "jest",
+    "test:e2e": "playwright test",
     "test-clear-cache": "jest --clearCache",
     "lint": "eslint --ext .vue --ignore-path .gitignore --fix assets/js"
   },
@@ -31,10 +32,12 @@
     "vuex": "^3.6.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@babel/core": "^7.29.19",
     "@babel/eslint-parser": "^7.22.5",
     "@babel/preset-env": "^7.29.17",
     "@hotwired/stimulus": "^3.2.1",
+    "@playwright/test": "^1.66.0",
     "@symfony/stimulus-bridge": "^3.2.2",
     "@symfony/webpack-encore": "^6.0.0",
     "@testing-library/jest-dom": "^5.16.5",

@@ -12,9 +12,9 @@ import Vue from 'vue';
 Vue.config.devtools = process.env.NODE_ENV !== "production";
 
 import App from './components/App.vue';
+import AppLink from "./components/AppLink.vue";
 import router from './router/index.js';
 import store from "./store/index.js";
-import './../styles/app.css';
 import { BootstrapVue, IconsPlugin, DropdownPlugin } from 'bootstrap-vue';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
@@ -26,11 +26,14 @@ import VueFormWizard  from 'vue-form-wizard';
 import 'bootstrap/dist/css/bootstrap.css';
 import 'bootstrap-vue/dist/bootstrap-vue.css';
 import 'vue-form-wizard/dist/vue-form-wizard.min.css';
+import './../styles/app.css';
+import "./../styles/training-workspace.css";
 
 library.add(faPlus, faJs, faVuejs);
 
 Vue.component('VueSimpleContextMenu', VueSimpleContextMenu);
 Vue.component('FontAwesomeIcon', FontAwesomeIcon);
+Vue.component('AppLink', AppLink);
 
 Vue.use(BootstrapVue);
 Vue.use(IconsPlugin);

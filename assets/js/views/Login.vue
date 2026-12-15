@@ -1,59 +1,72 @@
 <template>
-  <div>
-    <div class="row col">
-      <h1>Login</h1>
-    </div>
-
-    <div class="row col">
-      <form>
-        <div class="form-row">
-          <div class="col-4">
-            <input
-              v-model="login"
-              type="text"
-              class="form-control"
-              placeholder="Login"
-            >
-          </div>
-          <div class="col-4">
-            <input
-              v-model="password"
-              type="password"
-              class="form-control"
-              placeholder="Password"
-            >
-          </div>
-          <div class="col-4">
-            <button
-              :disabled="login.length === 0 || password.length === 0 || isLoading"
-              type="button"
-              class="btn btn-primary"
-              @click="performLogin()"
-            >
-              Login
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-
-    <div
-      v-if="isLoading"
-      class="row col"
+  <div class="tm-account-form">
+    <h1>Anmelden</h1>
+    <p
+      v-if="$route.query.registered === '1'"
+      role="status"
     >
-      <p>Loading...</p>
-    </div>
-
-    <div
-      v-else-if="hasError"
-      class="row col"
+      Dein Konto wurde erstellt. Melde dich mit deiner E-Mail-Adresse an.
+    </p>
+    <form
+      class="tm-account-fields"
+      @submit.prevent="performLogin"
     >
-      <div
-        class="alert alert-danger"
-        role="alert"
+      <label>
+        E-Mail
+        <input
+          v-model="login"
+          type="text"
+          inputmode="email"
+          class="form-control"
+          autocomplete="username"
+        >
+      </label>
+      <label>
+        Passwort
+        <input
+          v-model="password"
+          :type="showPassword ? 'text' : 'password'"
+          class="form-control"
+          autocomplete="current-password"
+        >
+      </label>
+      <button
+        type="button"
+        class="tm-link"
+        :aria-label="showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'"
+        :aria-pressed="showPassword"
+        @click="showPassword = !showPassword"
       >
-        {{ error }}
-      </div>
+        {{ showPassword ? 'Passwort verbergen' : 'Passwort anzeigen' }}
+      </button>
+      <button
+        :disabled="!canSubmit"
+        type="submit"
+        class="tm-button tm-primary"
+      >
+        {{ isLoading ? 'Anmeldung läuft …' : 'Anmelden' }}
+      </button>
+    </form>
+    <p
+      v-if="!isLoading && hasError"
+      class="tm-account-feedback"
+      role="alert"
+    >
+      {{ loginError }}
+    </p>
+    <div class="tm-account-footer">
+      <app-link
+        class="tm-link"
+        :to="{ path: '/passwort-vergessen', query: $route.query.redirect ? { redirect: $route.query.redirect } : {} }"
+      >
+        Passwort vergessen?
+      </app-link>
+      <app-link
+        class="tm-link"
+        :to="{ path: '/register', query: $route.query.redirect ? { redirect: $route.query.redirect } : {} }"
+      >
+        Konto erstellen
+      </app-link>
     </div>
   </div>
 </template>
@@ -64,7 +77,8 @@ export default {
   data() {
     return {
       login: "",
-      password: ""
+      password: "",
+      showPassword: false
     };
   },
   computed: {
@@ -74,8 +88,14 @@ export default {
     hasError() {
       return this.$store.getters["security/hasError"];
     },
-    error() {
-      return this.$store.getters["security/error"];
+    canSubmit() {
+      return Boolean(this.login && this.password && !this.isLoading);
+    },
+    loginError() {
+      const status = this.$store.getters["security/error"]?.response?.status;
+      if (status === 401) return 'Prüfe E-Mail-Adresse und Passwort.';
+      if (status === 429) return 'Zu viele Anmeldeversuche. Bitte warte einen Moment.';
+      return 'Die Anmeldung ist vorübergehend nicht verfügbar. Bitte versuche es erneut.';
     }
   },
   created() {
@@ -91,6 +111,7 @@ export default {
   },
   methods: {
     async performLogin() {
+      if (!this.canSubmit) return;
       let payload = {login: this.$data.login, password: this.$data.password},
         redirect = this.$route.query.redirect;
 

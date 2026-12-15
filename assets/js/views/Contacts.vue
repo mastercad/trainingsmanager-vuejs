@@ -1,99 +1,63 @@
 <template>
-  <div>
-    <div class="row col">
-      <h1>Contacts</h1>
-    </div>
-
-    <div class="row col">
-      <form>
-        <div class="form-row">
-          <div class="col-8">
-            <input
-              v-model="firstName"
-              type="text"
-              placeholder="First Name"
-              class="form-control"
-            >
-          </div>
-          <div class="col-8">
-            <input
-              v-model="lastName"
-              type="text"
-              placeholder="Last Name"
-              class="form-control"
-            >
-          </div>
-          <div class="col-8">
-            <input
-              v-model="emailAddress"
-              type="text"
-              placeholder="Email Address"
-              class="form-control"
-            >
-          </div>
-          <div class="col-4">
-            <button
-              :disabled="firstName.length === 0 || lastName.length === 0 || emailAddress.length === 0 || isLoading"
-              type="button"
-              class="btn btn-primary"
-              @click="createContact()"
-            >
-              Create
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-
-    <div
-      v-if="isLoading"
-      class="row col"
+  <section>
+    <h1>Kontakte</h1>
+    <form
+      class="tm-card tm-contact-form"
+      @submit.prevent="createContact"
     >
-      <p>Loading...</p>
-    </div>
-
-    <div
-      v-else-if="hasError"
-      class="row col"
-    >
-      <div
-        class="alert alert-danger"
-        role="alert"
+      <label>Vorname<input
+        v-model.trim="firstName"
+        required
+        autocomplete="given-name"
+        class="form-control"
+      ></label>
+      <label>Nachname<input
+        v-model.trim="lastName"
+        required
+        autocomplete="family-name"
+        class="form-control"
+      ></label>
+      <label>E-Mail-Adresse<input
+        v-model.trim="emailAddress"
+        type="email"
+        required
+        autocomplete="email"
+        class="form-control"
+      ></label>
+      <button
+        :disabled="isLoading"
+        type="submit"
+        class="tm-button tm-primary"
       >
-        {{ error }}
-      </div>
-    </div>
-
-    <div
-      v-else-if="!hasContacts"
-      class="row col"
-    >
-      Keine Kontakte!
-    </div>
-
-    <div
+        Kontakt anlegen
+      </button>
+    </form>
+    <record-status
+      :loading="isLoading"
+      :failed="hasError"
+      :empty="!hasContacts"
+      empty-message="Noch keine Kontakte angelegt."
+      @retry="$store.dispatch('contacts/findAll')"
+    />
+    <contact
       v-for="contact in contacts"
-      v-else
+      :id="contact.id"
       :key="contact.id"
-      class="row col"
-    >
-      <contact
-        :id="contact.id"
-        :first-name="contact.firstName"
-        :last-name="contact.lastName"
-        :email-address="contact.emailAddress"
-      />
-    </div>
-  </div>
+      :first-name="contact.firstName"
+      :last-name="contact.lastName"
+      :email-address="contact.emailAddress"
+    />
+  </section>
 </template>
 
 <script>
+import RecordStatus from "../components/RecordStatus.vue";
 import Contact from "../components/Contact";
 
 export default {
   name: "ContactsView",
   components: {
-    Contact
+    Contact, RecordStatus
   },
   data() {
     return {
@@ -109,9 +73,6 @@ export default {
     },
     hasError() {
       return this.$store.getters["contacts/hasError"];
-    },
-    error() {
-      return this.$store.getters["contacts/error"];
     },
     hasContacts() {
       return this.$store.getters["contacts/hasContacts"];

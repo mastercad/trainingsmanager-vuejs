@@ -62,7 +62,7 @@
           class="btn btn-primary"
           @click="updateExerciseOption()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
@@ -76,7 +76,7 @@
           class="btn btn-primary"
           @click="createExerciseOption()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 
@@ -149,7 +149,7 @@ export default {
       );
     },
     async deleteExerciseOption() {
-      await this.$store.dispatch("exerciseOptions/delete", this.id);
+      await this.$store.dispatch("exerciseOptions/delete", this.origExerciseOption.id);
     },
     reset() {
       // reset form to initial state

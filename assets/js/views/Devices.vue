@@ -1,38 +1,66 @@
 <template>
   <div>
-    <div class="row mt-2">
-      <h1>Devices</h1>
+    <div class="row mt-2 tm-record-heading">
+      <h1>Geräte</h1>
       <div class="col-3">
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn-primary tm-add-record"
           @click="editDevice(generateNewDevice())"
         >
-          Add
+          <b-icon
+            icon="plus-lg"
+            aria-hidden="true"
+          />
+          Gerät hinzufügen
         </button>
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-3">
+    <record-status
+      :loading="isLoading"
+      :failed="hasError"
+      :empty="!devices?.length"
+      empty-message="Noch keine Geräte angelegt."
+      @retry="$store.dispatch('devices/findAll')"
+    />
+
+    <div class="row tm-record-layout">
+      <div class="col-3 tm-record-list">
         <b-list-group>
-          <b-list-group-item
+          <div
             v-for="currentDevice in devices"
             :key="currentDevice.id"
-            href="#"
-            class="list-group-item"
-            :active="device && device.id === currentDevice.id"
-            unselectable="on"
-            onselectstart="return false;"
-            @contextmenu.prevent.stop="handleClick($event, currentDevice)"
-            @click="loadDevice($event, currentDevice)"
+            class="tm-editable-record"
           >
-            {{ currentDevice.name }}
-          </b-list-group-item>
+            <b-list-group-item
+              href="#"
+              class="list-group-item"
+              :active="device && device.id === currentDevice.id"
+              unselectable="on"
+              onselectstart="return false;"
+              @contextmenu.prevent.stop="handleClick($event, currentDevice)"
+              @click="loadDevice($event, currentDevice)"
+            >
+              {{ currentDevice.name }}
+            </b-list-group-item>
+            <button
+              type="button"
+              class="tm-button tm-secondary tm-edit-record"
+              :aria-label="currentDevice.name + ' bearbeiten'"
+              @click="editDevice(currentDevice)"
+            >
+              <b-icon
+                icon="pencil"
+                aria-hidden="true"
+              />
+              <span>Bearbeiten</span>
+            </button>
+          </div>
         </b-list-group>
       </div>
 
-      <div class="col-9">
+      <div class="col-9 tm-record-panel">
         <component
           :is="currentPanel"
           v-if="device"
@@ -61,6 +89,7 @@
 </template>
 
 <script>
+import RecordStatus from "../components/RecordStatus.vue";
 import Device from "../components/Device";
 import DeviceEdit from "../components/DeviceEdit";
 import IdGenerator from "../shared/idGenerator";
@@ -68,6 +97,7 @@ import IdGenerator from "../shared/idGenerator";
 export default {
   name: "DevicesView",
   components: {
+    RecordStatus,
     Device,
     DeviceEdit
   },
@@ -82,18 +112,18 @@ export default {
       leftPanelVisibility: false,
       options: [
         {
-          name: 'Edit',
+          name: 'Bearbeiten',
           slug: 'edit'
         },
         {
-          name: 'Show',
+          name: 'Ansehen',
           slug: 'show'
         },
         {
           type: 'divider'
         },
         {
-          name: 'Delete',
+          name: 'Löschen',
           slug: 'delete'
         }
       ]

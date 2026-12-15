@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -39,10 +40,23 @@ use Symfony\Component\Serializer\Annotation\Groups;
 #[ORM\Index(name: 'training_plan_training_plan_layout_fk', columns: ['training_plan_layout'])]
 #[ORM\Index(name: 'training_plan_update_user_fk', columns: ['updater'])]
 #[ORM\Index(name: 'training_plan_user_fk', columns: ['user'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_PLAN_OWNER_WORKSPACE', columns: ['user', 'workspace_key'])]
 #[ORM\Entity]
 #[ORM\HasLifecycleCallbacks]
 class TrainingPlans
 {
+    #[ORM\Column(name: 'workspace_key', length: 64, nullable: true)]
+    private string|null $workspaceKey = null;
+
+    #[ORM\Column(name: 'workspace_unit_key', length: 64, nullable: true)]
+    private string|null $workspaceUnitKey = null;
+
+    #[ORM\Column(name: 'training_days', type: 'json', nullable: true)]
+    private array|null $trainingDays = null;
+
+    #[ORM\Column(name: 'workspace_archived', options: ['default' => false])]
+    private bool $workspaceArchived = false;
+
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]
@@ -66,15 +80,16 @@ class TrainingPlans
     #[Groups(['read', 'write'])]
     private Users $user;
 
-    #[ORM\ManyToOne(targetEntity: 'TrainingPlanLayouts', cascade: ['all'], inversedBy: 'trainingPlans')]
+    #[ORM\ManyToOne(targetEntity: 'TrainingPlanLayouts', inversedBy: 'trainingPlans')]
     #[ORM\JoinColumn(name: 'training_plan_layout', referencedColumnName: 'id')]
     #[Groups(['read', 'write', 'items:training_plan_layouts:get'])]
-    private TrainingPlanLayouts $trainingPlanLayout;
+    private TrainingPlanLayouts|null $trainingPlanLayout = null;
 
     #[ORM\ManyToOne(targetEntity: 'TrainingPlans', inversedBy: 'children')]
     #[ORM\JoinColumn(name: 'parent', referencedColumnName: 'id', nullable: true)]
+    #[ApiProperty(readableLink: false)]
     #[Groups(['read', 'write'])]
-    private TrainingPlans $parent;
+    private TrainingPlans|null $parent = null;
 
     /** @var Collection|TrainingPlans[] */
     #[ORM\OneToMany(targetEntity: 'TrainingPlans', mappedBy: 'parent', cascade: ['persist'])]
@@ -257,7 +272,7 @@ class TrainingPlans
     /**
      * Get the value of trainingPlanLayout
      */
-    public function getTrainingPlanLayout(): TrainingPlanLayouts
+    public function getTrainingPlanLayout(): TrainingPlanLayouts|null
     {
         return $this->trainingPlanLayout;
     }
@@ -317,7 +332,7 @@ class TrainingPlans
     /** @return mixed[] */
     public function getChildren(): Collection
     {
-        return $this->children;
+        return new ArrayCollection($this->children->filter(static fn (TrainingPlans $plan): bool => ! $plan->workspaceArchived)->getValues());
     }
 
     public function addTrainingPlanExercise(TrainingPlanXExercise $trainingPlanExercises): void
@@ -329,6 +344,6 @@ class TrainingPlans
     /** @return TrainingPlanXExercise[] */
     public function getTrainingPlanExercises(): Collection
     {
-        return $this->trainingPlanExercises;
+        return new ArrayCollection($this->trainingPlanExercises->filter(static fn (TrainingPlanXExercise $exercise): bool => ! $exercise->isWorkspaceRemoved())->getValues());
     }
 }

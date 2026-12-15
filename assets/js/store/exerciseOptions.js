@@ -82,7 +82,6 @@ export default {
     [CREATING_EXERCISE_OPTION_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.exerciseOptions = [];
     },
     [UPDATE_EXERCISE_OPTION](state) {
       state.isPanelLoading = true;
@@ -109,7 +108,6 @@ export default {
     [UPDATE_EXERCISE_OPTION_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.exerciseOptions = [];
     },
     [DELETE_EXERCISE_OPTION](state) {
       state.isPanelLoading = true;

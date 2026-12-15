@@ -4,6 +4,9 @@ api_platform:
         hydra_prefix: true
     defaults:
         pagination_enabled: false
+        extra_properties:
+            # Existing editors send editable fields only. Keep the existing entity on PUT.
+            standard_put: false
     eager_loading:
 #      max_joins: 300 # only workaround to check the relation problems, has to be removed later!
       force_eager: false # deactivated now because i got to many join exception in trainingPlanExercise loading

@@ -38,7 +38,13 @@ export default {
     },
     hasRole(state) {
       return role => {
-        return state.user.roles.indexOf(role) !== -1;
+        if (!state.token || !JSON.parse(state.isAuthenticated)) return false;
+        try {
+          const encoded = state.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+          return JSON.parse(atob(encoded)).roles?.includes(role) === true;
+        } catch {
+          return false;
+        }
       };
     },
     accessToken(state) {

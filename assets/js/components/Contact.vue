@@ -10,7 +10,8 @@
         <input
           v-model="origFirstName"
           type="text"
-          placeholder="First Name"
+          aria-label="Vorname"
+          placeholder="Vorname"
           class="form-control"
         >
       </div>
@@ -18,7 +19,8 @@
         <input
           v-model="origLastName"
           type="text"
-          placeholder="Last Name"
+          aria-label="Nachname"
+          placeholder="Nachname"
           class="form-control"
         >
       </div>
@@ -26,7 +28,8 @@
         <input
           v-model="origEmailAddress"
           type="text"
-          placeholder="Email Address"
+          aria-label="E-Mail-Adresse"
+          placeholder="E-Mail-Adresse"
           class="form-control"
         >
       </div>
@@ -39,7 +42,7 @@
           class="btn btn-primary"
           @click="updateContact()"
         >
-          Update
+          Änderungen speichern
         </button>
       </div>
       <div class="col-3">
@@ -48,7 +51,7 @@
           class="btn btn-primary"
           @click="deleteContact()"
         >
-          Delete
+          Kontakt löschen
         </button>
       </div>
     </div>

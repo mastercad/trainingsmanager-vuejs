@@ -42,7 +42,7 @@ describe('DeviceEdit.vue', () => {
     );
 
     let button = wrapper.find('#button_save');
-    expect(button.text()).toBe('Create');
+    expect(button.text()).toBe('Anlegen');
     button.trigger('click');
 
     expect(button.element.disabled).toBe(true);
@@ -68,7 +68,7 @@ describe('DeviceEdit.vue', () => {
     await nameInput.setValue('Name New Test Device');
 
     let buttonSave = wrapper.find('#button_save');
-    expect(buttonSave.text()).toBe('Create');
+    expect(buttonSave.text()).toBe('Anlegen');
     expect(buttonSave.exists()).toBeTruthy();
     expect(buttonSave.attributes().disabled).toBe(undefined);
 
@@ -109,7 +109,7 @@ describe('DeviceEdit.vue', () => {
     await nameInput.setValue('Name Test Device');
 
     let buttonSave = wrapper.find('#button_save');
-    expect(buttonSave.text()).toBe('Update');
+    expect(buttonSave.text()).toBe('Änderungen speichern');
     expect(buttonSave.exists()).toBeTruthy();
     expect(buttonSave.attributes().disabled).toBe(undefined);
 
@@ -150,7 +150,7 @@ describe('DeviceEdit.vue', () => {
     await nameInput.setValue('Name Test Device');
 
     let buttonSave = wrapper.find('#button_save');
-    expect(buttonSave.text()).toBe('Update');
+    expect(buttonSave.text()).toBe('Änderungen speichern');
     expect(buttonSave.exists()).toBeTruthy();
     expect(buttonSave.attributes().disabled).toBe(undefined);
 

@@ -83,7 +83,6 @@ export default {
     [CREATING_MUSCLE_GROUP_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.muscleGroups = [];
     },
     [UPDATE_MUSCLE_GROUP](state) {
       state.isPanelLoading = true;
@@ -112,7 +111,6 @@ export default {
     [UPDATE_MUSCLE_GROUP_ERROR](state, error) {
       state.isPanelLoading = false;
       state.error = error;
-      state.muscleGroups = [];
     },
     [DELETE_MUSCLE_GROUP](state) {
       state.isPanelLoading = true;

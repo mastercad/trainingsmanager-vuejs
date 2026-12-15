@@ -43,7 +43,7 @@ class DeviceXDeviceOption
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read'])]
     private int $id;
 
     #[ORM\ManyToOne(targetEntity: 'Devices', inversedBy: 'deviceXDeviceOptions')]
@@ -53,11 +53,11 @@ class DeviceXDeviceOption
 
     #[ORM\ManyToOne(targetEntity: 'DeviceOptions')]
     #[ORM\JoinColumn(name: 'device_option', nullable: false, referencedColumnName: 'id', onDelete: 'CASCADE')]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read', 'device:write'])]
     private DeviceOptions $deviceOption;
 
     #[ORM\Column(name: 'device_option_value', type: 'string', length: 255, nullable: false)]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read', 'device:write'])]
     private string $deviceOptionValue;
 
     #[ORM\ManyToOne(targetEntity: 'Users')]

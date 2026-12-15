@@ -1,37 +1,65 @@
 <template>
   <div>
-    <div class="row mt-2">
-      <h1>Device Groups</h1>
+    <div class="row mt-2 tm-record-heading">
+      <h1>Gerätegruppen</h1>
       <div class="col-3">
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn-primary tm-add-record"
           @click="editDeviceGroup(generateNewDeviceGroup())"
         >
-          Add
+          <b-icon
+            icon="plus-lg"
+            aria-hidden="true"
+          />
+          Gruppe hinzufügen
         </button>
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-3">
+    <record-status
+      :loading="isLoading"
+      :failed="hasError"
+      :empty="!deviceGroups?.length"
+      empty-message="Noch keine Gerätegruppen angelegt."
+      @retry="$store.dispatch('deviceGroups/findAll')"
+    />
+
+    <div class="row tm-record-layout">
+      <div class="col-3 tm-record-list">
         <b-list-group>
-          <b-list-group-item
+          <div
             v-for="currentDeviceGroup in deviceGroups"
             :key="currentDeviceGroup.id"
-            href="#"
-            class="list-group-item"
-            :active="deviceGroup && deviceGroup.id === currentDeviceGroup.id"
-            unselectable="on"
-            onselectstart="return false;"
-            @contextmenu.prevent.stop="handleClick($event, currentDeviceGroup)"
-            @click="loadDeviceGroup($event, currentDeviceGroup)"
+            class="tm-editable-record"
           >
-            {{ currentDeviceGroup.name }}
-          </b-list-group-item>
+            <b-list-group-item
+              href="#"
+              class="list-group-item"
+              :active="deviceGroup && deviceGroup.id === currentDeviceGroup.id"
+              unselectable="on"
+              onselectstart="return false;"
+              @contextmenu.prevent.stop="handleClick($event, currentDeviceGroup)"
+              @click="loadDeviceGroup($event, currentDeviceGroup)"
+            >
+              {{ currentDeviceGroup.name }}
+            </b-list-group-item>
+            <button
+              type="button"
+              class="tm-button tm-secondary tm-edit-record"
+              :aria-label="currentDeviceGroup.name + ' bearbeiten'"
+              @click="editDeviceGroup(currentDeviceGroup)"
+            >
+              <b-icon
+                icon="pencil"
+                aria-hidden="true"
+              />
+              <span>Bearbeiten</span>
+            </button>
+          </div>
         </b-list-group>
       </div>
-      <div class="col-9">
+      <div class="col-9 tm-record-panel">
         <component
           :is="currentPanel"
           v-if="deviceGroup"
@@ -59,6 +87,7 @@
 </template>
 
 <script>
+import RecordStatus from "../components/RecordStatus.vue";
 import DeviceGroup from "../components/DeviceGroup.vue";
 import DeviceGroupEdit from "../components/DeviceGroupEdit.vue";
 import IdGenerator from "../shared/idGenerator";
@@ -66,6 +95,7 @@ import IdGenerator from "../shared/idGenerator";
 export default {
   name: "DeviceGroupsView",
   components: {
+    RecordStatus,
     DeviceGroup,
     DeviceGroupEdit
   },
@@ -80,18 +110,18 @@ export default {
       leftPanelVisibility: false,
       options: [
         {
-          name: 'Edit',
+          name: 'Bearbeiten',
           slug: 'edit'
         },
         {
-          name: 'Show',
+          name: 'Ansehen',
           slug: 'show'
         },
         {
           type: 'divider'
         },
         {
-          name: 'Delete',
+          name: 'Löschen',
           slug: 'delete'
         }
       ]

@@ -1,27 +1,79 @@
 <template>
-  <b-container fluid>
+  <b-container
+    fluid
+    class="exercise-editor"
+  >
+    <h1>{{ isGenericId(origExercise.id) ? 'Übung anlegen' : 'Übung bearbeiten' }}</h1>
+    <section
+      class="tm-card exercise-editor-section"
+      aria-label="Sichtbarkeit"
+    >
+      <label class="tm-check">
+        <input
+          v-model="origExercise.catalogSelectable"
+          type="checkbox"
+        >
+        In der Übungsbibliothek anzeigen
+      </label>
+      <label>Leichtere Variante
+        <select
+          v-model="origExercise.easierVariant"
+          class="form-control"
+        >
+          <option :value="null">Keine Variante zugeordnet</option>
+          <option
+            v-for="candidate in variantChoices"
+            :key="candidate.id"
+            :value="'/api/exercises/' + candidate.id"
+          >{{ candidate.name }}</option>
+        </select>
+      </label>
+      <label
+        v-for="link in origExercise.exerciseXDevices"
+        :key="link.device?.id || link.device"
+        class="tm-check"
+      >
+        <input
+          v-model="link.optionalEquipment"
+          type="checkbox"
+        >
+        {{ link.device?.name || 'Gerät' }} ist optional
+      </label>
+      <p>Für die Freigabe braucht die Übung eine Anleitung, ein Vorschaubild, eine Trainingsform und eine Angabe zur Ausrüstung.</p>
+      <p
+        v-if="publicationMissing.length"
+        role="status"
+      >
+        Für die Freigabe fehlt: {{ publicationMissing.join(', ') }}.
+      </p>
+      <p
+        v-if="saveError"
+        role="alert"
+      >
+        {{ saveError }}
+      </p>
+    </section>
     <b-card
       bg-variant="light"
-      class="shadow p-2 mb-3 bg-white rounded"
+      class="exercise-editor-section"
     >
       <b-form-group
         label-cols-lg="2"
-        label="Exercise"
+        label="Ausführung"
         label-size="lg"
         label-class="font-weight-bold pt-0"
         class="mb-0"
-        description="All main settings for this exercise"
       >
         <b-row>
           <b-col sm="3">
-            <label :for="'exercise_name'">Name:</label>
+            <label :for="'exercise_name'">Name der Übung</label>
           </b-col>
           <b-col sm="9">
             <b-form-input
               id="exercise_name"
               v-model="origExercise.name"
               type="text"
-              placeholder="Exercise Name"
+              placeholder="Name der Übung"
               class="form-control"
               required
             />
@@ -30,46 +82,14 @@
 
         <b-row>
           <b-col sm="3">
-            <label :for="'exercise_seo_link'">Seo Link:</label>
-          </b-col>
-          <b-col sm="9">
-            <b-form-input
-              id="exercise_seo_link"
-              v-model="origExercise.seoLink"
-              type="text"
-              placeholder="Exercise Seo Link (automatically generated)"
-              class="form-control"
-              required
-            />
-          </b-col>
-        </b-row>
-
-        <b-row>
-          <b-col sm="3">
-            <label :for="'exercise_preview_picture_path'">Preview picture path:</label>
-          </b-col>
-          <b-col sm="9">
-            <b-form-input
-              id="exercise_preview_picture_path"
-              v-model="origExercise.previewPicturePath"
-              type="text"
-              placeholder="Exercise Preview Picture Path"
-              class="form-control"
-              required
-            />
-          </b-col>
-        </b-row>
-
-        <b-row>
-          <b-col sm="3">
-            <label :for="'exercise_description'">Description:</label>
+            <label :for="'exercise_description'">Anleitung</label>
           </b-col>
           <b-col sm="9">
             <b-form-textarea
               id="exercise_description"
               v-model="origExercise.description"
               type="text"
-              placeholder="Exercise Description"
+              placeholder="Beschreibe die Ausführung"
               class="form-control"
               required
               rows="3"
@@ -80,14 +100,14 @@
 
         <b-row>
           <b-col sm="3">
-            <label :for="'exercise_special_features'">Special Features:</label>
+            <label :for="'exercise_special_features'">Hinweise</label>
           </b-col>
           <b-col sm="9">
             <b-form-textarea
               id="exercise_special_features"
               v-model="origExercise.specialFeatures"
               type="text"
-              placeholder="Exercise Special Features"
+              placeholder="Worauf sollte man achten?"
               class="form-control"
               required
               rows="3"
@@ -95,20 +115,53 @@
             />
           </b-col>
         </b-row>
+        <details class="exercise-editor-advanced">
+          <summary>Link und Vorschaubild</summary>
+          <b-row>
+            <b-col sm="3">
+              <label :for="'exercise_seo_link'">SEO-Link</label>
+            </b-col>
+            <b-col sm="9">
+              <b-form-input
+                id="exercise_seo_link"
+                v-model="origExercise.seoLink"
+                type="text"
+                placeholder="Wird automatisch erstellt"
+                class="form-control"
+                required
+              />
+            </b-col>
+          </b-row>
+
+          <b-row>
+            <b-col sm="3">
+              <label :for="'exercise_preview_picture_path'">Dateiname des Vorschaubilds</label>
+            </b-col>
+            <b-col sm="9">
+              <b-form-input
+                id="exercise_preview_picture_path"
+                v-model="origExercise.previewPicturePath"
+                type="text"
+                placeholder="Dateiname"
+                class="form-control"
+                required
+              />
+            </b-col>
+          </b-row>
+        </details>
       </b-form-group>
     </b-card>
 
     <b-card
       bg-variant="light"
-      class="mt-2 shadow p-2 mb-3 bg-white rounded"
+      class="exercise-editor-section"
     >
       <b-form-group
         label-cols-lg="6"
-        label="Exercise Type"
+        label="Übungstyp"
         label-size="lg"
         label-class="font-weight-bold pt-0"
         class="mb-0"
-        description="responsible exercise type"
       >
         <b-col sm="9">
           <b-dropdown
@@ -116,7 +169,7 @@
             split-variant="outline-primary"
             variant="primary"
             class="m-md-2"
-            :text="origExercise.exerciseXExerciseType[0] && origExercise.exerciseXExerciseType[0].exerciseType ? origExercise.exerciseXExerciseType[0].exerciseType.name : 'None'"
+            :text="origExercise.exerciseXExerciseType[0] && origExercise.exerciseXExerciseType[0].exerciseType ? origExercise.exerciseXExerciseType[0].exerciseType.name : 'Keine Auswahl'"
           >
             <b-dropdown-item
               :id="'exercise_type_null'"
@@ -124,7 +177,7 @@
               :active="undefined === origExercise.exerciseXExerciseType[0] || 0 === origExercise.exerciseXExerciseType[0].length"
               @click="saveExerciseTypeSelection(null)"
             >
-              None
+              Keine Auswahl
             </b-dropdown-item>
 
             <b-dropdown-item
@@ -146,20 +199,20 @@
       :possible-options="possibleExerciseOptions"
       :current-options="exercise.exerciseXExerciseOptions"
       :identifier="exercise.id"
-      description="Possible Exercise Options for this Exercise"
+      heading="Startwerte für die Übung"
+      description="Hinterlegte Zahlen werden beim Hinzufügen der Übung als Vorschlag übernommen. Im Training können sie angepasst werden."
     />
 
     <b-card
       bg-variant="light"
-      class="mt-2 shadow p-2 mb-3 bg-white rounded"
+      class="exercise-editor-section"
     >
       <b-form-group
         label-cols-lg="6"
-        label="Device"
+        label="Gerät"
         label-size="lg"
         label-class="font-weight-bold pt-0"
         class="mb-0"
-        description="responsible device"
       >
         <b-col sm="9">
           <b-dropdown
@@ -167,22 +220,13 @@
             split-variant="outline-primary"
             variant="primary"
             class="m-md-2"
-            :text="origExercise.exerciseXDevices[0] && origExercise.exerciseXDevices[0].device ? origExercise.exerciseXDevices[0].device.name : 'None'"
+            text="Gerät hinzufügen"
           >
-            <b-dropdown-item
-              :id="'device_null'"
-              :key="'device_null'"
-              :active="0 === origExercise.exerciseXDevices.length"
-              @click="saveDeviceSelection(null)"
-            >
-              None
-            </b-dropdown-item>
-
             <b-dropdown-item
               v-for="possibleDevice in devices"
               :id="'device_'+possibleDevice.id"
               :key="'device_'+possibleDevice.id"
-              :active="origExercise.exerciseXDevices[0] && origExercise.exerciseXDevices[0].device && origExercise.exerciseXDevices[0].device.id == possibleDevice.id"
+              :disabled="origExercise.exerciseXDevices.some(link => link.device?.id === possibleDevice.id)"
               @click="saveDeviceSelection(possibleDevice)"
             >
               {{ possibleDevice.name }}
@@ -192,47 +236,159 @@
       </b-form-group>
     </b-card>
 
+    <fieldset
+      v-if="origExercise.exerciseXDevices.length"
+      class="exercise-editor-section tm-card"
+    >
+      <legend>Ausrüstung für die Übung</legend>
+      <p>Bei als Alternative markierten Geräten genügt eines. Erforderliche Hilfsmittel kommen hinzu.</p>
+      <div
+        v-for="(link, index) in origExercise.exerciseXDevices"
+        :key="link.device?.id || index"
+        class="tm-fields"
+      >
+        <label>{{ link.device?.name }}
+          <select
+            :value="link.optionalEquipment ? 'optional' : link.alternativeEquipment ? 'alternative' : 'required'"
+            @change="setEquipmentRole(link, $event.target.value)"
+          >
+            <option value="required">Erforderlich</option>
+            <option value="optional">Optional</option>
+            <option value="alternative">Eines dieser Geräte genügt</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          class="tm-link"
+          @click="origExercise.exerciseXDevices.splice(index, 1)"
+        >
+          Gerät entfernen
+        </button>
+      </div>
+    </fieldset>
+
     <options-for-edit
       type="device"
       :possible-options="possibleDeviceOptions"
       :current-options="origExercise.exerciseXDeviceOptions"
-      :additional-options="origExercise.exerciseXDevices[0] ? origExercise.exerciseXDevices[0].device.deviceXDeviceOptions : []"
+      :additional-options="origExercise.exerciseXDevices.flatMap(link => link.device?.deviceXDeviceOptions || [])"
       :identifier="origExercise.id"
-      description="Possible Device Options for this Exercise"
+      heading="Gerät für diese Übung einstellen"
+      description="Für das Laufband kannst du hier Geschwindigkeit und Steigung als Startwerte hinterlegen."
+    />
+
+    <b-card class="exercise-editor-section">
+      <h2>Varianten und Bewegungsart</h2>
+      <label>Ausgangsposition
+        <select
+          v-model="origExercise.setupPosition"
+          class="custom-select"
+        >
+          <option :value="null">Noch keine Angabe</option>
+          <option value="standing">Im Stehen</option>
+          <option value="floor">Auf dem Boden</option>
+          <option value="seated">Im Sitzen</option>
+          <option value="bench">An oder auf einer Bank</option>
+          <option value="supported">Im Stütz oder am Gerät</option>
+          <option value="flexible">Position frei wählbar</option>
+        </select>
+      </label>
+      <label>Für den begleiteten Einstieg empfehlen
+        <select
+          v-model="origExercise.beginnerGoal"
+          class="custom-select"
+        >
+          <option :value="null">Keinem Einstiegsziel zugeordnet</option>
+          <option value="strength">Kraft für den Alltag</option>
+          <option value="endurance">Bei Bewegung länger durchhalten</option>
+          <option value="mobility">Mich leichter bewegen können</option>
+        </select>
+      </label>
+      <label class="tm-check"><input
+        v-model="origExercise.targetPerSide"
+        type="checkbox"
+      >
+        Die Vorgabe gilt pro Seite
+      </label>
+      <label for="exercise-movement-pattern">Bewegung für den Trainingsausgleich</label>
+      <select
+        id="exercise-movement-pattern"
+        v-model="origExercise.movementPattern"
+        class="custom-select"
+      >
+        <option :value="null">
+          Ohne Zuordnung
+        </option>
+        <option
+          v-for="option in movementOptions"
+          :key="option.value"
+          :value="option.value"
+        >
+          {{ option.label }}
+        </option>
+      </select>
+    </b-card>
+
+    <details class="exercise-editor-section tm-card">
+      <summary>Vorschau für den Trainingsnutzer</summary>
+      <h2>{{ origExercise.name }}</h2>
+      <p>{{ origExercise.description }}</p>
+      <p>{{ origExercise.specialFeatures }}</p>
+      <p v-if="origExercise.exerciseXDevices.length">
+        Gerät · {{ origExercise.exerciseXDevices.map(link => link.device?.name).filter(Boolean).join(', ') }}
+      </p>
+      <img
+        v-if="steps[0]"
+        class="exercise-card-preview"
+        :src="steps[0].src"
+        :alt="origExercise.name"
+      >
+    </details>
+
+    <exercise-muscle-editor
+      v-if="isValidId(origExercise.id)"
+      :exercise-id="Number(origExercise.id)"
     />
 
     <b-card
       bg-variant="light"
-      class="mt-2 shadow p-2 mb-3 bg-white rounded"
+      class="exercise-editor-section"
     >
-      <div class="col">
-        <div class="row">
-          <h2>Upload images</h2>
-          <div class="col-md-4">
-            <form
-              enctype="multipart/form-data"
-              novalidate
-            >
-              <div class="dropbox">
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  class="input-file"
-                  :name="uploadFieldName"
-                  :disabled="isSaving"
-                  @change="filesChange($event.target.name, $event.target.files); fileCount = $event.target.files.length"
-                >
-                <p v-if="isInitial">
-                  Drag your file(s) here to begin<br> or click to browse
-                </p>
-                <p v-if="isSaving">
-                  Uploading {{ fileCount }} files...
-                </p>
-              </div>
-            </form>
-          </div>
-        </div>
+      <h2 class="exercise-editor-media-heading">
+        Übungsbilder
+      </h2>
+      <exercise-steps
+        :steps="steps"
+        :exercise-name="origExercise.name"
+      />
+      <div
+        class="exercise-editor-upload"
+        @dragover.prevent
+        @drop.prevent="selectFiles($event.dataTransfer.files)"
+      >
+        <label for="exercise-image-upload">Weitere Bilder hinzufügen</label>
+        <input
+          id="exercise-image-upload"
+          type="file"
+          multiple
+          accept="image/*"
+          :name="uploadFieldName"
+          :disabled="isSaving"
+          @change="selectFiles($event.target.files)"
+        >
+        <small>Bilder hier ablegen oder über die Dateiauswahl hinzufügen.</small>
+        <p
+          v-if="isSaving"
+          role="status"
+        >
+          {{ fileCount }} Bilder werden hochgeladen …
+        </p>
+        <p
+          v-if="isFailed"
+          role="alert"
+        >
+          Die Bilder konnten nicht hochgeladen werden.
+        </p>
       </div>
     </b-card>
 
@@ -256,7 +412,7 @@
           class="btn btn-primary"
           @click="deleteExerciseImage(key)"
         >
-          Delete
+          Löschen
         </button>
       </div>
     </div>
@@ -268,40 +424,40 @@
     >
       <b-card
         v-if="isValidId(origExercise.id)"
-        class="shadow p-2 mb-3 bg-white rounded"
+        class="exercise-editor-section"
       >
         <button
           v-if="isValidId(origExercise.id)"
-          :disabled="origExercise.name.length === 0 || origExercise.description.length === 0"
+          :disabled="!origExercise.name.trim() || Boolean(publicationMissing.length)"
           type="button"
           class="btn btn-primary"
           @click="updateExercise()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
       <b-card
         v-if="isGenericId(origExercise.id)"
-        class="shadow p-2 mb-3 bg-white rounded"
+        class="exercise-editor-section"
       >
         <button
-          :disabled="origExercise.name.length === 0 || origExercise.description.length === 0"
+          :disabled="!origExercise.name.trim() || Boolean(publicationMissing.length)"
           type="button"
           class="btn btn-primary"
           @click="createExercise()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 
-      <b-card class="shadow p-2 mb-3 bg-white rounded">
+      <b-card class="exercise-editor-section">
         <button
           type="button"
           class="btn btn-primary"
           @click="deleteExercise()"
         >
-          Delete
+          Löschen
         </button>
       </b-card>
     </b-card-group>
@@ -310,6 +466,10 @@
 
 <script>
 import { upload } from '../controllers/exercise-file-upload-service.js';
+import ExerciseMuscleEditor from './ExerciseMuscleEditor.vue';
+import ExerciseSteps from './ExerciseSteps.vue';
+import { movementOptions } from '../shared/muscleLoad';
+import { exerciseSteps } from '../shared/exerciseMedia';
 import OptionsForEdit from './OptionsForEdit.vue';
 
 const STATUS_INITIAL = 0, STATUS_SAVING = 1, STATUS_SUCCESS = 2, STATUS_FAILED = 3;
@@ -317,7 +477,9 @@ const STATUS_INITIAL = 0, STATUS_SAVING = 1, STATUS_SUCCESS = 2, STATUS_FAILED =
 export default {
   name: 'ExerciseEditView',
   components: {
-    OptionsForEdit
+    OptionsForEdit,
+    ExerciseSteps,
+    ExerciseMuscleEditor
   },
   props: {
     possibleDeviceOptions: {
@@ -335,7 +497,9 @@ export default {
   },
   data() {
     return {
+      movementOptions,
       uploadedFiles: [],
+      saveError: '',
       uploadError: null,
       currentStatus: null,
       uploadFieldName: 'exerciseImage',
@@ -345,6 +509,23 @@ export default {
     }
   },
   computed: {
+    variantChoices() {
+      return (this.$store.getters['exercises/exercises'] ?? []).filter(exercise => exercise.catalogSelectable && exercise.id !== this.origExercise.id);
+    },
+    publicationMissing() {
+      if (!this.origExercise.catalogSelectable) return [];
+      const { description, previewPicturePath, exerciseXExerciseType, exerciseXDevices } = this.origExercise;
+      const types = exerciseXExerciseType?.map(link => link.exerciseType?.name) ?? [];
+      return [
+        !description?.trim() && 'Anleitung',
+        !previewPicturePath?.trim() && 'Vorschaubild',
+        !types.length && 'Trainingsform',
+        !exerciseXDevices?.length && !types.some(type => ['Eigengewicht', 'Calisthenics'].includes(type)) && 'Ausrüstung'
+      ].filter(Boolean);
+    },
+    steps() {
+      return exerciseSteps(this.origExercise);
+    },
     isInitial() {
       return this.currentStatus === STATUS_INITIAL;
     },
@@ -396,37 +577,24 @@ export default {
   },
   methods: {
     async createExercise() {
-      await this.$store.dispatch("exercises/create",
-        {
-          id: this.origExercise.id,
-          name: this.origExercise.name,
-          description: this.origExercise.description,
-          seoLink: this.origExercise.seoLink,
-          specialFeatures: this.origExercise.specialFeatures,
-          previewPicturePath: this.origExercise.previewPicturePath,
-          exerciseXDeviceOptions: this.origExercise.exerciseXDeviceOptions,
-          exerciseXExerciseOptions: this.origExercise.exerciseXExerciseOptions,
-          exerciseXDevices: this.origExercise.exerciseXDevices,
-          exerciseXExerciseType: this.origExercise.exerciseXExerciseType
-        }
-      );
+      await this.saveExerciseRecord('create');
     },
     async updateExercise() {
-      await this.$store.dispatch(
-        "exercises/update",
-        {
-          id: this.origExercise.id,
-          name: this.origExercise.name,
-          description: this.origExercise.description,
-          seoLink: this.origExercise.seoLink,
-          specialFeatures: this.origExercise.specialFeatures,
-          previewPicturePath: this.origExercise.previewPicturePath,
-          exerciseXDeviceOptions: this.origExercise.exerciseXDeviceOptions,
-          exerciseXExerciseOptions: this.origExercise.exerciseXExerciseOptions,
-          exerciseXDevices: this.origExercise.exerciseXDevices,
-          exerciseXExerciseType: this.origExercise.exerciseXExerciseType
-        }
-      );
+      await this.saveExerciseRecord('update');
+    },
+    async saveExerciseRecord(action) {
+      this.saveError = '';
+      if (this.publicationMissing.length) return;
+      const {
+        id, name, description, seoLink, specialFeatures, previewPicturePath, movementPattern, setupPosition, targetPerSide, beginnerGoal,
+        catalogSelectable, easierVariant, exerciseXDeviceOptions, exerciseXExerciseOptions, exerciseXDevices, exerciseXExerciseType
+      } = this.origExercise;
+      const recorded = await this.$store.dispatch('exercises/' + action, {
+        id, name, description, seoLink, specialFeatures, previewPicturePath, movementPattern: movementPattern ?? null,
+        setupPosition: setupPosition ?? null, targetPerSide: Boolean(targetPerSide), beginnerGoal: beginnerGoal ?? null,
+        catalogSelectable: Boolean(catalogSelectable), easierVariant: easierVariant || null, exerciseXDeviceOptions, exerciseXExerciseOptions, exerciseXDevices, exerciseXExerciseType
+      });
+      if (!recorded) this.saveError = 'Die Übung konnte nicht gespeichert werden. Prüfe deine Eingaben und versuche es erneut.';
     },
     async deleteExercise() {
       await this.$store.dispatch("exercises/delete", this.origExercise.id);
@@ -469,6 +637,11 @@ export default {
           me.currentStatus = STATUS_FAILED;
         });
     },
+    selectFiles(fileList) {
+      if (this.isSaving || !fileList.length) return;
+      this.fileCount = fileList.length;
+      this.filesChange(this.uploadFieldName, fileList);
+    },
     filesChange(fieldName, fileList) {
       const formData = new FormData();
 
@@ -483,34 +656,15 @@ export default {
     extractFileName(fileName) {
       return fileName.split('/').reverse()[0];
     },
-    saveDeviceSelection(device)
-    {
-      if (null === device) {
-        this.origExercise.exerciseXDevices = [];
-        return;
-      }
-
-      if (this.origExercise.exerciseXDevices[0]
-        && this.origExercise.exerciseXDevices[0].device.id === device.id
-      ) {
-        return;
-      }
-
-      if (this.origExercise.exerciseXDevices[0]) {
-        this.origExercise.exerciseXDevices[0]['device'] = device;
-        return;
-      }
-
-      this.origExercise.exerciseXDevices = [];
-      let exerciseXDevice = {
-        'device': device
-      };
-
-      if (this.isValidId(this.exercise.id)) {
-        exerciseXDevice['exercise'] = '/api/exercises/'+this.exercise.id
-      }
-
-      this.origExercise.exerciseXDevices.push(exerciseXDevice);
+    setEquipmentRole(link, role) {
+      link.optionalEquipment = role === 'optional';
+      link.alternativeEquipment = role === 'alternative';
+    },
+    saveDeviceSelection(device) {
+      if (!device || this.origExercise.exerciseXDevices.some(link => link.device?.id === device.id)) return;
+      const link = { device, optionalEquipment: false, alternativeEquipment: false };
+      if (this.isValidId(this.exercise.id)) link.exercise = '/api/exercises/' + this.exercise.id;
+      this.origExercise.exerciseXDevices.push(link);
     },
     saveExerciseTypeSelection(exerciseType)
     {
@@ -553,35 +707,6 @@ export default {
 
 <!-- SASS styling -->
 <style lang="scss">
-  .dropbox {
-    outline: 2px dashed grey; /* the dash box */
-    outline-offset: -10px;
-    background: lightcyan;
-    color: dimgray;
-    padding: 10px 10px;
-    min-height: 200px; /* minimum height */
-    position: relative;
-    cursor: pointer;
-  }
-
-  .input-file {
-    opacity: 0; /* invisible but it's there! */
-    width: 100%;
-    height: 200px;
-    position: absolute;
-    cursor: pointer;
-  }
-
-  .dropbox:hover {
-    background: lightblue; /* when mouse over to the drop zone, change color */
-  }
-
-  .dropbox p {
-    font-size: 1.2em;
-    text-align: center;
-    padding: 50px 0;
-  }
-
   .previewActive {
     outline: 2px solid yellow;
   }

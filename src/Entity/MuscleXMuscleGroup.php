@@ -30,12 +30,12 @@ class MuscleXMuscleGroup
     #[ORM\ManyToOne(targetEntity: Muscles::class, inversedBy: 'muscleXMuscleGroups')]
     #[ORM\JoinColumn(name: 'muscle', nullable: false, referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[Groups(['read', 'write'])]
-    private Muscles $muscle;
+    private Muscles|null $muscle = null;
 
     #[ORM\ManyToOne(targetEntity: MuscleGroups::class)]
     #[ORM\JoinColumn(name: 'muscle_group', nullable: false, referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[Groups(['read', 'write'])]
-    private MuscleGroups $muscleGroup;
+    private MuscleGroups|null $muscleGroup = null;
 
     #[ORM\Column(name: 'strain', type: 'integer', nullable: false, options: ['comment' => 'Beanspruchung des Muskels'])]
     #[Groups(['read', 'write'])]
@@ -170,7 +170,7 @@ class MuscleXMuscleGroup
     /**
      * Get the value of muscleGroup
      */
-    public function getMuscleGroup(): MuscleGroups
+    public function getMuscleGroup(): MuscleGroups|null
     {
         return $this->muscleGroup;
     }
@@ -188,7 +188,7 @@ class MuscleXMuscleGroup
     /**
      * Get the value of updater
      */
-    public function getUpdater(): Users
+    public function getUpdater(): Users|null
     {
         return $this->updater;
     }

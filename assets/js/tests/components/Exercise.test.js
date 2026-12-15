@@ -42,6 +42,11 @@ describe('Exercise.vue', () => {
     };
   });
 
+  test('shows a readable fallback for missing instructions and skips a missing preview', () => {
+    expect(wrapper.text()).toContain('Für diese Übung ist noch keine Anleitung hinterlegt.');
+    expect(wrapper.find('img').exists()).toBe(false);
+  });
+
   test('Test component is loaded', () => {
     expect(wrapper.find('#exercise_name').text()).toBe('Test Exercise');
     expect(actions['exercises/loadImages']).toBeCalledTimes(1);

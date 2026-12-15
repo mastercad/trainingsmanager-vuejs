@@ -42,15 +42,15 @@ class DeviceOptions
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read'])]
     private int $id;
 
     #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read'])]
     private string $name;
 
     #[ORM\Column(name: 'default_value', type: 'string', length: 255, nullable: false)]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read'])]
     private string $defaultValue;
 
     #[ORM\ManyToOne(targetEntity: 'Users')]

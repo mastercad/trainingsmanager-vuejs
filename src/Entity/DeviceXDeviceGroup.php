@@ -43,7 +43,7 @@ class DeviceXDeviceGroup
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read'])]
     private int $id;
 
     #[ORM\ManyToOne(targetEntity: 'Devices', inversedBy: 'deviceXDeviceGroups')]
@@ -53,7 +53,7 @@ class DeviceXDeviceGroup
 
     #[ORM\ManyToOne(targetEntity: 'DeviceGroups')]
     #[ORM\JoinColumn(name: 'device_group', nullable: false, referencedColumnName: 'id', onDelete: 'CASCADE')]
-    #[Groups(['read', 'write'])]
+    #[Groups(['read', 'write', 'device:read', 'device:write'])]
     private DeviceGroups $deviceGroup;
 
     #[ORM\ManyToOne(targetEntity: 'Users')]

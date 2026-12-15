@@ -12,6 +12,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
@@ -63,8 +64,14 @@ class TrainingPlanLayouts
     #[ORM\Column(name: 'updated', type: 'datetime', nullable: true)]
     private DateTime|null $updated = null;
 
+    /** @var Collection<int, TrainingPlans> */
     #[ORM\OneToMany(targetEntity: 'TrainingPlans', mappedBy: 'trainingPlanLayout', cascade: ['persist'])]
-    private TrainingPlans $trainingPlans;
+    private Collection $trainingPlans;
+
+    public function __construct()
+    {
+        $this->trainingPlans = new ArrayCollection();
+    }
 
     /**
      * Get the value of id
@@ -159,7 +166,7 @@ class TrainingPlanLayouts
     /**
      * Get the value of updater
      */
-    public function getUpdater(): Users
+    public function getUpdater(): Users|null
     {
         return $this->updater;
     }

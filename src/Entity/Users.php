@@ -33,6 +33,16 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity(fields:['email'], message:'This value is already used.')]
 class Users implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    #[ORM\Column(name: 'training_revision', options: ['default' => 0])]
+    private int $trainingRevision = 0;
+
+    #[ORM\Column(name: 'training_weekly_goal', type: 'smallint', options: ['default' => 0])]
+    private int $trainingWeeklyGoal = 0;
+
+    /** @var array<string, mixed>|null */
+    #[ORM\Column(name: 'training_guidance', type: 'json', nullable: true)]
+    private array|null $trainingGuidance = null;
+
     #[ORM\Column(name: 'id', type: 'uuid', unique: true, nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     private UuidInterface $id;

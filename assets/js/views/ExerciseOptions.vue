@@ -1,38 +1,66 @@
 <template>
   <div>
-    <div class="row mt-2">
-      <h1>Exercise Options</h1>
+    <div class="row mt-2 tm-record-heading">
+      <h1>Übungsoptionen</h1>
       <div class="col-3">
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn-primary tm-add-record"
           @click="editExerciseOption(generateNewExerciseOption())"
         >
-          Add
+          <b-icon
+            icon="plus-lg"
+            aria-hidden="true"
+          />
+          Option hinzufügen
         </button>
       </div>
     </div>
 
-    <div class="row item-wrapper">
-      <div class="col-3">
+    <record-status
+      :loading="isLoading"
+      :failed="hasError"
+      :empty="!exerciseOptions?.length"
+      empty-message="Noch keine Übungsoptionen angelegt."
+      @retry="$store.dispatch('exerciseOptions/findAll')"
+    />
+
+    <div class="row item-wrapper tm-record-layout">
+      <div class="col-3 tm-record-list">
         <b-list-group>
-          <b-list-group-item
+          <div
             v-for="currentExerciseOption in exerciseOptions"
             :key="currentExerciseOption.id"
-            href="#"
-            class="item-wrapper__item list-group-item list-group-item-action"
-            :active="exerciseOption && exerciseOption.id === currentExerciseOption.id"
-            unselectable="on"
-            onselectstart="return false;"
-            @contextmenu.prevent.stop="handleClick($event, currentExerciseOption)"
-            @click="loadExerciseOption($event, currentExerciseOption)"
+            class="tm-editable-record"
           >
-            {{ currentExerciseOption.name }}
-          </b-list-group-item>
+            <b-list-group-item
+              href="#"
+              class="item-wrapper__item list-group-item list-group-item-action"
+              :active="exerciseOption && exerciseOption.id === currentExerciseOption.id"
+              unselectable="on"
+              onselectstart="return false;"
+              @contextmenu.prevent.stop="handleClick($event, currentExerciseOption)"
+              @click="loadExerciseOption($event, currentExerciseOption)"
+            >
+              {{ currentExerciseOption.name }}
+            </b-list-group-item>
+            <button
+              type="button"
+              class="tm-button tm-secondary tm-edit-record"
+              :aria-label="currentExerciseOption.name + ' bearbeiten'"
+              @click="editExerciseOption(currentExerciseOption)"
+            >
+              <b-icon
+                icon="pencil"
+                aria-hidden="true"
+              />
+              <span>Bearbeiten</span>
+            </button>
+          </div>
         </b-list-group>
       </div>
 
-      <div class="col-9">
+      <div class="col-9 tm-record-panel">
         <component
           :is="currentPanel"
           v-if="exerciseOption"
@@ -60,6 +88,7 @@
 </template>
 
 <script>
+import RecordStatus from "../components/RecordStatus.vue";
 import ExerciseOption from "../components/ExerciseOption.vue";
 import ExerciseOptionEdit from "../components/ExerciseOptionEdit.vue";
 import IdGenerator from "../shared/idGenerator";
@@ -67,6 +96,7 @@ import IdGenerator from "../shared/idGenerator";
 export default {
   name: "ExerciseOptionsView",
   components: {
+    RecordStatus,
     ExerciseOption,
     ExerciseOptionEdit
   },
@@ -81,18 +111,18 @@ export default {
       leftPanelVisibility: false,
       options: [
         {
-          name: 'Edit',
+          name: 'Bearbeiten',
           slug: 'edit'
         },
         {
-          name: 'Show',
+          name: 'Ansehen',
           slug: 'show'
         },
         {
           type: 'divider'
         },
         {
-          name: 'Delete',
+          name: 'Löschen',
           slug: 'delete'
         }
       ]

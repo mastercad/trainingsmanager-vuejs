@@ -34,9 +34,16 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'index_training_diary_training_plan_x_exercise_fk', columns: ['training_plan_x_exercise'])]
 #[ORM\Index(name: 'index_training_diary_update_user_fk', columns: ['updater'])]
 #[ORM\Index(name: 'training_diary_id', columns: ['id'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_DIARY_OWNER_WORKOUT', columns: ['creator', 'workout_key'])]
 #[ORM\Entity]
 class TrainingDiaries
 {
+    #[ORM\Column(name: 'workout_key', length: 64, nullable: true)]
+    private string|null $workoutKey = null;
+
+    #[ORM\Column(name: 'workout_state', type: 'json', nullable: true)]
+    private array|null $workoutState = null;
+
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]

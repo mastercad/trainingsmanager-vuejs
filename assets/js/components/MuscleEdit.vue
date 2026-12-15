@@ -103,7 +103,7 @@
           class="btn btn-primary"
           @click="updateMuscle()"
         >
-          Update
+          Änderungen speichern
         </button>
       </b-card>
 
@@ -117,7 +117,7 @@
           class="btn btn-primary"
           @click="createMuscle()"
         >
-          Create
+          Anlegen
         </button>
       </b-card>
 

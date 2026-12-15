@@ -24,6 +24,9 @@ use Symfony\Component\Serializer\Annotation\Groups;
 #[ORM\HasLifecycleCallbacks]
 class TrainingPlanXExercise
 {
+    #[ORM\Column(name: 'workspace_removed', options: ['default' => false])]
+    private bool $workspaceRemoved = false;
+
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]
@@ -45,7 +48,7 @@ class TrainingPlanXExercise
 
     #[ORM\ManyToOne(targetEntity: TrainingPlans::class, inversedBy: 'trainingPlanExercises')]
     #[ORM\JoinColumn(name: 'training_plan', referencedColumnName: 'id', nullable: false)]
-    #[Groups(['read', 'write'])]
+    #[Groups(['write'])]
     private TrainingPlans $trainingPlan;
 
     #[ORM\ManyToOne(targetEntity: Users::class)]
@@ -85,6 +88,11 @@ class TrainingPlanXExercise
     /**
      * Get the value of id
      */
+    public function isWorkspaceRemoved(): bool
+    {
+        return $this->workspaceRemoved;
+    }
+
     public function getId(): int
     {
         return $this->id;

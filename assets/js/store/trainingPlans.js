@@ -57,7 +57,6 @@ export default {
     [CREATING_TRAINING_PLAN_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.trainingPlans = [];
     },
     [UPDATE_TRAINING_PLAN](state) {
       state.isLoading = true;
@@ -75,7 +74,6 @@ export default {
     [UPDATE_TRAINING_PLAN_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.trainingPlans = [];
     },
     [DELETE_TRAINING_PLAN](state) {
       state.isLoading = true;
@@ -91,7 +89,6 @@ export default {
     [DELETE_TRAINING_PLAN_ERROR](state, error) {
       state.isLoading = false;
       state.error = error;
-      state.trainingPlans = [];
     },
     [FETCHING_TRAINING_PLANS](state) {
       state.isLoading = true;
@@ -123,7 +120,7 @@ export default {
     async create({ commit }, data) {
       commit(CREATING_TRAINING_PLAN);
       try {
-        let response = await TrainingPlanController.create(data.name, data.trainingPlanLayout, data.owner, data.parent, data.active, data.order);
+        let response = await TrainingPlanController.create(data);
         commit(CREATING_TRAINING_PLAN_SUCCESS, response.data);
         return response.data;
       } catch (error) {
@@ -131,10 +128,10 @@ export default {
         return null;
       }
     },
-    async update({ commit }, data) {
+    async update({ commit }, { id, ...changes }) {
       commit(UPDATE_TRAINING_PLAN);
       try {
-        let response = await TrainingPlanController.update(data.id, data.name, data.trainingPlanLayout, data.owner, data.parent, data.active, data.order);
+        let response = await TrainingPlanController.update(id, changes);
         commit(UPDATE_TRAINING_PLAN_SUCCESS, response.data);
         return response.data;
       } catch (error) {
