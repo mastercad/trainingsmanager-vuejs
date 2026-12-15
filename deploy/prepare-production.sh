@@ -2,33 +2,23 @@
 set -euo pipefail
 umask 077
 
-cd "$DEPLOY_PATH"
-compose=(docker compose --project-name trainingsmanager --env-file .env -f "$DEPLOY_COMPOSE_FILE")
+cd /var/www/trainingsmanager.org
+export APP_IMAGE=${1:?expected an immutable image reference}
+[[ "$APP_IMAGE" =~ ^ghcr\.io/mastercad/trainingsmanager-vuejs@sha256:[a-f0-9]{64}$ ]]
+compose=(docker compose --project-name trainingsmanager --env-file .env -f compose.production.yml)
 current=$("${compose[@]}" ps --status running -q app)
 [[ -n "$current" ]]
-docker inspect --format '{{.State.Running}}' "$DEPLOY_DB_CONTAINER" | grep -Fxq true
-
-docker_host=$(docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}')
-[[ "$docker_host" == unix://* ]]
 temporary=$(mktemp -d)
 trap 'rm -rf -- "$temporary"' EXIT
-unset DOCKER_CONTEXT
-export DOCKER_HOST="$docker_host"
-export DOCKER_CONFIG="$temporary/docker"
-mkdir -p "$DOCKER_CONFIG"
 
-export APP_IMAGE="$RELEASE_IMAGE"
 "${compose[@]}" config --quiet
-"${compose[@]}" config --format json | jq -e --arg image "$RELEASE_IMAGE" '
+"${compose[@]}" config --format json | jq -e --arg image "$APP_IMAGE" '
   .services.app | .image == $image and
   (.environment.MAILER_DSN // "" | length > 0) and
   (.environment.MAILER_DSN | startswith("null:") | not) and
   (.environment.ACCOUNT_MAIL_FROM // "" | length > 0) and
   .environment.ACCOUNT_RESET_ORIGIN == "https://trainingsmanager.org"
 ' >/dev/null
-
-printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-docker pull "$RELEASE_IMAGE"
 
 # Read database credentials only inside the server and keep them off command lines.
 docker exec "$current" php -r '
@@ -37,7 +27,13 @@ docker exec "$current" php -r '
     if (($parts["scheme"] ?? "") !== "mysql" || !preg_match("/^[A-Za-z0-9_-]+$/D", $name)) {
         exit(1);
     }
-    echo $name, PHP_EOL, "[client]", PHP_EOL;
+    $host = trim((string) ($parts["host"] ?? ""), "[]");
+    $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : gethostbynamel($host);
+    if (!is_array($addresses) || count($addresses) !== 1) {
+        fwrite(STDERR, "Cannot identify a unique database address from DATABASE_URL.\n");
+        exit(1);
+    }
+    echo $name, PHP_EOL, $addresses[0], PHP_EOL, "[client]", PHP_EOL;
     foreach (["host" => "host", "port" => "port", "user" => "user", "pass" => "password"] as $key => $option) {
         if (isset($parts[$key])) {
             $value = rawurldecode((string) $parts[$key]);
@@ -45,11 +41,23 @@ docker exec "$current" php -r '
         }
     }
 ' >"$temporary/mysql"
-read -r database <"$temporary/mysql"
+{
+    read -r database
+    read -r database_ip
+} <"$temporary/mysql"
 
-mkdir -p -m 700 backups
-backup=$(mktemp "backups/before-release-$(date -u +%Y%m%dT%H%M%SZ).XXXXXXXX.sql.gz")
-if ! tail -n +2 "$temporary/mysql" | docker exec -i "$DEPLOY_DB_CONTAINER" sh -ec '
+networks=$(docker inspect "$current" | jq -er '.[0].NetworkSettings.Networks | keys[]')
+mapfile -t app_networks <<<"$networks"
+database_container=$(docker network inspect "${app_networks[@]}" | jq -er --arg ip "$database_ip" '
+    [ .[].Containers // {} | to_entries[]
+      | select([.value.IPv4Address, .value.IPv6Address] | map((. // "") | split("/")[0]) | index($ip))
+      | .key ] | unique
+    | if length == 1 then .[0] else error("Cannot identify a unique database container on the app networks") end
+')
+
+mkdir -p -m 700 state/backups
+backup=$(mktemp "state/backups/before-release-$(date -u +%Y%m%dT%H%M%SZ).XXXXXXXX.sql.gz")
+if ! { printf '[client]\nhost=127.0.0.1\n'; tail -n +4 "$temporary/mysql" | sed '/^host=/d'; } | docker exec -i "$database_container" sh -ec '
     umask 077
     config=$(mktemp)
     trap '\''rm -f -- "$config"'\'' EXIT

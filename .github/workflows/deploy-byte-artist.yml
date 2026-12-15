@@ -16,22 +16,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check production preparation credentials
+      - name: Check deployment settings
         env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-          DEPLOY_DB_CONTAINER: ${{ vars.DEPLOY_DB_CONTAINER }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
+          DEPLOY_KEY: ${{ secrets.BYTE_ARTIST_DEPLOY_KEY }}
         run: |
           set -euo pipefail
-          missing=()
-          for setting in DEPLOY_SSH_KEY DEPLOY_SSH_USER DEPLOY_PATH DEPLOY_DB_CONTAINER; do
-            if [[ -z "${!setting}" ]]; then missing+=("$setting"); fi
-          done
-          if (( ${#missing[@]} )); then
-            printf '::error::Missing production preparation settings: %s\n' "${missing[*]}"
-            exit 1
-          fi
+          [[ "$DEPLOY_HOST" == 95.216.213.149 && "$DEPLOY_SSH_USER" == byte_artist_deploy && -n "$DEPLOY_KEY" ]] ||
+            { echo '::error::Set the Byte Artist deployment host, user and restricted SSH key.'; exit 1; }
       - name: Audit runtime dependencies
         run: |
           docker run --rm -v "$PWD:/app:ro" -w /app composer:2 \
@@ -66,34 +59,11 @@ jobs:
           digest="${IMAGE%:*}@$digest"
           [[ "$digest" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$ ]]
           echo "ref=$digest" >> "$GITHUB_OUTPUT"
-      - name: Back up and migrate the production database
-        env:
-          RELEASE_IMAGE: ${{ steps.publish.outputs.ref }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-          DEPLOY_COMPOSE_FILE: ${{ vars.DEPLOY_COMPOSE_FILE || 'compose.production.yml' }}
-          DEPLOY_DB_CONTAINER: ${{ vars.DEPLOY_DB_CONTAINER }}
-          GHCR_TOKEN: ${{ github.token }}
-          GHCR_USER: ${{ github.actor }}
-        run: |
-          set -euo pipefail
-          umask 077
-          ssh_dir=$(mktemp -d)
-          trap 'rm -rf -- "$ssh_dir"' EXIT
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
-          printf '%s\n' '95.216.213.149 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIITTLlKKoFmQd4oFDVKXjFEDSAbwqrynKVTtGYc5DiEt' > "$ssh_dir/known_hosts"
-          {
-            for setting in RELEASE_IMAGE DEPLOY_PATH DEPLOY_COMPOSE_FILE DEPLOY_DB_CONTAINER GHCR_TOKEN GHCR_USER; do
-              printf 'export %s=%q\n' "$setting" "${!setting}"
-            done
-            cat deploy/prepare-production.sh
-          } | ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
-                -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
-                "$DEPLOY_SSH_USER@95.216.213.149" bash -s
-      - name: Deploy verified digest
+      - name: Back up, migrate and deploy verified digest
         env:
           IMAGE: ${{ steps.publish.outputs.ref }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
           DEPLOY_KEY: ${{ secrets.BYTE_ARTIST_DEPLOY_KEY }}
           GHCR_TOKEN: ${{ github.token }}
         run: |
@@ -106,7 +76,7 @@ jobs:
           printf '%s\n%s\n' "$GITHUB_ACTOR" "$GHCR_TOKEN" |
             ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
-              byte_artist_deploy@95.216.213.149 "deploy $IMAGE"
+              "$DEPLOY_SSH_USER@$DEPLOY_HOST" "deploy $IMAGE"
       - name: Verify the public release
         run: |
           set -euo pipefail
