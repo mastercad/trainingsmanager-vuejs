@@ -70,12 +70,12 @@ fi
 gzip -t "$backup"
 echo "Production database backup verified: $backup"
 
-"${compose[@]}" run --rm --no-deps --pull never --user www-data app \
+"${compose[@]}" run --rm --no-deps --pull never --user www-data app sh -ec '
     php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --env=prod
-"${compose[@]}" run --rm --no-deps --pull never --user www-data app \
     php bin/console doctrine:schema:validate --no-interaction --env=prod
-"${compose[@]}" run --rm --no-deps --pull never --user www-data app \
+    php bin/console app:initialize-training-catalog --no-interaction --env=prod
     php bin/console cache:warmup --env=prod
+'
 "${compose[@]}" run --rm --no-deps --pull never --user www-data app php -r '
     require "vendor/autoload.php";
     $kernel = new App\Kernel("prod", false);
