@@ -3,10 +3,35 @@ import { planItem } from './workoutPlans';
 import { estimateWorkoutMinutes } from './workoutSets';
 
 export const beginnerGoals = [
-  { id: 'strength', label: 'Kraft für den Alltag aufbauen' },
-  { id: 'endurance', label: 'Bei Bewegung länger durchhalten' },
-  { id: 'mobility', label: 'Mich leichter bewegen können' }
+  { id: 'activity', label: 'Mich regelmäßig bewegen', focus: 'activity' },
+  { id: 'weight', label: 'Mich mehr bewegen und mein Gewicht im Blick behalten', focus: 'activity' },
+  { id: 'mobility', label: 'Mich leichter bewegen können', focus: 'mobility' },
+  { id: 'stretch', label: 'Mich regelmäßig dehnen', focus: 'stretch' },
+  { id: 'strength', label: 'Kraft für den Alltag aufbauen', focus: 'strength' },
+  { id: 'endurance', label: 'Bei Bewegung länger durchhalten', focus: 'endurance' },
+  { id: 'custom', label: 'Ein eigenes Ziel verfolgen' }
 ];
+
+export function guideFocus(settings) {
+  return beginnerGoals.find(option => option.id === settings?.goal)?.focus ?? settings?.focus;
+}
+
+export function guideGoalName(settings) {
+  return settings?.goal === 'custom' ? settings.objective : beginnerGoals.find(option => option.id === settings?.goal)?.label;
+}
+
+export function exerciseFitsGuide(exercise, settings) {
+  const focus = guideFocus(settings);
+  const styles = exercise.style?.split(', ') ?? [];
+  if (focus === 'stretch') return styles.some(style => ['Dehnung', 'Dehnen'].includes(style)) && Boolean(exercise.description?.trim());
+  if (focus === 'activity') return ['endurance', 'mobility'].includes(exercise.beginnerGoal);
+  return Boolean(focus) && exercise.beginnerGoal === focus;
+}
+
+export function matchesGuideResult(entry, settings) {
+  return Boolean(settings?.goal) && entry.guided && entry.guidanceGoal === settings.goal
+    && (settings.goal !== 'custom' || entry.guidanceObjective === settings.objective && entry.guidanceFocus === settings.focus);
+}
 
 function prescription(entry) {
   return JSON.stringify(entry.items.map(item => [item.id, item.sets, item.reps, item.duration ?? null]));
@@ -30,21 +55,35 @@ export function fitsReplacementReason(candidate, reason) {
 }
 
 export function beginnerSession(catalog, guidance, previous, increaseExercise) {
-  const name = beginnerGoals.find(goal => goal.id === guidance.goal)?.label || 'Begleitetes Training';
+  const name = guideGoalName(guidance) || 'Begleitetes Training';
   const unit = { name, items: [] };
   const returning = guidance.experience === 'returning';
   const focus = previous?.feedbackExercise;
   const ordered = previous?.feedback === 'unsure' && focus
     ? [...catalog.filter(exercise => exercise.id === focus), ...catalog.filter(exercise => exercise.id !== focus)]
     : catalog;
-  for (const exercise of ordered) {
-    if (exercise.beginnerGoal !== guidance.goal || !availableForGuide(exercise, guidance.equipment, guidance.place)) continue;
-    const replacementId = guidance.choices?.[exercise.id];
-    if (replacementId === 'skip') continue;
-    const replacement = catalogueReplacement(catalog, guidance, exercise, replacementId);
+  const prepared = ordered.filter(exercise => exerciseFitsGuide(exercise, guidance)
+    && availableForGuide(exercise, guidance.equipment, guidance.place) && guidance.choices?.[exercise.id] !== 'skip')
+    .map(exercise => ({ exercise, replacement: catalogueReplacement(catalog, guidance, exercise, guidance.choices?.[exercise.id]) }));
+  const seenPatterns = new Set();
+  const firstOptions = [];
+  const repeatedOptions = [];
+  for (const option of prepared) {
+    const pattern = option.replacement.movement;
+    const queue = guideFocus(guidance) === 'strength' && pattern && seenPatterns.has(pattern)
+      ? repeatedOptions : firstOptions;
+    queue.push(option);
+    if (pattern) seenPatterns.add(pattern);
+  }
+  for (const { exercise, replacement } of [...firstOptions, ...repeatedOptions]) {
     if (unit.items.some(item => item.id === replacement.id)) continue;
     const item = planItem(replacement);
     item.originalExercise = exercise.id;
+    if (replacement.movementLabel) {
+      item.trainingPurpose = 'Du übst dieses Bewegungsmuster · ' + replacement.movementLabel;
+    } else if (replacement.measurement === 'cardio') {
+      item.trainingPurpose = 'Hier sammelst du Bewegungszeit in einer Übung, die zu deiner verfügbaren Ausrüstung passt.';
+    }
     item.sets = 1;
     const reduce = nextPractice(previous) === 'shorter' && (!focus || focus === exercise.id);
     const prior = previous?.items?.find(candidate => candidate.id === item.id);
@@ -52,7 +91,7 @@ export function beginnerSession(catalog, guidance, previous, increaseExercise) {
       const baseline = prior?.reps ?? (returning ? 6 : 5);
       item.reps = reduce ? Math.max(1, baseline - 2) : baseline + (increaseExercise === item.id ? 1 : 0);
     } else {
-      const baseline = prior?.duration ?? (guidance.goal === 'endurance' ? (returning ? 150 : 120) : 30);
+      const baseline = prior?.duration ?? (guideFocus(guidance) === 'endurance' || item.measurement === 'cardio' ? (returning ? 150 : 120) : 30);
       item.duration = reduce ? Math.max(5, Math.floor(baseline / 2)) : baseline + (increaseExercise === item.id ? 10 : 0);
     }
     if (estimateWorkoutMinutes({ items: [...unit.items, item] }) <= guidance.minutes) unit.items.push(item);
@@ -62,7 +101,7 @@ export function beginnerSession(catalog, guidance, previous, increaseExercise) {
 
 function catalogueReplacement(catalog, guidance, exercise, replacementId) {
   return catalog.find(candidate => candidate.id === replacementId && availableForGuide(candidate, guidance.equipment, guidance.place) &&
-    (candidate.beginnerGoal === exercise.beginnerGoal || candidate.name === exercise.easierVariant)) ?? exercise;
+    (exerciseFitsGuide(candidate, guidance) || candidate.name === exercise.easierVariant)) ?? exercise;
 }
 
 export function nextPractice(entry, before) {

@@ -45,6 +45,19 @@
       Unter den Übungen mit bekannter Muskelzuordnung fällt keine wiederholte starke Beanspruchung auf.
     </p>
 
+    <details v-if="summary.movementDistribution.length">
+      <summary>Bewegungsmuster der Einheit</summary>
+      <ul>
+        <li
+          v-for="group in summary.movementDistribution"
+          :key="group.value"
+        >
+          {{ group.label }} · {{ group.sets }} geplante Sätze
+          <span>{{ group.exercises.join(' · ') }}</span>
+        </li>
+      </ul>
+    </details>
+
     <details v-if="summary.balance.length">
       <summary>Bewegungsausgleich prüfen</summary>
       <ul>

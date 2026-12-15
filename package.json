@@ -23,6 +23,7 @@
     "axios": "^1.19.1",
     "bootstrap": "^4.6.2",
     "bootstrap-vue": "^2.23.1",
+    "fit-file-parser": "6.2.12",
     "verte": "^0.0.12",
     "vue": "^3.5.47",
     "vue-form-wizard": "^0.8.4",

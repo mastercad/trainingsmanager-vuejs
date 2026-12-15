@@ -91,6 +91,7 @@ use function trim;
 #[ORM\Index(name: 'IDX_exercise_id', columns: ['id'])]
 #[ORM\Index(name: 'IDX_exercise_updater', columns: ['updater'])]
 #[ORM\Index(name: 'IDX_EXERCISE_EASIER_VARIANT', columns: ['easier_variant_id'])]
+#[ORM\Index(name: 'FK_EXERCISE_MOVEMENT', columns: ['movement_pattern'])]
 #[ORM\UniqueConstraint(name: 'UN_exercise_name', columns: ['name'])]
 #[ORM\UniqueConstraint(name: 'UN_exercise_seo_link', columns: ['seo_link'])]
 #[ORM\Entity]
@@ -122,26 +123,7 @@ class Exercises
 
     #[ORM\Column(name: 'movement_pattern', length: 32, nullable: true)]
     #[Groups(['read', 'write'])]
-    #[Assert\Choice(choices: [
-        'horizontal-push',
-        'horizontal-pull',
-        'vertical-push',
-        'vertical-pull',
-        'knee-dominant',
-        'hip-dominant',
-        'elbow-flex',
-        'elbow-extend',
-        'wrist-flex',
-        'wrist-extend',
-        'shoulder-external',
-        'shoulder-internal',
-        'hip-abduction',
-        'hip-adduction',
-        'ankle-plantar',
-        'ankle-dorsal',
-        'ankle-evert',
-        'ankle-invert', 'mobility'
-    ])]
+    #[Assert\Regex(pattern: '/^[a-z0-9-]{1,32}$/D')]
     private string|null $movementPattern = null;
 
     #[ORM\Column(name: 'catalog_selectable', options: ['default' => false])]

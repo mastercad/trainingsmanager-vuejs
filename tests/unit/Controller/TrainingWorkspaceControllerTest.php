@@ -75,7 +75,7 @@ final class TrainingWorkspaceControllerTest extends TestCase
         $database->expects(self::once())->method('transactional')->willReturn(true);
         $controller = new TrainingWorkspaceController(new TrainingWorkspaceRepository($database));
         $user = (new Users())->setId(Uuid::uuid4())->setFirstName('Test');
-        $item = ['id' => 'catalog-1', 'name' => 'Bankdrücken', 'sets' => 1, 'reps' => 5, 'weight' => 80, 'rest' => 0];
+        $item = ['id' => 'catalog-1', 'name' => 'Bankdrücken', 'sets' => 1, 'reps' => 5, 'weight' => 80, 'rest' => 0, 'trainingPurpose' => 'Drücken im kontrollierten Bewegungsumfang'];
         $unit = ['id' => 'unit', 'name' => 'Einheit', 'days' => [1], 'items' => [$item]];
         $document = [
             'plan' => ['name' => 'Freies Training', 'items' => []],
@@ -83,6 +83,7 @@ final class TrainingWorkspaceControllerTest extends TestCase
                 [
                     'id' => 'plan',
                     'name' => 'Kraftblock',
+                    'objective' => 'Kontrolliert drücken',
                     'type' => 'standard',
                     'units' => [$unit],
                     'block' => ['start' => '2026-02-02', 'weeks' => [['units' => [$unit]], ['units' => [$unit]]]],
@@ -91,15 +92,72 @@ final class TrainingWorkspaceControllerTest extends TestCase
             'history' => [],
             'activeProgramId' => 'plan',
             'weeklyGoal' => 0,
+            'performanceGoals' => [
+                [
+                    'id' => 'test-kraft',
+                    'discipline' => 'strength',
+                    'metric' => 'reps',
+                    'name' => 'Gültige Wiederholungen',
+                    'protocol' => 'Gleiche Ausführung und Zusatzlast',
+                    'tolerance' => null,
+                    'target' => null,
+                    'records' => [],
+                    'programId' => 'plan',
+                    'programName' => 'Kraftblock',
+                    'programObjective' => 'Kontrolliert drücken',
+                ]
+            ],
             'session' => $unit + [
                 'startedAt' => 1000,
                 'skipped' => [],
                 'logs' => [],
                 'programId' => 'plan',
+                'programName' => 'Kraftblock',
+                'programObjective' => 'Kontrolliert drücken',
                 'unitId' => 'unit',
                 'blockStart' => '2026-02-02',
                 'scheduledFor' => '2026-02-09',
                 'plannedItems' => [$item],
+            ],
+        ];
+
+        $request = new Request(content: json_encode(['revision' => 0, 'document' => $document], JSON_THROW_ON_ERROR));
+        self::assertSame(200, $controller->write($request, $user)->getStatusCode());
+    }
+
+    public function testNamedBeginnerGoalAndFirstReferenceWithoutThresholdReachPersistence(): void
+    {
+        $database = $this->createMock(Connection::class);
+        $database->expects(self::once())->method('transactional')->willReturn(true);
+        $controller = new TrainingWorkspaceController(new TrainingWorkspaceRepository($database));
+        $user = (new Users())->setId(Uuid::uuid4())->setFirstName('Test');
+
+        $document = [
+            'plan' => ['name' => 'Freies Training', 'items' => []],
+            'programs' => [],
+            'session' => null,
+            'history' => [],
+            'activeProgramId' => null,
+            'weeklyGoal' => 0,
+            'guidance' => [
+                'goal' => 'custom',
+                'objective' => 'Beweglich für mein Hobby bleiben',
+                'focus' => 'stretch',
+                'minutes' => 10,
+                'equipment' => [],
+                'experience' => 'first',
+            ],
+            'performanceGoals' => [
+                [
+                    'id' => 'weight',
+                    'discipline' => 'wellbeing',
+                    'metric' => 'bodyWeight',
+                    'name' => 'Körpergewicht beobachten',
+                    'protocol' => 'Gleiche Messbedingungen',
+                    'tolerance' => null,
+                    'target' => null,
+                    'records' => [],
+                ]
             ],
         ];
 

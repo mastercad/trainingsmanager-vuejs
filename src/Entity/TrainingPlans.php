@@ -54,6 +54,12 @@ class TrainingPlans
     #[ORM\Column(name: 'training_days', type: 'json', nullable: true)]
     private array|null $trainingDays = null;
 
+    #[ORM\Column(name: 'objective', length: 120, nullable: true)]
+    private string|null $objective = null;
+
+    #[ORM\Column(name: 'training_block', type: 'json', nullable: true)]
+    private array|null $trainingBlock = null;
+
     #[ORM\Column(name: 'workspace_archived', options: ['default' => false])]
     private bool $workspaceArchived = false;
 

@@ -1,3 +1,4 @@
+/* global process:readonly */
 /*
  * Welcome to your app's main JavaScript file!
  *
@@ -42,58 +43,64 @@ Vue.use(VueFormWizard);
 
 axios.defaults.withCredentials = true;
 
-axios.interceptors.response.use(
-  function(response) {
-    // Any status code that lie within the range of 2xx cause this function to trigger
-    // Do something with response data
-    return response;
-  },
-  async function(error) {
-    // Any status codes that falls outside the range of 2xx cause this function to trigger
-    // Do something with response error
-    if (!error.response || !error.config) {
-      return Promise.reject(error);
-    }
-    const originalRequest = error.config;
-    if (
-      401 === error.response.status
-      && originalRequest.url.includes("api/token/refresh")
-    ) {
-      store.dispatch("security/clearUserData");
-      router.push("/login");
-      return Promise.reject(error);
-    } else if (401 === error.response.status
-      && !originalRequest._retry
-      && store.getters['security/isAuthenticated']
-    ) {
-      originalRequest._retry = true;
-      await store.dispatch("security/refresh", store.getters['security/refreshToken']);
+const storedCredential = value => typeof value === 'string' && !['', 'null', 'undefined'].includes(value) ? value : null;
+let pendingRefresh = null;
 
-      if (store.getters['security/isAuthenticated']) {
-        return axios(originalRequest);
-      }
-    }
-    return Promise.reject(error);
-  }
-);
+async function returnToLogin() {
+  const { path, fullPath } = router.currentRoute;
+  await store.dispatch('security/clearUserData');
+  if (path !== '/login') await router.replace({ path: '/login', query: { reason: 'session', redirect: fullPath } });
+}
 
-axios.interceptors.request.use(
-  function(config) {
-    // Do something before request is sent
-    // use getters to retrieve the access token from vuex
-    // store
-    const token = store.getters['security/accessToken'];
-    const refreshToken = store.getters['security/refreshToken'];
-    if (token) {
-      config.headers.Authorization = "Bearer "+token;
-      config.headers['X-Refresh-Token'] = refreshToken;
-    }
-    return config;
-  },
-  function(error) {
-    return Promise.reject(error);
+axios.interceptors.response.use(response => response, async error => {
+  const request = error.config;
+  if (error.response?.status !== 401 || !request || request.url === '/api/login_check'
+    || !store.getters['security/isAuthenticated']) throw error;
+
+  const generation = store.state.security.sessionGeneration;
+  if (request._sessionGeneration !== generation) throw error;
+  const refreshToken = storedCredential(store.getters['security/refreshToken']);
+  if (request._retry || !refreshToken) {
+    await returnToLogin();
+    throw error;
   }
-);
+
+  request._retry = true;
+  const token = storedCredential(store.getters['security/accessToken']);
+  if (token && request.headers?.Authorization !== 'Bearer ' + token) return axios(request);
+
+  if (pendingRefresh?.generation !== generation) {
+    const refresh = { generation, result: store.dispatch('security/refresh', refreshToken) };
+    pendingRefresh = refresh;
+    refresh.result = refresh.result.finally(() => {
+      if (pendingRefresh === refresh) pendingRefresh = null;
+    });
+  }
+
+  let renewed;
+  try {
+    renewed = await pendingRefresh.result;
+  } catch (refreshError) {
+    if (store.state.security.sessionGeneration === generation
+      && [400, 401, 403, 422].includes(refreshError.response?.status)) await returnToLogin();
+    throw refreshError;
+  }
+
+  if (store.state.security.sessionGeneration !== generation) throw error;
+  if (!renewed) {
+    await returnToLogin();
+    throw error;
+  }
+
+  return axios(request);
+});
+
+axios.interceptors.request.use(config => {
+  config._sessionGeneration = store.state.security.sessionGeneration;
+  const token = storedCredential(store.getters['security/accessToken']);
+  if (token) config.headers.Authorization = 'Bearer ' + token;
+  return config;
+});
 
 const app = new Vue({
   components: { App },

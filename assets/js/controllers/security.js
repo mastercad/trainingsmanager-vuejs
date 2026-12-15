@@ -31,7 +31,7 @@ export default {
     });
   },
   refresh(refreshToken) {
-    return axios.post("/api/token/refresh", {
+    return publicClient.post("/api/token/refresh", {
       refresh_token: refreshToken
     });
   },

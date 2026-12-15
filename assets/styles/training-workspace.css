@@ -134,6 +134,7 @@
 .tm-progress .tm-progress-last { margin: .85rem 0 0; }
 .tm-progress-list strong small { display: block; font-size: .73rem; font-weight: 500; }
 .tm-weekly-goal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 12rem); align-items: center; gap: .6rem; }
+.tm-weekly-plan { grid-column: 1 / -1; }
 .tm-weekly-goal p { margin: .4rem 0 0; }
 .tm-weekly-goal progress { width: 100%; grid-column: 1 / -1; accent-color: var(--tm-accent); }
 

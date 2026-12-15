@@ -2,9 +2,13 @@ import { opposingExerciseSuggestions, summarizeMuscleLoad } from '../../shared/m
 
 const row = { id: 'row', name: 'Rudern', sets: 3 };
 const press = { id: 'press', name: 'Drücken', sets: 2 };
+const movementPair = {
+  first: 'horizontal-push', second: 'horizontal-pull', label: 'Horizontales Drücken und Ziehen',
+  firstLabel: 'Drücken', secondLabel: 'Ziehen'
+};
 const profile = {
-  row: { movement: 'horizontal-pull', muscles: [{ id: 1, name: 'Breiter Rücken', level: 'primary' }] },
-  press: { movement: 'horizontal-push', muscles: [{ id: 2, name: 'Brust', level: 'primary' }] }
+  row: { movement: 'horizontal-pull', movementPair, muscles: [{ id: 1, name: 'Breiter Rücken', level: 'primary' }] },
+  press: { movement: 'horizontal-push', movementPair, muscles: [{ id: 2, name: 'Brust', level: 'primary' }] }
 };
 
 test('counts strong overlap only across different exercises and reports opposing movement separately', () => {
@@ -63,4 +67,15 @@ test('names the exercises behind the explanation and leaves cardio and breathing
   expect(result.balance[0].secondExercises).toEqual(['Rudern']);
   expect(result.otherActivities).toEqual(['Air Bike', 'Bauchatmung']);
   expect(result.unknownMovements).toEqual([]);
+});
+
+test('uses movement names and counterparts supplied by the catalogue', () => {
+  const result = summarizeMuscleLoad([row], {
+    row: {
+      movement: 'custom-b', movementLabel: 'Neues Ziehen', muscles: [],
+      movementPair: { first: 'custom-a', second: 'custom-b', label: 'Neues Paar', firstLabel: 'Neues Drücken', secondLabel: 'Neues Ziehen' }
+    }
+  });
+  expect(result.balance[0]).toMatchObject({ label: 'Neues Paar', first: 0, second: 3 });
+  expect(result.movementDistribution[0]).toMatchObject({ label: 'Neues Ziehen', sets: 3 });
 });

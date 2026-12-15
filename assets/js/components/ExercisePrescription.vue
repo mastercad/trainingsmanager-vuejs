@@ -21,6 +21,28 @@
         />
       </button>
     </div>
+    <template v-if="showPurpose">
+      <p v-if="purpose">
+        {{ purpose }}
+      </p>
+      <app-link
+        v-if="exercise.id.startsWith('catalog-')"
+        class="tm-link"
+        :to="{ path: '/uebungen', query: { suche: exercise.name, anleitung: exercise.id, ...(programId ? { ausPlan: programId } : {}) } }"
+      >
+        Anleitung für {{ exercise.name }}
+      </app-link>
+      <details>
+        <summary>Beitrag zum Planziel festhalten</summary>
+        <label>Wofür ist diese Übung im Plan?
+          <input
+            :value="exercise.trainingPurpose ?? ''"
+            maxlength="160"
+            @change="$emit('update', { trainingPurpose: $event.target.value.trim() })"
+          >
+        </label>
+      </details>
+    </template>
     <details>
       <summary>Vorgaben ändern</summary>
       <p>Diese Werte stehen beim Start bereit und lassen sich während der Übung anpassen.</p>
@@ -131,6 +153,7 @@
 </template>
 
 <script>
+import { exercisePurpose } from '../shared/planProgress';
 import { prescriptionErrors } from '../shared/workoutPlans';
 import { measureText } from '../shared/workoutSets';
 
@@ -138,11 +161,17 @@ export default {
   name: 'ExercisePrescription',
   props: {
     exercise: { type: Object, required: true },
+    profile: { type: Object, default: null },
+    showPurpose: Boolean,
+    programId: { type: String, default: '' },
     first: Boolean,
     last: Boolean
   },
   emits: ['move', 'remove', 'update'],
-  computed: { errors() { return prescriptionErrors(this.exercise); } },
+  computed: {
+    errors() { return prescriptionErrors(this.exercise); },
+    purpose() { return exercisePurpose(this.exercise, this.profile); }
+  },
   methods: {
     measureText,
     update(field, event) {

@@ -41,3 +41,16 @@ it('uses a gentler starting target for someone training for the first time', () 
   expect(beginnerSession(catalogue, { ...settings, experience: 'first' }).items[0].reps).toBe(5);
   expect(beginnerSession(catalogue, { ...settings, experience: 'returning' }).items[0].reps).toBe(6);
 });
+
+it('offers everyday activity, stretching and a named goal without treating every goal as distance or strength', () => {
+  const fixtures = [
+    { ...catalogue[0], id: 'walk', beginnerGoal: 'endurance', measurement: 'cardio' },
+    { ...catalogue[0], id: 'stretch', description: 'Die Ausgangsposition am Bild prüfen.', style: 'Dehnung', measurement: 'time' },
+    { ...catalogue[2], id: 'stretch-machine', description: 'Position einstellen.', style: 'Dehnen', measurement: 'time' }
+  ];
+  const settings = { equipment: [], minutes: 10, experience: 'first', place: 'home' };
+  expect(beginnerSession(fixtures, { ...settings, goal: 'stretch' }).items.map(item => item.id)).toEqual(['stretch']);
+  expect(beginnerSession(fixtures, { ...settings, goal: 'weight' }).items.map(item => item.id)).toEqual(['walk']);
+  expect(beginnerSession(fixtures, { ...settings, goal: 'custom', focus: 'stretch', objective: 'Beweglich für mein Hobby' }))
+    .toMatchObject({ name: 'Beweglich für mein Hobby', items: [{ id: 'stretch' }] });
+});

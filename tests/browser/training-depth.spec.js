@@ -1,5 +1,11 @@
 const { test, expect } = require('@playwright/test');
 
+async function openTrainingConditions(page) {
+  const summary = page.getByText('Ort, Zeit und Ausrüstung anpassen', { exact: true });
+  if (!await summary.evaluate(element => element.parentElement.open)) await summary.click();
+}
+
+
 test('the guest starts the chosen proposal and sees preparation before recording', async ({ page }) => {
   await page.goto('/einstieg');
   await page.getByLabel('Was möchtest du erreichen?').selectOption('strength');
@@ -129,6 +135,7 @@ test('a missed block session can be made up and remains linked to its original t
 test('a guest timed proposal resumes on refresh and calls its result a Durchgang', async ({ page }) => {
   await page.goto('/einstieg');
   await page.getByLabel('Was möchtest du erreichen?').selectOption('endurance');
+  await openTrainingConditions(page);
   await page.getByLabel('Wo möchtest du trainieren?').selectOption('outdoors');
   await page.getByRole('button', { name: 'Meine Einheit ansehen' }).click();
   await page.getByRole('button', { name: 'Vorschlag ohne Konto starten' }).click();
@@ -139,7 +146,7 @@ test('a guest timed proposal resumes on refresh and calls its result a Durchgang
   expect((await storingTimer).ok()).toBe(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Gehen auf ebener Strecke' })).toBeVisible();
-  await expect(page.getByText(/^Zeit: .* · Ziel: 2 Minuten/)).toBeVisible();
+  await expect(page.getByRole('timer', { name: 'Durchgangszeit' })).toContainText('Ziel: 2 Minuten');
   await page.getByRole('button', { name: 'Gemessene Zeit übernehmen' }).click();
   await page.getByRole('button', { name: 'Durchgang erfassen' }).click();
   await expect(page.getByRole('button', { name: 'Letzten Durchgang zurücknehmen' })).toBeVisible();
@@ -195,6 +202,7 @@ test('deleting a plan retains its completed block targets in the archive', async
 test('a guest can finish a wholly skipped timed workout without supplying feedback', async ({ page }) => {
   await page.goto('/einstieg');
   await page.getByLabel('Was möchtest du erreichen?').selectOption('endurance');
+  await openTrainingConditions(page);
   await page.getByLabel('Wo möchtest du trainieren?').selectOption('outdoors');
   await page.getByRole('button', { name: 'Meine Einheit ansehen' }).click();
   await page.getByRole('button', { name: 'Vorschlag ohne Konto starten' }).click();

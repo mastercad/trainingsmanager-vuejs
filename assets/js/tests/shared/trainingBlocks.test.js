@@ -1,4 +1,4 @@
-import { blockReport, blockWeekDate, copiedBlockWeek, formerBlockOccurrences, localTrainingDate, scheduledUnits, validBlockStart } from '../../shared/trainingBlocks';
+import { blockReport, blockWeekDate, copiedBlockWeek, formerBlockOccurrences, localTrainingDate, recordRecurringCalendar, scheduledUnits, validBlockStart } from '../../shared/trainingBlocks';
 import { compareWorkspace, mergeWorkspace } from '../../shared/workspaceMerge';
 
 const item = { id: 'bank', name: 'Bankdrücken', sets: 2, reps: 5, weight: 80, rest: 120 };
@@ -60,4 +60,15 @@ test('a concurrent schedule edit keeps the result and the original targets avail
   expect(formerBlockOccurrences(local, [entry], shifted)).toEqual([
     expect.objectContaining({ date: entry.scheduledFor, unit: expect.objectContaining({ items: [item] }), result: entry })
   ]);
+});
+
+test('records versions only when a recurring calendar changes and preserves the earlier dates', () => {
+  const recurring = { id: 'plan', name: 'Plan', units: [unit] };
+  const first = recordRecurringCalendar([], recurring, '2026-12-01');
+  expect(recordRecurringCalendar(first, recurring, '2026-12-03')).toBe(first);
+  const edited = { ...recurring, units: [{ ...unit, days: [1] }] };
+  const next = recordRecurringCalendar(first, edited, '2026-12-04');
+  const inactive = recordRecurringCalendar(next, program, '2026-12-06');
+  expect(inactive.map(version => [version.from, version.programId, version.units[0]?.days]))
+    .toEqual([['2026-12-01', 'plan', [0]], ['2026-12-04', 'plan', [1]], ['2026-12-06', null, undefined]]);
 });

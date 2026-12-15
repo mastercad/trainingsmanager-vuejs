@@ -7,7 +7,6 @@ const AUTHENTICATING = "AUTHENTICATING",
   REGISTRATION_SUCCESS = "REGISTRATION_SUCCESS",
   REGISTRATION_ERROR = "REGISTRATION_ERROR",
   PROVIDING_REFRESH_SUCCESS = "PROVIDING_REFRESH_SUCCESS",
-  PROVIDING_REFRESH_ERROR = "PROVIDING_REFRESH_ERROR",
   PROVIDING_RELOAD_SUCCESS = "PROVIDING_RELOAD_SUCCESS",
   LOGOUT = "LOGOUT",
   LOGOUT_SUCCESS = "LOGOUT_SUCCESS",
@@ -21,7 +20,8 @@ export default {
     isAuthenticated: false,
     user: null,
     token: null,
-    refreshToken: null
+    refreshToken: null,
+    sessionGeneration: 0
   },
   getters: {
     isLoading(state) {
@@ -64,6 +64,7 @@ export default {
       state.refreshToken = null;
     },
     [AUTHENTICATING_SUCCESS](state, payload) {
+      state.sessionGeneration++;
       state.isLoading = false;
       state.error = null;
       state.isAuthenticated = true;
@@ -115,13 +116,13 @@ export default {
       state.isLoading = false;
       state.error = null;
       state.isAuthenticated = true;
-      state.user = payload.user;
+      state.user = payload.user ?? state.user;
       state.token = payload.token;
-      state.refreshToken = payload.refresh_token;
+      state.refreshToken = payload.refresh_token ?? state.refreshToken;
       localStorage.setItem('isAuthenticated', true);
-      localStorage.setItem('user', payload.user);
+      localStorage.setItem('user', state.user);
       localStorage.setItem('token', payload.token);
-      localStorage.setItem('refreshToken', payload.refresh_token);
+      localStorage.setItem('refreshToken', state.refreshToken);
     },
     [PROVIDING_RELOAD_SUCCESS](state, payload) {
       state.isLoading = false;
@@ -135,14 +136,8 @@ export default {
       localStorage.setItem('token', payload.token);
       localStorage.setItem('refreshToken', payload.refreshToken);
     },
-    [PROVIDING_REFRESH_ERROR](state, error) {
-      state.error = error;
-      state.isAuthenticated = false;
-      state.user = null;
-      state.token = null;
-      state.refreshToken = null;
-    },
     [LOGOUT_SUCCESS](state) {
+      state.sessionGeneration++;
       state.isAuthenticated = false;
       state.refreshToken = null;
       state.user = null;
@@ -156,6 +151,9 @@ export default {
       state.error = error;
     },
     ['clearUserData'](state) {
+      state.sessionGeneration++;
+      state.error = null;
+      state.isLoading = false;
       state.isAuthenticated = false;
       state.user = null;
       state.token = null;
@@ -189,17 +187,12 @@ export default {
         return null;
       }
     },
-    async refresh({commit}, refreshToken) {
-      try {
-        let response = await SecurityAPI.refresh(refreshToken);
-        commit(PROVIDING_REFRESH_SUCCESS, response.data);
-        return response;
-      } catch (error) {
-        if (401 !== error.response.data.code) {
-          commit(PROVIDING_REFRESH_ERROR, error);
-        }
-        return null;
-      }
+    async refresh({commit, state}, refreshToken) {
+      const generation = state.sessionGeneration;
+      const response = await SecurityAPI.refresh(refreshToken);
+      if (state.sessionGeneration !== generation || state.refreshToken !== refreshToken || !response.data?.token) return false;
+      commit(PROVIDING_REFRESH_SUCCESS, response.data);
+      return true;
     },
     async logout({commit}) {
       commit(LOGOUT);

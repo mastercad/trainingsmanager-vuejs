@@ -310,11 +310,12 @@
       >
         Die Vorgabe gilt pro Seite
       </label>
-      <label for="exercise-movement-pattern">Bewegung für den Trainingsausgleich</label>
+      <label for="exercise-movement-pattern">Bewegungsmuster</label>
       <select
         id="exercise-movement-pattern"
         v-model="origExercise.movementPattern"
         class="custom-select"
+        :disabled="movementsLoading || !!movementsLoadError"
       >
         <option :value="null">
           Ohne Zuordnung
@@ -327,6 +328,87 @@
           {{ option.label }}
         </option>
       </select>
+      <p
+        v-if="movementsLoading"
+        role="status"
+      >
+        Bewegungsmuster werden geladen.
+      </p>
+      <p
+        v-if="movementsLoadError"
+        role="alert"
+      >
+        {{ movementsLoadError }}
+      </p>
+      <button
+        type="button"
+        class="tm-link"
+        :disabled="movementsLoading"
+        @click="openMovements"
+      >
+        Bewegungsmuster verwalten
+      </button>
+      <dialog
+        ref="movementDialog"
+        class="tm-card"
+        aria-labelledby="movement-dialog-title"
+      >
+        <h2 id="movement-dialog-title">
+          Bewegungsmuster verwalten
+        </h2>
+        <div>
+          <label for="movement-record">Bewegungsmuster auswählen</label>
+          <select
+            id="movement-record"
+            v-model="movementRecord"
+            class="custom-select"
+            :disabled="movementSaving"
+            @change="selectMovementRecord"
+          >
+            <option value="">
+              Neues Bewegungsmuster
+            </option>
+            <option
+              v-for="option in movementOptions"
+              :key="option.value"
+              :value="option.value"
+            >
+              {{ option.label }}
+            </option>
+          </select>
+          <label for="movement-label">Bezeichnung</label>
+          <input
+            id="movement-label"
+            v-model="movementName"
+            class="form-control"
+            maxlength="80"
+            required
+            :disabled="movementSaving"
+          >
+          <p
+            v-if="movementError"
+            role="alert"
+          >
+            {{ movementError }}
+          </p>
+          <button
+            type="button"
+            class="tm-primary"
+            :disabled="movementSaving || !movementName.trim()"
+            @click="saveMovement"
+          >
+            Bewegungsmuster speichern
+          </button>
+          <button
+            type="button"
+            class="tm-link"
+            :disabled="movementSaving"
+            @click="$refs.movementDialog.close()"
+          >
+            Schließen
+          </button>
+        </div>
+      </dialog>
     </b-card>
 
     <details class="exercise-editor-section tm-card">
@@ -468,7 +550,7 @@
 import { upload } from '../controllers/exercise-file-upload-service.js';
 import ExerciseMuscleEditor from './ExerciseMuscleEditor.vue';
 import ExerciseSteps from './ExerciseSteps.vue';
-import { movementOptions } from '../shared/muscleLoad';
+import axios from 'axios';
 import { exerciseSteps } from '../shared/exerciseMedia';
 import OptionsForEdit from './OptionsForEdit.vue';
 
@@ -497,7 +579,13 @@ export default {
   },
   data() {
     return {
-      movementOptions,
+      movementOptions: [],
+      movementsLoading: false,
+      movementsLoadError: '',
+      movementSaving: false,
+      movementError: '',
+      movementRecord: '',
+      movementName: '',
       uploadedFiles: [],
       saveError: '',
       uploadError: null,
@@ -564,6 +652,7 @@ export default {
     }
   },
   created() {
+    this.loadMovements();
     this.$store.dispatch("exercises/loadImages", this.origExercise.id);
     this.$store.dispatch("devices/findAll");
     this.$store.dispatch("exerciseTypes/findAll");
@@ -576,6 +665,47 @@ export default {
     console.log(this.exercise);
   },
   methods: {
+    async loadMovements() {
+      this.movementsLoading = true;
+      this.movementsLoadError = '';
+      try {
+        this.movementOptions = (await axios.get('/api/movement-patterns')).data;
+      } catch {
+        this.movementsLoadError = 'Bewegungsmuster konnten nicht geladen werden.';
+      } finally {
+        this.movementsLoading = false;
+      }
+    },
+    async openMovements() {
+      if (this.movementsLoadError) await this.loadMovements();
+      if (this.movementsLoadError) return;
+      this.movementRecord = this.origExercise.movementPattern ?? '';
+      this.selectMovementRecord();
+      this.$refs.movementDialog.showModal();
+    },
+    selectMovementRecord() {
+      this.movementName = this.movementOptions.find(option => option.value === this.movementRecord)?.label ?? '';
+      this.movementError = '';
+    },
+    async saveMovement() {
+      this.movementSaving = true;
+      this.movementError = '';
+      try {
+        const payload = { label: this.movementName };
+        const response = this.movementRecord
+          ? await axios.patch('/api/movement-patterns/' + this.movementRecord, payload)
+          : await axios.post('/api/movement-patterns', payload);
+        const saved = response.data;
+        this.movementOptions = [...this.movementOptions.filter(option => option.value !== saved.value), saved]
+          .sort((a, b) => a.label.localeCompare(b.label, 'de'));
+        if (!this.movementRecord) this.origExercise.movementPattern = saved.value;
+        this.$refs.movementDialog.close();
+      } catch (error) {
+        this.movementError = error.response?.data?.message || 'Das Bewegungsmuster konnte nicht gespeichert werden.';
+      } finally {
+        this.movementSaving = false;
+      }
+    },
     async createExercise() {
       await this.saveExerciseRecord('create');
     },

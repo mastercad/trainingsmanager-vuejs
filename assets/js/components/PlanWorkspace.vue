@@ -198,6 +198,28 @@
             Plan aktivieren
           </button>
         </template>
+        <div>
+          <p v-if="selected.objective">
+            <strong>Wofür du trainierst</strong> · {{ selected.objective }}
+          </p>
+          <details>
+            <summary>{{ selected.objective ? 'Planziel ändern' : 'Planziel festhalten' }}</summary>
+            <label>Was möchtest du mit diesem Plan erreichen?
+              <input
+                :value="selected.objective ?? ''"
+                maxlength="120"
+                @change="selected.objective = $event.target.value.trim()"
+              >
+            </label>
+            <p>Dieses Ziel begleitet die Einheiten und den Verlauf dieses Plans.</p>
+          </details>
+          <app-link
+            class="tm-link"
+            :to="{ path: '/verlauf', query: { plan: selected.id } }"
+          >
+            Verlauf und Messungen zu diesem Plan
+          </app-link>
+        </div>
         <details>
           <summary>Plan bearbeiten</summary>
           <label>Planname<input
@@ -296,6 +318,7 @@
       <training-block-editor
         :key="selected.id"
         :program="selected"
+        :profiles="profiles"
         :exercises="exercises"
         :history="history"
         :session="session"
@@ -493,6 +516,9 @@
             v-for="(exercise, index) in unit.items"
             :key="exercise.id"
             :exercise="exercise"
+            :profile="profiles[exercise.id]"
+            :show-purpose="true"
+            :program-id="selected.id"
             :first="index === 0"
             :last="index === unit.items.length - 1"
             @update="Object.assign(exercise, $event)"

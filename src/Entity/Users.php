@@ -43,6 +43,14 @@ class Users implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'training_guidance', type: 'json', nullable: true)]
     private array|null $trainingGuidance = null;
 
+    /** @var list<array<string, mixed>>|null */
+    #[ORM\Column(name: 'training_performance_goals', type: 'json', nullable: true)]
+    private array|null $trainingPerformanceGoals = null;
+
+    /** @var list<array<string, mixed>>|null */
+    #[ORM\Column(name: 'training_calendar_versions', type: 'json', nullable: true)]
+    private array|null $trainingCalendarVersions = null;
+
     #[ORM\Column(name: 'id', type: 'uuid', unique: true, nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     private UuidInterface $id;

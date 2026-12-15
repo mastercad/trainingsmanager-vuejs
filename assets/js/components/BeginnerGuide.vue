@@ -22,52 +22,97 @@
             >{{ goal.label }}</option>
           </select>
         </label>
-        <label>Wo möchtest du trainieren?
-          <select v-model="answers.place">
-            <option value="home">Zu Hause</option>
-            <option value="outdoors">Draußen</option>
-            <option value="gym">Im Studio</option>
-          </select>
-        </label>
-        <label>Wie vertraut bist du mit Training?
-          <select v-model="answers.experience">
-            <option value="first">Ich fange gerade an</option>
-            <option value="returning">Ich steige nach einer Pause wieder ein</option>
-          </select>
-        </label>
-        <label>Wie viel Zeit hast du heute?
-          <select v-model.number="answers.minutes">
-            <option
-              v-for="option in [5, 10, 15]"
-              :key="option"
-              :value="option"
-            >{{ option }} Minuten</option>
-          </select>
-        </label>
       </fieldset>
       <fieldset
-        v-if="relevantDevices.length"
-        class="tm-fields tm-guide-equipment"
+        v-if="answers.goal === 'custom'"
+        class="tm-fields tm-guide-questions"
       >
-        <legend>Welche Geräte stehen dir zur Verfügung?</legend>
-        <p>Für eine Einheit ohne zusätzliche Ausrüstung kannst du direkt weitermachen.</p>
-        <label
-          v-for="device in relevantDevices"
-          :key="device"
-          class="tm-check"
-        >
+        <legend>Dein eigenes Ziel</legend>
+        <label>Was soll sich für dich ändern?
           <input
-            v-model="answers.equipment"
-            type="checkbox"
-            :value="device"
-          > {{ device }}
+            v-model.trim="answers.objective"
+            maxlength="80"
+            required
+            placeholder="z. B. Wieder regelmäßig mit Freunden aktiv sein"
+          >
         </label>
+        <label>Womit möchtest du anfangen?
+          <select
+            v-model="answers.focus"
+            required
+          >
+            <option
+              value=""
+              disabled
+            >Bewegungsform auswählen</option>
+            <option value="self">Ich möchte meine Übungen selbst auswählen</option>
+            <option
+              v-for="option in goals.filter(goal => goal.focus && goal.id !== 'weight')"
+              :key="option.id"
+              :value="option.focus"
+            >{{ option.label }}</option>
+          </select>
+        </label>
+        <p>Dein Ziel bleibt gespeichert. Für einen Vorschlag wähle eine Bewegungsform. Wenn du bereits weißt, was du tun möchtest, kannst du direkt im Katalog auswählen.</p>
       </fieldset>
+      <p v-if="answers.goal === 'weight'">
+        Für den Einstieg planen wir Bewegung, die zu deiner Zeit und Ausrüstung passt. Dein Gewicht kannst du später getrennt vom Training beobachten, wenn du möchtest.
+      </p>
+      <p>Wähle dein Ziel, um einen kurzen Trainingsvorschlag mit Übungen, Startwerten und Anleitung zu sehen.</p>
+      <details>
+        <summary>Ort, Zeit und Ausrüstung anpassen</summary>
+        <fieldset class="tm-fields tm-guide-questions">
+          <legend>Deine Trainingsbedingungen</legend>
+          <label>Wo möchtest du trainieren?
+            <select v-model="answers.place">
+              <option value="home">Zu Hause</option>
+              <option value="outdoors">Draußen</option>
+              <option value="gym">Im Studio</option>
+            </select>
+          </label>
+          <label>Wie vertraut bist du mit Training?
+            <select v-model="answers.experience">
+              <option value="first">Ich fange gerade an</option>
+              <option value="returning">Ich steige nach einer Pause wieder ein</option>
+            </select>
+          </label>
+          <label>Wie viel Zeit hast du heute?
+            <select v-model.number="answers.minutes">
+              <option
+                v-for="option in [5, 10, 15]"
+                :key="option"
+                :value="option"
+              >{{ option }} Minuten</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset
+          v-if="relevantDevices.length"
+          class="tm-fields tm-guide-equipment"
+        >
+          <legend>Welche Geräte stehen dir zur Verfügung?</legend>
+          <p>Für eine Einheit ohne zusätzliche Ausrüstung kannst du direkt weitermachen.</p>
+          <label
+            v-for="device in relevantDevices"
+            :key="device"
+            class="tm-check"
+          >
+            <input
+              v-model="answers.equipment"
+              type="checkbox"
+              :value="device"
+            > {{ device }}
+          </label>
+        </fieldset>
+      </details>
+      <p v-if="answers.place === 'home' && !answers.equipment.length && answers.experience === 'first'">
+        Einstieg zu Hause · bis zu {{ answers.minutes }} Minuten · ohne zusätzliche Geräte
+      </p>
       <button
         class="tm-button tm-primary"
         type="submit"
       >
-        {{ staleProposal ? 'Vorschlag aktualisieren' : 'Meine Einheit ansehen' }}
+        {{ answers.goal === 'custom' && answers.focus === 'self' ? 'Ziel übernehmen und Übungen auswählen' : staleProposal ? 'Vorschlag aktualisieren' : 'Meine Einheit ansehen' }}
       </button>
     </form>
 
@@ -100,7 +145,7 @@
         Ausgelassene und geänderte Übungen zurückholen
       </button>
       <template v-if="unit.items.length">
-        <p>Du machst jede Übung einmal durch und bekommst vor der Bewegung eine Anleitung. Plane etwa {{ minutes }} {{ minutes === 1 ? 'Minute' : 'Minuten' }} ein.</p>
+        <p>Für deinen ersten Durchgang zählt, dass du weißt, wie du die Bewegung ausführst. Öffne bei jeder neuen Übung kurz die Anleitung. Plane etwa {{ minutes }} {{ minutes === 1 ? 'Minute' : 'Minuten' }} ein.</p>
         <p v-if="guidance && minutes < guidance.minutes">
           Deine Zeitangabe ist die Obergrenze. Der Vorschlag bleibt bei den Übungen, die zu deinem Ziel und deiner Ausrüstung passen.
         </p>
@@ -143,6 +188,7 @@
                 <span v-if="exercise.requiredEquipment?.length">Du brauchst {{ exercise.requiredEquipment.join(', ') }}</span>
                 <span v-if="exercise.alternativeEquipment?.length">{{ exercise.alternativeEquipment.join(' oder ') }}</span>
                 <span v-if="setupText(exercise)">{{ setupText(exercise) }}</span>
+                <span v-if="exercise.trainingPurpose">{{ exercise.trainingPurpose }}</span>
                 <span>{{ beginnerMeasure(exercise) }}</span>
               </div>
             </div>
@@ -179,7 +225,7 @@
                 </select>
               </label>
               <p v-if="replacementReasons[exercise.originalExercise] && !alternatives(exercise).length && !(replacementReasons[exercise.originalExercise] === 'difficulty' && easier(exercise))">
-                Für diese Auswahl gibt es gerade keinen passenden Ersatz. Du kannst die Übung heute auslassen.
+                Für diese Auswahl gibt es gerade keinen passenden Ersatz. Lass die Übung heute aus, wenn du den Aufbau oder die Bewegung nicht sicher nachmachen kannst.
               </p>
               <label v-if="alternatives(exercise).length">Andere passende Übung
                 <select @change="$emit('choice', exercise.originalExercise, $event.target.value)">
@@ -294,7 +340,7 @@
 
 <script>
 import ExerciseSteps from './ExerciseSteps.vue';
-import { availableForGuide, beginnerGoals, easierExercise, fitsReplacementReason } from '../shared/beginnerGuidance';
+import { exerciseFitsGuide, availableForGuide, beginnerGoals, easierExercise, fitsReplacementReason } from '../shared/beginnerGuidance';
 import { beginnerMeasure, setupText } from '../shared/exercisePresentation';
 import { estimateWorkoutMinutes } from '../shared/workoutSets';
 
@@ -315,17 +361,18 @@ export default {
     increased: Boolean
   },
   emits: ['preview', 'start', 'increase', 'schedule', 'apply', 'choice'],
-  data: () => ({ answers: { goal: '', place: 'home', experience: 'first', equipment: [], minutes: 10 }, goals: beginnerGoals, replacementReasons: {}, trainingDays: [], weekdays: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'] }),
+  data: () => ({ answers: { objective: '', focus: '', goal: '', place: 'home', experience: 'first', equipment: [], minutes: 10 }, goals: beginnerGoals, replacementReasons: {}, trainingDays: [], weekdays: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'] }),
   computed: {
     relevantDevices() {
       if (this.answers.place === 'outdoors') return [];
-      const perGoal = this.catalogue.filter(exercise => exercise.beginnerGoal === this.answers.goal);
+      const perGoal = this.catalogue.filter(exercise => exerciseFitsGuide(exercise, this.answers));
       return this.devices.filter(device => perGoal.some(exercise => (exercise.requiredEquipment?.includes(device) || exercise.alternativeEquipment?.includes(device))));
     },
     staleProposal() {
       if (!this.unit || !this.guidance) return false;
       const fields = ['goal', 'place', 'experience', 'minutes'];
-      return fields.some(field => this.answers[field] !== (this.guidance[field] ?? (field === 'place' ? 'home' : undefined)))
+      return (this.answers.goal === 'custom' && (this.answers.objective !== this.guidance.objective || this.answers.focus !== this.guidance.focus))
+        || fields.some(field => this.answers[field] !== (this.guidance[field] ?? (field === 'place' ? 'home' : undefined)))
         || JSON.stringify(this.answers.equipment.filter(device => this.relevantDevices.includes(device)).sort())
         !== JSON.stringify([...this.guidance.equipment].sort());
     },
@@ -342,7 +389,7 @@ export default {
     guidance: {
       immediate: true,
       handler(value) {
-        if (value) this.answers = { place: 'home', ...value, equipment: [...value.equipment] };
+        if (value) this.answers = { place: 'home', objective: '', focus: '', ...value, equipment: [...value.equipment] };
       }
     },
     unit(value) {
@@ -354,13 +401,14 @@ export default {
     setupText,
     submitAnswers() {
       const equipment = this.answers.equipment.filter(device => this.relevantDevices.includes(device));
-      this.$emit('preview', { ...this.answers, equipment, choices: {} });
+      const { objective, focus, ...answers } = this.answers;
+      this.$emit('preview', { ...answers, ...(answers.goal === 'custom' ? { objective, focus } : {}), equipment, choices: {} });
     },
     easier(exercise) {
       return easierExercise(exercise, this.catalogue, this.guidance.equipment, this.unit.items, this.guidance.place);
     },
     alternatives(exercise) {
-      return this.catalogue.filter(candidate => candidate.beginnerGoal === exercise.beginnerGoal &&
+      return this.catalogue.filter(candidate => exerciseFitsGuide(candidate, this.guidance) &&
         fitsReplacementReason(candidate, this.replacementReasons[exercise.originalExercise]) &&
         availableForGuide(candidate, this.guidance.equipment, this.guidance.place) &&
         !this.unit.items.some(item => item.id === candidate.id));

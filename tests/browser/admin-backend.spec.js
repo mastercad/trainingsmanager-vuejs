@@ -276,3 +276,43 @@ test('a muscle can be stored independently and assigned to an exercise afterward
     if (group) await accepted(await page.request.delete('/api/muscle_groups/' + group.id, { headers, timeout: 5000 }));
   }
 });
+
+test('creates a shared movement in the editor and renames it without changing exercise assignments', async ({ page }) => {
+  const headers = await signIn(page);
+  const label = 'Seitlicher Zug ' + randomUUID().slice(0, 8);
+  const exercises = [];
+  try {
+    await page.goto('/admin/exercises');
+    await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+    await page.getByRole('button', { name: 'Bewegungsmuster verwalten' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Bewegungsmuster verwalten' });
+    await dialog.getByLabel('Bezeichnung').fill(label);
+    const created = page.waitForResponse(response => response.url().endsWith('/api/movement-patterns') && response.request().method() === 'POST');
+    await dialog.getByRole('button', { name: 'Bewegungsmuster speichern' }).click();
+    const pattern = await accepted(await created);
+    await expect(page.getByLabel('Bewegungsmuster', { exact: true })).toHaveValue(pattern.value);
+
+    for (const suffix of ['am Kabel', 'mit Band']) {
+      const exercise = await accepted(await page.request.post('/api/exercises', { headers, data: {
+        name: label + ' ' + suffix, description: '', specialFeatures: '', previewPicturePath: '', movementPattern: pattern.value
+      } }));
+      exercises.push(exercise.id);
+    }
+
+    await page.getByRole('button', { name: 'Bewegungsmuster verwalten' }).click();
+    await dialog.getByLabel('Bezeichnung').fill(label + ' präzisiert');
+    const changed = page.waitForResponse(response => response.url().endsWith('/api/movement-patterns/' + pattern.value) && response.request().method() === 'PATCH');
+    await dialog.getByRole('button', { name: 'Bewegungsmuster speichern' }).click();
+    await accepted(await changed);
+    await expect(page.getByLabel('Bewegungsmuster', { exact: true }).locator('option:checked')).toHaveText(label + ' präzisiert');
+
+    const catalog = await accepted(await page.request.get('/api/training-workspace/catalog', { headers }));
+    for (const id of exercises) {
+      expect(catalog.find(exercise => exercise.id === 'catalog-' + id)).toMatchObject({
+        movement: pattern.value, movementLabel: label + ' präzisiert'
+      });
+    }
+  } finally {
+    for (const id of exercises) await accepted(await page.request.delete('/api/exercises/' + id, { headers }));
+  }
+});

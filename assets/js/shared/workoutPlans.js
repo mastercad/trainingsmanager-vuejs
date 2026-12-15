@@ -71,17 +71,18 @@ export function isProgramReady(program) {
   ));
 }
 
-const upperMovement = /^(horizontal|vertical|elbow|wrist|shoulder)-/;
-const lowerMovement = /^(knee|hip|ankle)-/;
+const upperMovement = /^(horizontal|vertical|diagonal|incline|elbow|wrist|shoulder|scapula|forearm)-|^grip$/;
+const lowerMovement = /^(knee|hip|ankle|foot)-/;
 
 function matchesGoal(exercise, goal) {
   const { movement = '', area = '' } = exercise;
   const pattern = movement ?? '';
-  if (goal === 'Drücken') return /^(horizontal-push|vertical-push|elbow-extend)$/.test(pattern);
+  const useBodyArea = !pattern || pattern.startsWith('custom-');
+  if (goal === 'Drücken') return /^(horizontal-push|vertical-push|diagonal-push|incline-push|elbow-extend)$/.test(pattern);
   if (goal === 'Ziehen') return /^(horizontal-pull|vertical-pull|elbow-flex)$/.test(pattern);
-  if (goal === 'Oberkörper') return upperMovement.test(pattern) || (!pattern && /Brust|Schulter|Oberarm|Unterarm|Rücken/.test(area));
-  if (goal === 'Unterkörper') return lowerMovement.test(pattern) || (!pattern && /Hüft|Gesäß|Oberschenkel|Unterschenkel|Wade/.test(area));
-  if (goal === 'Rumpf') return !upperMovement.test(pattern) && !lowerMovement.test(pattern) && /Bauch|Rumpf|Rückenstrecker/.test(area);
+  if (goal === 'Oberkörper') return upperMovement.test(pattern) || (useBodyArea && /Brust|Schulter|Oberarm|Unterarm|Rücken/.test(area));
+  if (goal === 'Unterkörper') return lowerMovement.test(pattern) || (useBodyArea && /Hüft|Gesäß|Oberschenkel|Unterschenkel|Wade/.test(area));
+  if (goal === 'Rumpf') return pattern.startsWith('trunk-') || !upperMovement.test(pattern) && !lowerMovement.test(pattern) && /Bauch|Rumpf|Rückenstrecker/.test(area);
   return true;
 }
 

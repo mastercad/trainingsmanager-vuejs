@@ -44,6 +44,7 @@
 
 <script>
 import { measureText } from '../shared/workoutSets';
+import { localTrainingDate, occurrenceStatus, occurrenceStatusLabels } from '../shared/trainingBlocks';
 
 export default {
   name: 'TrainingBlockOccurrence',
@@ -54,8 +55,7 @@ export default {
         .format(new Date(this.occurrence.date + 'T00:00:00Z'));
     },
     status() {
-      if (!this.occurrence.result) return 'Noch nicht absolviert';
-      return this.occurrence.result.incomplete ? 'Teilweise absolviert' : 'Abgeschlossen';
+      return occurrenceStatusLabels[occurrenceStatus(this.occurrence, localTrainingDate(Date.now()))];
     }
   },
   methods: {

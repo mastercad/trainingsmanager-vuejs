@@ -2,6 +2,8 @@
 
 Der Browser prüft den Produktions- oder Entwicklungsbuild über dieselben Adressen wie die App. Bei simulierten Antworten prüft der Test die Bedienung und Nachrichten im Browser. Der separate Kontotest mit MailHog und vorhandene PHP-Integrationstests prüfen zusätzlich die jeweils echte Symfony-Strecke. Die Verwaltungstests schreiben in simulierte Antworten und verändern die lokale Datenbank nicht.
 
+Die fachlichen Sollfälle für Wochenvergleich, Leistungsverlauf, Prognosen und Guide stehen in der [Abnahme der Trainingsanalyse](trainingsanalyse-abnahme.md).
+
 ## Erreichbare Seiten und Rollen
 
 [Ausführbares Seiteninventar](../tests/browser/route-matrix.cjs) und [Browsertests pro Adresse und Rolle](../tests/browser/route-matrix.spec.js). Ein Test gleicht das Inventar mit den Pfaden der Vue-Routen ab. Öffentliche Adressen werden als Gast geprüft. Bei geschützten Adressen prüft die Matrix den Gast mit Anmelderückkehr, das berechtigte Konto und bei Verwaltungsseiten den verweigerten Zugriff mit einem gewöhnlichen Konto.

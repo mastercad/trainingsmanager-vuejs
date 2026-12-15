@@ -1,8 +1,15 @@
 const { test, expect } = require('@playwright/test');
 
+async function openTrainingConditions(page) {
+  const summary = page.getByText('Ort, Zeit und Ausrüstung anpassen', { exact: true });
+  if (!await summary.evaluate(element => element.parentElement.open)) await summary.click();
+}
+
+
 async function proposal(page, goal, place) {
   await page.goto('/einstieg');
   await page.getByLabel('Was möchtest du erreichen?').selectOption(goal);
+  await openTrainingConditions(page);
   await page.getByLabel('Wo möchtest du trainieren?').selectOption(place);
 }
 
@@ -33,6 +40,7 @@ test('changing location invalidates a proposal and cancels the unavailable tread
   await page.getByRole('checkbox', { name: 'Laufband', exact: true }).check();
   await page.getByRole('button', { name: 'Meine Einheit ansehen' }).click();
   await expect(page.getByRole('region', { name: 'Dein Trainingsvorschlag' })).toContainText('Gehen am Laufband');
+  await openTrainingConditions(page);
   await page.getByLabel('Wo möchtest du trainieren?').selectOption('outdoors');
   await expect(page.getByRole('button', { name: 'Vorschlag ohne Konto starten' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Vorschlag aktualisieren' }).click();

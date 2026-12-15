@@ -14,6 +14,9 @@
                 · {{ set.weight.toLocaleString('de-DE') }} kg
               </template><span v-if="set.effort"> · Anstrengung {{ set.effort }}/10</span>
             </p>
+            <p v-if="measurementDetails(set).length">
+              {{ measurementDetails(set).join(' · ') }}
+            </p>
             <form
               v-if="editing === index"
               @submit.prevent="save(index)"
@@ -57,6 +60,14 @@
                   :value="score"
                 >{{ score }}/10</option></select></label>
               </div>
+              <training-measurement-fields
+                v-if="values.analysis"
+                :kind="values.analysis.kind"
+                :values="values.analysis"
+                :catalog="catalog"
+                :choose-group="true"
+                @update="values.analysis = $event"
+              />
               <treadmill-phases
                 v-if="values.treadmillPhases?.length"
                 v-model:phases="values.treadmillPhases"
@@ -94,6 +105,7 @@
 </template>
 
 <script>
+import TrainingMeasurementFields from './TrainingMeasurementFields.vue';
 import TreadmillPhases from './TreadmillPhases.vue';
 import { validTreadmillPhases } from '../shared/treadmill';
 import { measureText } from '../shared/workoutSets';
@@ -101,10 +113,11 @@ import { validPrescription } from '../shared/workoutPlans';
 
 export default {
   name: 'WorkoutSetEditor',
-  components: { TreadmillPhases },
+  components: { TreadmillPhases, TrainingMeasurementFields },
   props: {
     label: { type: String, required: true },
-    logs: { type: Array, required: true }
+    logs: { type: Array, required: true },
+    catalog: { type: Array, default: () => [] }
   },
   emits: ['update'],
   data() { return { editing: null, values: null }; },
@@ -113,10 +126,21 @@ export default {
   },
   methods: {
     measureText,
+    measurementDetails({ analysis }) {
+      if (!analysis) return [];
+      return [
+        analysis.execution,
+        analysis.reserve == null ? null : analysis.reserve + ' Wiederholungen in Reserve',
+        analysis.heartRate == null ? null : analysis.heartRate + ' bpm',
+        analysis.power == null ? null : analysis.power + ' W',
+        analysis.ascent == null ? null : analysis.ascent + ' m Anstieg'
+      ].filter(Boolean);
+    },
     position(set, index) { return set.slot?.split(':')[1] ?? index + 1; },
-    edit({ reps, weight, effort, duration, distance, treadmillPhases }, index) {
+    edit({ reps, weight, effort, duration, distance, treadmillPhases, analysis }, index) {
       this.editing = index;
       this.values = { reps, weight, effort: effort ?? null, ...(duration == null ? {} : { duration, distance: distance ?? null }) };
+      if (analysis) this.values.analysis = { ...analysis };
       if (treadmillPhases?.length) this.values.treadmillPhases = treadmillPhases.map(phase => ({ ...phase }));
     },
     save(index) {

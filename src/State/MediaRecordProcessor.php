@@ -10,7 +10,9 @@ use App\Entity\Devices;
 use App\Entity\Exercises;
 use App\Service\FileUploader;
 use App\Service\UserProvider;
+use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /** @implements ProcessorInterface<Devices|Exercises, Devices|Exercises> */
 final class MediaRecordProcessor implements ProcessorInterface
@@ -21,6 +23,7 @@ final class MediaRecordProcessor implements ProcessorInterface
         private readonly ProcessorInterface $persistProcessor,
         private readonly FileUploader $fileUploader,
         private readonly UserProvider $userProvider,
+        private readonly Connection $database,
     ) {
     }
 
@@ -30,6 +33,13 @@ final class MediaRecordProcessor implements ProcessorInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
     {
+        if (
+            $data instanceof Exercises && $data->getMovementPattern() !== null
+            && ! $this->database->fetchOne('SELECT 1 FROM movement_patterns WHERE id = ?', [$data->getMovementPattern()])
+        ) {
+            throw new UnprocessableEntityHttpException('Das gewählte Bewegungsmuster ist nicht vorhanden.');
+        }
+
         $record = $this->persistProcessor->process($data, $operation, $uriVariables, $context);
         $user = $this->userProvider->provide();
 

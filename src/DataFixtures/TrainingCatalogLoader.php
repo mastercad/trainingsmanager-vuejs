@@ -58,8 +58,10 @@ final class TrainingCatalogLoader
         'exercise_type' => 'exercise_types',
     ];
 
-    public function __construct(private readonly Connection $database)
-    {
+    public function __construct(
+        private readonly Connection $database,
+        private readonly MovementPatternLoader $movements,
+    ) {
     }
 
     public function load(ObjectManager $manager): void
@@ -78,6 +80,7 @@ final class TrainingCatalogLoader
             throw new LogicException('The training catalogue needs an existing administrator as its creator.');
         }
 
+        $this->movements->load();
         $catalogue = json_decode(file_get_contents(__DIR__ . '/training-catalogue.json'), true, flags: JSON_THROW_ON_ERROR);
         $ids = [];
         foreach (self::IDENTITIES as $table => $column) {
@@ -144,6 +147,10 @@ final class TrainingCatalogLoader
         }
 
         $id = (int) $matches[0];
+        if ($table === 'exercises') {
+            unset($values['movement_pattern']);
+        }
+
         $this->database->update($table, $values, ['id' => $id]);
 
         return $id;

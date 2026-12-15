@@ -6,25 +6,15 @@ export const muscleLevels = {
   stabilizing: 'Stabilisierend'
 };
 
-const movements = [
-  ['horizontal-push', 'horizontal-pull', 'Horizontales Drücken und Ziehen', 'Drücken', 'Ziehen'],
-  ['vertical-push', 'vertical-pull', 'Vertikales Drücken und Ziehen', 'Drücken', 'Ziehen'],
-  ['knee-dominant', 'hip-dominant', 'Knie- und hüftbetonte Übungen', 'Kniebetont', 'Hüftbetont'],
-  ['elbow-flex', 'elbow-extend', 'Ellenbogen beugen und strecken', 'Beugen', 'Strecken'],
-  ['wrist-flex', 'wrist-extend', 'Handgelenk beugen und strecken', 'Beugen', 'Strecken'],
-  ['shoulder-external', 'shoulder-internal', 'Schulter nach außen und innen drehen', 'Außenrotation', 'Innenrotation'],
-  ['hip-abduction', 'hip-adduction', 'Bein abspreizen und heranführen', 'Abspreizen', 'Heranführen'],
-  ['ankle-plantar', 'ankle-dorsal', 'Fuß senken und heben', 'Senken', 'Heben'],
-  ['ankle-evert', 'ankle-invert', 'Fuß nach außen und innen führen', 'Nach außen', 'Nach innen']
-];
-
-export const movementOptions = [
-  ...movements.flatMap(([first, second, label, firstLabel, secondLabel]) => [
-    { value: first, label: label + ' · ' + firstLabel },
-    { value: second, label: label + ' · ' + secondLabel }
-  ]),
-  { value: 'mobility', label: 'Mobilität oder Dehnung ohne Kraftwertung' }
-];
+export function catalogueMovementOptions(profiles) {
+  const options = new Map();
+  for (const profile of profiles) {
+    if (profile?.movement && !options.has(profile.movement)) {
+      options.set(profile.movement, { value: profile.movement, label: profile.movementLabel || profile.movement });
+    }
+  }
+  return [...options.values()].sort((a, b) => a.label.localeCompare(b.label, 'de'));
+}
 
 function requiredEquipment(profile) {
   if (!profile || profile.equipment === 'Keine Angabe') return null;
@@ -48,6 +38,7 @@ export function summarizeMuscleLoad(items, profiles) {
   const muscles = new Map();
   const totals = new Map();
   const movementExercises = new Map();
+  const pairs = new Map();
   const otherActivities = [];
   const unknown = [];
   const unknownMovements = [];
@@ -62,6 +53,8 @@ export function summarizeMuscleLoad(items, profiles) {
     if (!profile?.muscles?.length && profile?.movement !== 'mobility') unknown.push(item.name);
     if (!Number.isInteger(item.sets) || item.sets < 1 || item.sets > 30) continue;
 
+    const pair = profile?.movementPair;
+    if (pair) pairs.set(pair.first, [pair.first, pair.second, pair.label, pair.firstLabel, pair.secondLabel]);
     if (profile?.movement) {
       totals.set(profile.movement, (totals.get(profile.movement) || 0) + item.sets);
       movementExercises.set(profile.movement, [...(movementExercises.get(profile.movement) ?? []), item.name]);
@@ -80,7 +73,10 @@ export function summarizeMuscleLoad(items, profiles) {
     overlap: [...muscles.values()].filter(load => load.exercises.size > 1)
       .map(load => ({ ...load, exercises: [...load.exercises.values()] }))
       .sort((a, b) => b.sets - a.sets),
-    balance: movements.filter(([a, b]) => totals.has(a) || totals.has(b))
+    movementDistribution: catalogueMovementOptions(Object.values(profiles)).filter(({ value }) => totals.has(value)).map(({ value, label }) => ({
+      value, label, sets: totals.get(value), exercises: movementExercises.get(value)
+    })),
+    balance: [...pairs.values()]
       .map(([a, b, label, firstLabel, secondLabel]) => ({
         key: a, label, firstLabel, secondLabel, firstMovement: a, secondMovement: b, first: totals.get(a) || 0, second: totals.get(b) || 0,
         firstExercises: movementExercises.get(a) ?? [], secondExercises: movementExercises.get(b) ?? []

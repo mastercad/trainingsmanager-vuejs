@@ -1,3 +1,4 @@
+import { matchesGuideResult } from './beginnerGuidance';
 import { matchesSearch } from './exerciseSearch';
 
 export function metricValue(set, metric) {
@@ -58,9 +59,13 @@ export function repetitions(logs) {
   return logs.reduce((sum, set) => sum + (set.reps ?? 0), 0);
 }
 
-export function goalProgress(history, goal) {
-  if (!goal) return null;
-  const recent = history.filter(entry => entry.guidanceGoal === goal && !entry.incomplete && entry.logs.length);
+export function goalProgress(history, settings) {
+  if (!settings?.goal) return null;
+  const { goal } = settings;
+  const recent = history.filter(entry => matchesGuideResult(entry, settings) && !entry.incomplete && entry.logs.length);
+  if (['activity', 'weight', 'stretch', 'mobility', 'custom'].includes(goal)) {
+    return { kind: 'practice', sessions: recent.length };
+  }
   const [latest, previous] = recent;
   if (!previous) return { kind: 'waiting' };
   const metric = goal === 'endurance' ? 'duration' : goal === 'strength' ? 'reps' : null;
@@ -69,8 +74,8 @@ export function goalProgress(history, goal) {
   const previousSet = previous.logs.find(set => set.name === latestSet?.name && metricValue(set, metric) !== null);
   if (!latestSet || !previousSet) return { kind: 'different' };
 
-  const settings = set => set.treadmillPhases?.map(phase => [phase.at, phase.speed, phase.incline ?? null]);
-  if (latestSet.weight !== previousSet.weight || JSON.stringify(settings(latestSet)) !== JSON.stringify(settings(previousSet))) {
+  const treadmillSettings = set => set.treadmillPhases?.map(phase => [phase.at, phase.speed, phase.incline ?? null]);
+  if (latestSet.weight !== previousSet.weight || JSON.stringify(treadmillSettings(latestSet)) !== JSON.stringify(treadmillSettings(previousSet))) {
     return { kind: 'different' };
   }
 

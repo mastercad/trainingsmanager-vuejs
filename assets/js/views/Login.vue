@@ -2,6 +2,12 @@
   <div class="tm-account-form">
     <h1>Anmelden</h1>
     <p
+      v-if="$route.query.reason === 'session'"
+      role="status"
+    >
+      Deine Anmeldung ist abgelaufen. Melde dich erneut an, um zu deinem Training zurückzukehren.
+    </p>
+    <p
       v-if="$route.query.registered === '1'"
       role="status"
     >
@@ -102,14 +108,14 @@ export default {
     let redirect = this.$route.query.redirect;
 
     if (true === this.$store.getters["security/isAuthenticated"]) {
-      if (typeof redirect !== "undefined") {
-        this.$router.push({path: redirect});
-      } else {
-        this.$router.push({path: "/home"});
-      }
+      this.goAfterLogin(redirect);
     }
   },
   methods: {
+    goAfterLogin(redirect) {
+      const valid = typeof redirect === 'string' && /^\/(?![/\\])/.test(redirect);
+      this.$router.push(valid ? redirect : '/home');
+    },
     async performLogin() {
       if (!this.canSubmit) return;
       let payload = {login: this.$data.login, password: this.$data.password},
@@ -117,11 +123,7 @@ export default {
 
       await this.$store.dispatch("security/login", payload);
       if (!this.$store.getters["security/hasError"]) {
-        if (typeof redirect !== "undefined") {
-          this.$router.push({path: redirect});
-        } else {
-          this.$router.push({path: "/home"});
-        }
+        this.goAfterLogin(redirect);
       }
     }
   }

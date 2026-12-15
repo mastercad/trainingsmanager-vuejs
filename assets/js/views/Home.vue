@@ -136,6 +136,23 @@
       class="tm-workspace tm-workspace-content"
       :disabled="authenticated && !workspaceReady"
     >
+      <section
+        v-if="section === 'library' && instructionProgram"
+        class="tm-card"
+        aria-label="Übung für deinen Trainingsplan"
+      >
+        <p>
+          {{ instructionProgram.name }}<template v-if="instructionProgram.objective">
+            · {{ instructionProgram.objective }}
+          </template>
+        </p>
+        <app-link
+          class="tm-link"
+          :to="{ path: '/trainingsplaene', query: { plan: instructionProgram.id } }"
+        >
+          Zurück zu meinem Plan
+        </app-link>
+      </section>
       <div
         v-if="section === 'guide' && catalogError"
         class="tm-card"
@@ -1336,6 +1353,12 @@
                   · {{ formatNumber(lastRecordedSet.weight) }} kg
                 </template>
               </p>
+              <p v-if="session.programObjective">
+                <strong>Planziel</strong> · {{ session.programObjective }}
+              </p>
+              <p v-if="currentExercise && exercisePurpose(currentExercise, currentExerciseProfile)">
+                {{ exercisePurpose(currentExercise, currentExerciseProfile) }}
+              </p>
               <p
                 v-if="currentExercise"
                 class="tm-set-target"
@@ -1540,6 +1563,13 @@
                         <span id="effort-guide">1: sehr leicht · 5: mittel · 10: maximal</span>
                       </label>
                     </div>
+                    <training-measurement-fields
+                      :kind="currentMeasurementKind"
+                      :values="performed.analysis ?? {}"
+                      :catalog="catalog"
+                      :choose-group="!currentComparisonGroup || currentComparisonGroup === 'strength'"
+                      @update="performed.analysis = $event"
+                    />
                   </details>
                   <div class="tm-record-actions">
                     <div>
@@ -1699,6 +1729,7 @@
               v-if="session.logs.length"
               :label="session.items.every(item => item.duration != null) ? 'Erfasste Durchgänge bearbeiten' : 'Erfasste Sätze bearbeiten'"
               :logs="session.logs"
+              :catalog="catalog"
               @update="(index, values) => updateLoggedSet(session, index, values)"
             />
             <details
@@ -1765,117 +1796,204 @@
           {{ demoSaveMessage }}
         </p>
         <section
-          v-if="lastGuidedWorkout"
+          v-if="workspaceReady && historyProgram"
           class="tm-card"
-          aria-label="Dein nächster Schritt"
+          aria-labelledby="plan-progress-title"
         >
-          <h2>Dein nächstes Training</h2>
-          <p v-if="guidanceNext === 'practice'">
-            Du warst bei der Ausführung unsicher. Schau dir die Anleitung noch einmal in Ruhe an, bevor du die Einheit wiederholst.
+          <h2 id="plan-progress-title">
+            {{ historyProgram.name }}
+          </h2>
+          <p v-if="historyProgram.objective">
+            <strong>Planziel</strong> · {{ historyProgram.objective }}
           </p>
-          <p v-else-if="guidanceNext === 'shorter'">
-            Deine letzte Einheit war zu schwer oder blieb offen. Der nächste Vorschlag ist kürzer.
+          <p v-else-if="!historyProgram.archived">
+            Für diesen Plan ist noch kein Ziel festgehalten.
           </p>
-          <p v-else-if="guidanceNext === 'build'">
-            Du bist mit den letzten beiden Einheiten gut zurechtgekommen. Im nächsten Vorschlag kannst du eine kleine Steigerung ausprobieren.
+          <p v-if="historyProgram.archived">
+            Der Plan wurde entfernt. Seine Einheiten und Messungen sind weiterhin im Verlauf.
           </p>
-          <p v-else-if="guidanceNext === 'repeat'">
-            Du kannst die letzte Einheit mit denselben Vorgaben wiederholen.
+          <p>{{ historyProgramEntries.length }} {{ historyProgramEntries.length === 1 ? 'erfasste Einheit' : 'erfasste Einheiten' }} · {{ historyProgramSets }} {{ historyProgramSets === 1 ? 'Aufzeichnung' : 'Aufzeichnungen' }} · {{ historyProgramMeasurements }} {{ historyProgramMeasurements === 1 ? 'Referenzmessung' : 'Referenzmessungen' }}</p>
+          <p v-if="!historyProgramMeasurements && !historyProgram.archived">
+            Die Einheiten zeigen, was du für den Plan getan hast. Um die Entwicklung am Ziel zu prüfen, erfasse eine erste passende Messung.
           </p>
-          <p v-else>
-            Öffne deinen Trainingsvorschlag, um die nächste Einheit vorzubereiten.
+          <p v-else-if="historyProgramMeasurements === 1 && !historyProgram.archived">
+            Ein Ausgangswert ist erfasst. Eine spätere Messung nach denselben Vorgaben schafft die Grundlage für einen Vergleich.
           </p>
-          <app-link
-            class="tm-button tm-primary"
-            to="/einstieg"
-          >
-            Nächste Einheit ansehen
-          </app-link>
-          <app-link
-            v-if="postWorkoutAlternative"
-            class="tm-button tm-secondary"
-            :to="{ path: '/uebungen', query: { suche: postWorkoutAlternative.name, anleitung: postWorkoutAlternative.id } }"
-          >
-            Leichtere Variante ansehen · {{ postWorkoutAlternative.name }}
-          </app-link>
+          <div class="tm-item-actions">
+            <button
+              v-if="!historyProgram.archived || historyProgramGoals.length"
+              type="button"
+              class="tm-button tm-primary"
+              @click="$refs.historyPerformance.openFromHistory()"
+            >
+              {{ historyProgramMeasurements ? 'Messungen und Entwicklung ansehen' : 'Vergleichsmessung für diesen Plan vorbereiten' }}
+            </button>
+            <app-link
+              v-if="!historyProgram.archived"
+              class="tm-link"
+              :to="{ path: '/trainingsplaene', query: { plan: historyProgram.id } }"
+            >
+              Planziel und Übungen ansehen
+            </app-link>
+            <app-link
+              class="tm-link"
+              to="/verlauf"
+            >
+              Gesamtverlauf
+            </app-link>
+          </div>
         </section>
         <section
-          v-if="!historyEntries.length"
-          class="tm-card"
+          v-if="workspaceReady && !historyProgram"
+          class="tm-card tm-history-next"
+          aria-labelledby="history-next-title"
         >
-          <h2>Dein Verlauf beginnt mit der ersten Einheit</h2>
-          <p>Hier siehst du abgeschlossene Einheiten, Gewicht, Wiederholungen und deine empfundene Anstrengung.</p>
-          <app-link
-            class="tm-button tm-primary"
-            to="/einstieg"
-          >
-            Erste Einheit finden
-          </app-link>
+          <h2 id="history-next-title">
+            {{ historyNext.heading }}
+          </h2>
+          <p v-if="activeProgram?.objective || guidanceGoalLabel">
+            Dein Ziel · {{ activeProgram?.objective || guidanceGoalLabel }}
+          </p>
+          <p>{{ historyNext.description }}</p>
+          <p v-if="historyNext.evidence">
+            {{ historyNext.evidence }}
+          </p>
+          <div class="tm-item-actions">
+            <app-link
+              v-if="historyNext.route"
+              class="tm-button tm-primary"
+              :to="historyNext.route"
+            >
+              {{ historyNext.action }}
+            </app-link>
+            <button
+              v-else
+              class="tm-button tm-primary"
+              type="button"
+              @click="$refs.historyPerformance.openFromHistory()"
+            >
+              {{ historyNext.action }}
+            </button>
+            <button
+              v-if="historyMeasurementTemplate && !session && historyNext.route"
+              class="tm-button tm-secondary"
+              type="button"
+              @click="$refs.historyPerformance.openFromHistory(historyMeasurementTemplate.id)"
+            >
+              {{ historyMeasurementTemplate.label }}
+            </button>
+            <app-link
+              v-if="postWorkoutAlternative && !session"
+              class="tm-button tm-secondary"
+              :to="{ path: '/uebungen', query: { suche: postWorkoutAlternative.name, anleitung: postWorkoutAlternative.id } }"
+            >
+              Leichtere Variante ansehen · {{ postWorkoutAlternative.name }}
+            </app-link>
+            <app-link
+              v-if="activeProgram?.objective"
+              class="tm-link"
+              :to="{ path: '/verlauf', query: { plan: activeProgram.id } }"
+            >
+              Fortschritt zu diesem Plan ansehen
+            </app-link>
+          </div>
         </section>
+        <performance-analysis
+          v-if="workspaceReady"
+          ref="historyPerformance"
+          :goals="performanceGoals"
+          :saved-goal-ids="savedPerformanceGoalIds"
+          :history="historyEntries"
+          :plan="historyProgram"
+          :programs="programs"
+          :catalog="catalog"
+          :now="now"
+          @update="performanceGoals = $event"
+        />
         <section
+          v-if="historyWeekProgram || (!historyProgram && visibleHistory.length)"
           class="tm-card tm-weekly-goal"
           aria-label="Wochenziel"
         >
-          <div><h2>Wochenziel</h2><p>{{ completedThisWeek }} {{ completedThisWeek === 1 ? 'abgeschlossene Einheit' : 'abgeschlossene Einheiten' }} diese Woche<span v-if="weeklyGoal"> · Ziel: {{ weeklyGoal }}</span></p></div>
-          <label>Einheiten pro Woche
-            <select
-              v-model.number="weeklyGoal"
-              aria-label="Einheiten pro Woche"
-            >
-              <option :value="0">Kein Ziel festgelegt</option>
-              <option
-                v-for="goal in 7"
-                :key="goal"
-                :value="goal"
-              >{{ goal }}</option>
-            </select>
-          </label>
-          <progress
-            v-if="weeklyGoal"
-            :value="Math.min(completedThisWeek, weeklyGoal)"
-            :max="weeklyGoal"
-            aria-label="Stand des Wochenziels"
-          />
-          <p>Für das Wochenziel zählen vollständig abgeschlossene Einheiten.</p>
+          <template v-if="historyWeekProgram">
+            <div class="tm-weekly-plan">
+              <h2>Wochenziel aus deinem Trainingsplan</h2>
+              <p v-if="weekSchedule.length">
+                <strong>{{ completedScheduledThisWeek }} von {{ weekSchedule.length }}</strong>
+                {{ weekSchedule.length === 1 ? 'geplanter Einheit' : 'geplanten Einheiten' }} abgeschlossen
+              </p>
+              <p v-else>
+                Für diese Woche sind keine Einheiten geplant.
+              </p>
+              <p>{{ historyWeekProgram.name }}</p>
+            </div>
+            <progress
+              v-if="weekSchedule.length"
+              :value="completedScheduledThisWeek"
+              :max="weekSchedule.length"
+              aria-label="Stand des Wochenziels"
+            />
+          </template>
+          <template v-else>
+            <div>
+              <h2>Wochenziel</h2>
+              <p>{{ completedThisWeek }} {{ completedThisWeek === 1 ? 'abgeschlossene Einheit' : 'abgeschlossene Einheiten' }} diese Woche<span v-if="weeklyGoal"> · Ziel: {{ weeklyGoal }}</span></p>
+            </div>
+            <label>Einheiten pro Woche
+              <select
+                v-model.number="weeklyGoal"
+                aria-label="Einheiten pro Woche"
+              >
+                <option :value="0">Kein Ziel festgelegt</option>
+                <option
+                  v-for="goal in 7"
+                  :key="goal"
+                  :value="goal"
+                >{{ goal }}</option>
+              </select>
+            </label>
+            <progress
+              v-if="weeklyGoal"
+              :value="Math.min(completedThisWeek, weeklyGoal)"
+              :max="weeklyGoal"
+              aria-label="Stand des Wochenziels"
+            />
+          </template>
         </section>
+        <training-comparison
+          v-if="(visibleHistory.length || historyBlockPrograms.length || historyWeekProgram) && !catalogLoading"
+          :programs="historyBlockPrograms"
+          :active-program="historyWeekProgram"
+          :fixed-program="historyProgram"
+          :calendar-versions="calendarVersions"
+          :history="visibleHistory"
+          :catalog="catalog"
+          :now="now"
+          :compact="!visibleHistory.length"
+        />
         <section
-          v-if="historyEntries.length"
+          v-if="visibleHistory.length"
           class="tm-card"
           aria-label="Dein Training im Überblick"
         >
           <h2>Dein Training im Überblick</h2>
-          <p>Zuletzt trainiert am {{ dateLabel(historyEntries[0].finishedAt) }}.</p>
+          <p>Zuletzt trainiert am {{ dateLabel(visibleHistory[0].finishedAt) }}.</p>
           <p>
-            {{ historyEntries[0].name }} · {{ historyEntries[0].logs.length }} {{ historyEntries[0].logs.length === 1 ? 'Aufzeichnung' : 'Aufzeichnungen' }}<template v-if="historyEntries[0].incomplete">
+            {{ visibleHistory[0].name }} · {{ visibleHistory[0].logs.length }} {{ visibleHistory[0].logs.length === 1 ? 'Aufzeichnung' : 'Aufzeichnungen' }}<template v-if="visibleHistory[0].incomplete">
               · teilweise absolviert
             </template>
           </p>
           <button
-            v-if="!session && !historyEntries[0].guided && canStart(historyEntries[0])"
+            v-if="!session && !visibleHistory[0].guided && canStart(visibleHistory[0])"
             type="button"
             class="tm-button tm-secondary"
             @click="repeatLastWorkout"
           >
             Letzte Einheit wiederholen
           </button>
-          <p v-if="lastGuidedWorkout?.feedback">
-            {{ feedbackSummary(lastGuidedWorkout.feedback) }}
-          </p>
-          <p v-if="guidance">
-            Dein Ziel · {{ guidanceGoalLabel }}
-          </p>
-          <p
-            v-if="goalProgressText"
-            aria-live="polite"
-          >
-            {{ goalProgressText }}
-          </p>
-          <p v-if="guidanceNext === 'shorter'">
-            Eine kürzere Einheit hilft dir, auf deine letzte Rückmeldung zu reagieren.
-          </p>
         </section>
         <section
-          v-if="historyEntries.length"
+          v-if="visibleHistory.length"
           class="tm-card"
           aria-label="Trainingskonstanz"
         >
@@ -1897,18 +2015,18 @@
           </ul>
         </section>
         <training-block-progress
-          v-if="blockPrograms.length"
-          :programs="blockPrograms"
+          v-if="historyBlockPrograms.length"
+          :programs="historyBlockPrograms"
           :active-id="activeProgramId"
           :initial-id="planFromRoute"
-          :history="history"
+          :history="visibleHistory"
         />
         <section
-          v-if="historyEntries.length"
+          v-if="visibleHistory.length"
           class="tm-card tm-history-filter"
           aria-label="Verlauf filtern"
         >
-          <p v-if="blockPrograms.length">
+          <p v-if="historyBlockPrograms.length">
             Diese Filter gelten für das Trainingsprotokoll und den Vergleich pro Übung.
           </p>
           <label>Plan oder Übung suchen<input
@@ -1929,7 +2047,7 @@
           :history="filteredHistory"
         />
         <p
-          v-if="historyEntries.length && !filteredHistory.length"
+          v-if="visibleHistory.length && !filteredHistory.length"
           class="tm-card"
           role="status"
         >
@@ -1944,6 +2062,16 @@
             {{ dateLabel(entry.finishedAt) }}
           </p>
           <h2>{{ entry.name }}</h2>
+          <p v-if="entry.programObjective">
+            Planziel beim Training · {{ entry.programObjective }}
+          </p>
+          <app-link
+            v-if="entry.programId && !historyProgram"
+            class="tm-link"
+            :to="{ path: '/verlauf', query: { plan: entry.programId } }"
+          >
+            Verlauf zu {{ entry.programName || 'diesem Plan' }}
+          </app-link>
           <p
             v-if="entry.incomplete"
             class="tm-chip"
@@ -1967,6 +2095,15 @@
           </p>
           <p v-else>
             Zu diesem Eintrag sind keine einzelnen Messwerte vorhanden.
+          </p>
+          <p
+            v-for="change in exerciseReplacements(entry)"
+            :key="change.index"
+          >
+            {{ change.actual.name }} wurde statt {{ change.planned.name }} ausgeführt.
+            <template v-if="change.planned.trainingPurpose">
+              Ursprünglicher Übungszweck · {{ change.planned.trainingPurpose }}
+            </template>
           </p>
           <p v-if="entry.comment">
             {{ entry.comment }}
@@ -2007,6 +2144,7 @@
           <workout-set-editor
             label="Satzprotokoll korrigieren"
             :logs="entry.logs"
+            :catalog="catalog"
             @update="(index, values) => updateLoggedSet(entry, index, values)"
           />
         </article>
@@ -2023,14 +2161,19 @@ import WorkoutSetEditor from '../components/WorkoutSetEditor.vue';
 import TreadmillPhases from '../components/TreadmillPhases.vue';
 import { isTreadmill, treadmillStart, validTreadmillPhases, workoutStartCue } from '../shared/treadmill';
 import { currentWorkoutSet, defaultsForSet, estimateWorkoutMinutes, measureText, plannedWorkoutSets, targetDuration } from '../shared/workoutSets';
+import TrainingMeasurementFields from '../components/TrainingMeasurementFields.vue';
+import { comparisonGroup } from '../shared/trainingComparison';
+import PerformanceAnalysis from '../components/PerformanceAnalysis.vue';
+import TrainingComparison from '../components/TrainingComparison.vue';
 import ExerciseProgress from '../components/ExerciseProgress.vue';
 import TrainingBlockProgress from '../components/TrainingBlockProgress.vue';
-import { blockProgramsWithArchive, blockUnitTarget, localTrainingDate, plannedBlockItems, scheduledUnits } from '../shared/trainingBlocks';
+import { blockProgramsWithArchive, blockUnitTarget, blockWeekDate, calendarOccurrences, localTrainingDate, occurrenceStatus, plannedBlockItems, scheduledUnits, recordRecurringCalendar } from '../shared/trainingBlocks';
 import TrainingWorkspace from '../controllers/trainingWorkspace';
 import ExerciseSteps from '../components/ExerciseSteps.vue';
 import ExerciseMuscleLoads from '../components/ExerciseMuscleLoads.vue';
 import WorkoutMuscleBalance from '../components/WorkoutMuscleBalance.vue';
 import { exercisePreview, exerciseSteps } from '../shared/exerciseMedia';
+import { entriesForProgram, exercisePurpose, exerciseReplacements } from '../shared/planProgress';
 import { isProgramReady, newProgram, planItem, validPrescription } from '../shared/workoutPlans';
 import { goalProgress, filterTrainingHistory, repetitions, trainingWeek, trainingWeeks } from '../shared/trainingProgress';
 import ExerciseEquipment from '../components/ExerciseEquipment.vue';
@@ -2038,7 +2181,7 @@ import { equipmentAlternatives } from '../shared/exerciseEquipment';
 import ExerciseFilter from '../components/ExerciseFilter.vue';
 import { compareWorkspace, describePlanChanges, mergeWorkspace } from '../shared/workspaceMerge';
 import BeginnerGuide from '../components/BeginnerGuide.vue';
-import { beginnerGoals, beginnerSession, easierExercise, nextPractice } from '../shared/beginnerGuidance';
+import { beginnerGoals, beginnerSession, easierExercise, guideGoalName, matchesGuideResult, nextPractice } from '../shared/beginnerGuidance';
 import { beginnerMeasure, exercisePosition, setupText } from '../shared/exercisePresentation';
 import { exerciseFilterOptions, matchesExercise, matchesExerciseGoal } from '../shared/exerciseSearch';
 
@@ -2057,12 +2200,12 @@ const libraryFilterParameters = { query: 'suche', area: 'bereich', equipment: 'g
 let libraryReturn = null;
 
 function initialWorkspace() {
-  return { plan: { name: 'Mein Training', items: [] }, session: null, history: [], programs: [], activeProgramId: null, weeklyGoal: 0, guidance: null };
+  return { plan: { name: 'Mein Training', items: [] }, session: null, history: [], programs: [], activeProgramId: null, weeklyGoal: 0, guidance: null, performanceGoals: [], calendarVersions: [] };
 }
 
 export default {
   name: 'HomeView',
-  components: { TreadmillPhases, BeginnerGuide, ExerciseEquipment, ExerciseFilter, PlanWorkspace, ExercisePrescription, ExerciseProgress, TrainingBlockProgress, WorkoutSetEditor, ExerciseSteps, ExerciseMuscleLoads, WorkoutMuscleBalance },
+  components: { TreadmillPhases, BeginnerGuide, ExerciseEquipment, ExerciseFilter, PlanWorkspace, ExercisePrescription, ExerciseProgress, PerformanceAnalysis, TrainingComparison, TrainingMeasurementFields, TrainingBlockProgress, WorkoutSetEditor, ExerciseSteps, ExerciseMuscleLoads, WorkoutMuscleBalance },
   async beforeRouteLeave(to, from, next) {
     if (!this.authenticated && this.guestWorkoutPending) await this.guestWorkoutPending;
     if (this.hasUnsavedChanges && !this.storageConflict) await this.persist(true);
@@ -2146,6 +2289,9 @@ export default {
       return { overview: 'Deine Trainingsübersicht', guide: 'Begleitet ins Training', library: 'Übungsbibliothek', workout: 'Dein Training', plans: 'Trainingspläne', history: 'Trainingsverlauf' }[this.section];
     },
     authenticated() { return this.$store.getters['security/isAuthenticated']; },
+    instructionProgram() {
+      return this.programs.find(program => program.id === this.$route.query.ausPlan);
+    },
     planFromRoute() { return typeof this.$route.query.plan === 'string' ? this.$route.query.plan : ''; },
     blockWeekFromRoute() {
       const week = this.$route.query.woche;
@@ -2176,24 +2322,70 @@ export default {
     },
     showStarterPreview() { return !this.authenticated || this.$route.query.start === 'beispiel'; },
     guideDevices() {
-      return [...new Set(this.exercises.filter(exercise => exercise.beginnerGoal).flatMap(exercise => [...(exercise.requiredEquipment ?? []), ...(exercise.alternativeEquipment ?? [])]))];
+      return [...new Set(this.exercises.flatMap(exercise => [...(exercise.requiredEquipment ?? []), ...(exercise.alternativeEquipment ?? [])]))];
     },
     guidedProgram() {
       return this.programs.find(program => program.id === this.guidance?.programId && program.type === 'standard' && !program.block);
     },
-    lastGuidedWorkout() { return this.history.find(entry => entry.guided); },
+    lastGuidedWorkout() {
+      return this.history.find(entry => this.guidance ? matchesGuideResult(entry, this.guidance) : entry.guided);
+    },
+    historyMeasurementTemplate() {
+      if (!this.historyEntries.length || this.performanceGoals.length) return null;
+      return {
+        weight: { id: 'weight', label: 'Optional: Körpergewicht beobachten' },
+        mobility: { id: 'mobility', label: 'Optional: Bewegungsreichweite festhalten' },
+        stretch: { id: 'stretch', label: 'Optional: Dehnübung dokumentieren' }
+      }[this.guidance?.goal];
+    },
+    historyNext() {
+      if (this.session) {
+        return { heading: 'Deine Einheit läuft', description: 'Setze bei der aktuellen Übung fort. Dort findest du die Anleitung und kannst den nächsten Satz erfassen.', route: '/training', action: 'Laufende Einheit öffnen' };
+      }
+      const result = this.lastGuidedWorkout;
+      if (result) {
+        const responses = {
+          practice: ['Übung zuerst in Ruhe ansehen', 'Du hast gemeldet, dass du bei der Ausführung unsicher warst. Schau dir die Anleitung an und wähle bei Bedarf die leichtere Variante.'],
+          shorter: ['Die nächste Einheit kürzer vorbereiten', 'Im Trainingsvorschlag kannst du mit weniger Wiederholungen oder kürzeren Durchgängen weiterüben.'],
+          build: ['Über den nächsten kleinen Schritt entscheiden', 'Du hast zu zwei Einheiten mit denselben Vorgaben eine gute Rückmeldung gegeben. Du kannst dieselbe Einheit wiederholen oder im Vorschlag eine Übung etwas steigern.'],
+          repeat: ['Mit vertrauten Vorgaben weiterüben', 'Wiederhole den Vorschlag. Erfasse, was du geschafft hast und wie sich die Ausführung angefühlt hat.']
+        };
+        const [heading, description] = responses[this.guidanceNext || nextPractice(result)] ?? responses.repeat;
+        return { heading, description, evidence: this.feedbackSummary(result.feedback) || this.goalProgressText, route: '/einstieg', action: 'Trainingsvorschlag und Anleitung öffnen' };
+      }
+      if (!this.historyEntries.length && this.activeProgram) {
+        const next = this.weekNextTraining;
+        return {
+          heading: 'Mit deinem Trainingsplan starten',
+          description: next ? this.dateLabel(next.date) + ' · ' + next.units.map(unit => unit.name).join(' · ')
+            : 'Öffne deinen Trainingsplan und wähle einen Termin für die erste Einheit.',
+          evidence: 'Vor dem ersten Satz findest du die Übungsanleitung in der Einheit. Erfasse anschließend, was du tatsächlich geschafft hast.',
+          route: next?.today ? '/training' : { path: '/trainingsplaene', query: { plan: this.activeProgram.id } },
+          action: next?.today ? 'Heutige Einheit und Anleitung ansehen' : 'Trainingsplan und Übungen ansehen'
+        };
+      }
+      if (!this.historyEntries.length) {
+        return { heading: 'Ein Ziel wählen und die erste Einheit vorbereiten', description: 'Sag, was du erreichen möchtest, wo du trainierst und welche Ausrüstung du hast. Der Trainingsvorschlag zeigt dir passende Übungen mit Anleitung und Startvorgaben.', route: '/einstieg', action: 'Geführten Einstieg öffnen' };
+      }
+      if (!this.performanceGoals.length) {
+        return { heading: 'Eine Vergleichsmessung für dein Ziel festlegen', description: 'Deine Einheiten und Sätze sind erfasst. Wähle eine Messung, die du unter denselben Bedingungen wiederholen kannst. Damit kannst du später erkennen, ob sich die Leistung für dein Ziel verändert.', action: 'Passende Testvorlage ansehen' };
+      }
+      return { heading: 'Dein Trainingsziel prüfen', description: 'Öffne dein Ziel, um Referenzmessungen, Vergleichsbedingungen und die verfügbare Auswertung zu sehen. Wenn eine Messung fehlt, kannst du sie dort ergänzen.', action: 'Zu Trainingszielen und Leistung' };
+    },
     goalProgressText() {
-      const current = goalProgress(this.historyEntries, this.guidance?.goal);
+      const current = goalProgress(this.historyEntries, this.guidance);
       if (!current) return '';
       if (current.kind === 'waiting') return 'Nach zwei abgeschlossenen Einheiten mit diesem Ziel kannst du sie vergleichen.';
       if (current.kind === 'adjusted') return 'Bei ' + current.name + ' war die zweite Einheit bewusst kürzer, weil du zuvor eine hohe Anstrengung gemeldet hast.';
       if (current.kind === 'different') return 'Die Einheiten unterscheiden sich bei den Übungen oder Einstellungen. Vergleiche die Werte im Trainingsprotokoll.';
-      if (current.kind === 'practice') return 'Sieh im Verlauf, welche Bewegungen du regelmäßig übst und wie du damit zurechtkommst.';
+      if (current.kind === 'practice') return current.sessions === 1
+        ? 'Für dieses Ziel hast du eine vollständige Einheit erfasst.'
+        : 'Für dieses Ziel hast du ' + current.sessions + ' vollständige Einheiten erfasst.';
       if (!current.difference) return 'Bei ' + current.name + ' hast du unter vergleichbaren Vorgaben denselben Wert erreicht.';
       return current.name + ' · ' + Math.abs(current.difference) + (current.metric === 'duration' ? ' Sekunden' : ' Wiederholungen') +
         (current.difference > 0 ? ' mehr' : ' weniger') + ' als beim vorherigen vergleichbaren Training.';
     },
-    guidanceGoalLabel() { return beginnerGoals.find(goal => goal.id === this.guidance?.goal)?.label; },
+    guidanceGoalLabel() { return guideGoalName(this.guidance); },
     postWorkoutAlternative() {
       const entry = this.lastGuidedWorkout;
       if (!entry || !['hard', 'unsure'].includes(entry.feedback)) return null;
@@ -2209,12 +2401,12 @@ export default {
       return null;
     },
     guidanceNext() {
-      const matching = this.history.filter(entry => entry.guided && entry.guidanceGoal === (this.guidance || this.guestGuidance)?.goal);
+      const matching = this.history.filter(entry => matchesGuideResult(entry, this.guidance || this.guestGuidance));
       return nextPractice(matching[0], matching[1]);
     },
     guidedPreview() {
       const settings = this.guidance || this.guestGuidance;
-      const previous = this.history.find(entry => entry.guided && entry.guidanceGoal === settings?.goal);
+      const previous = this.history.find(entry => matchesGuideResult(entry, settings));
       return settings && !this.catalogLoading ? beginnerSession(
         this.exercises, settings, previous, this.guidanceNext === 'build' ? this.guidanceIncrease : null
       ) : null;
@@ -2242,7 +2434,7 @@ export default {
         },
         history: {
           title: 'Deinen Fortschritt ansehen',
-          description: 'Sieh deine abgeschlossenen Einheiten und vergleiche Wiederholungen und Gewichte.',
+          description: 'Sieh deine abgeschlossenen Einheiten und wie sich die Messwerte für dein eigenes Ziel entwickeln.',
           action: 'Anmelden und Verlauf öffnen'
         }
       }[this.section];
@@ -2296,9 +2488,9 @@ export default {
       const candidates = this.exercises.filter(exercise =>
         ['Ohne Geräte', 'Trainingsmatte'].includes(exercise.equipment) && exercise.style.split(', ').includes('Eigengewicht')
       );
-      const selected = ['knee-dominant', 'horizontal-push', 'hip-dominant']
+      const selected = [/^knee-/, /-push$/, /^hip-/]
         .map(pattern => {
-          const matching = candidates.filter(exercise => exercise.movement === pattern && exercise.picture);
+          const matching = candidates.filter(exercise => pattern.test(exercise.movement ?? '') && exercise.picture);
           return matching.find(exercise => exercise.beginnerGoal === 'strength') ?? matching[0];
         })
         .filter(Boolean);
@@ -2367,6 +2559,11 @@ export default {
     currentExercise() { return this.currentStep?.exercise ?? null; },
     currentExerciseProfile() {
       return this.muscleProfiles[this.currentExercise?.id] ?? this.currentExercise;
+    },
+    currentComparisonGroup() { return comparisonGroup(this.currentExerciseProfile, this.currentExercise); },
+    currentMeasurementKind() {
+      if ((this.performed.analysis?.group ?? this.currentComparisonGroup) === 'cardio') return 'cardio';
+      return this.currentExercise?.duration != null ? 'time' : 'strength';
     },
     beginnerWorkout() { return Boolean(this.session?.guided) || !this.authenticated; },
     showPreparation() {
@@ -2442,24 +2639,48 @@ export default {
     historyEntries() {
       return [...this.history].sort((a, b) => b.finishedAt - a.finishedAt);
     },
-    filteredHistory() {
-      return filterTrainingHistory(this.historyEntries, { query: this.historyQuery, days: this.historyDays }, this.now);
+    historyProgram() {
+      if (this.section !== 'history' || !this.planFromRoute) return null;
+      const id = this.planFromRoute;
+      const program = this.programs.find(entry => entry.id === id);
+      if (program) return program;
+      const entry = entriesForProgram(this.historyEntries, id)[0];
+      const goal = this.performanceGoals.find(reference => reference.programId === id);
+      return entry || goal ? {
+        id, name: entry?.programName || goal?.programName || entry?.blockName || 'Früherer Trainingsplan',
+        objective: entry?.programObjective ?? goal?.programObjective, archived: true, units: []
+      } : null;
     },
-    pastWeeks() { return trainingWeeks(this.historyEntries, this.now); },
-    completedThisWeek() { return trainingWeek(this.historyEntries, this.now); },
+    historyWeekProgram() { return this.historyProgram ? (this.historyProgram.archived ? null : this.historyProgram) : this.activeProgram; },
+    historyProgramEntries() { return entriesForProgram(this.historyEntries, this.historyProgram?.id); },
+    historyProgramSets() { return this.historyProgramEntries.reduce((total, entry) => total + entry.logs.length, 0); },
+    savedPerformanceGoalIds() {
+      return (JSON.parse(this.savedDocument || '{}').performanceGoals ?? []).map(goal => goal.id);
+    },
+    historyProgramGoals() { return this.performanceGoals.filter(goal => goal.programId === this.historyProgram?.id); },
+    historyProgramMeasurements() { return this.historyProgramGoals.reduce((total, goal) => total + goal.records.length, 0); },
+    historyBlockPrograms() {
+      return this.historyProgram ? this.blockPrograms.filter(program => program.id === this.historyProgram.id) : this.blockPrograms;
+    },
+    visibleHistory() { return this.historyProgram ? this.historyProgramEntries : this.historyEntries; },
+    filteredHistory() {
+      return filterTrainingHistory(this.visibleHistory, { query: this.historyQuery, days: this.historyDays }, this.now);
+    },
+    pastWeeks() { return trainingWeeks(this.visibleHistory, this.now); },
+    completedThisWeek() { return trainingWeek(this.visibleHistory, this.now); },
     weekSchedule() {
-      if (!this.activeProgram) return [];
+      const program = this.section === 'history' ? this.historyWeekProgram : this.activeProgram;
+      if (!program) return [];
       const monday = new Date(this.now);
       monday.setHours(12, 0, 0, 0);
       monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
-      return Array.from({ length: 7 }, (_, offset) => {
-        const date = new Date(monday);
-        date.setDate(date.getDate() + offset);
-        return scheduledUnits(this.activeProgram, date).map(unit => ({ unit, date }));
-      }).flat();
+      const start = localTrainingDate(monday);
+      return calendarOccurrences(program, this.historyEntries, start, blockWeekDate(start, 1),
+        localTrainingDate(this.now), this.calendarVersions);
     },
     completedScheduledThisWeek() {
-      return this.weekSchedule.filter(({ unit, date }) => this.unitStatusOn(unit, date) === 'Abgeschlossen').length;
+      const today = localTrainingDate(this.now);
+      return this.weekSchedule.filter(occurrence => ['completed', 'replaced'].includes(occurrenceStatus(occurrence, today))).length;
     },
     weekNextTraining() {
       const remainingToday = this.todayUnits.filter(unit => !this.doneToday(unit));
@@ -2477,7 +2698,10 @@ export default {
     plan: { deep: true, handler: 'queueSave' },
     programs: { deep: true, handler: 'queueSave' },
     activeProgramId: 'queueSave',
+    activeProgram: { deep: true, handler: 'updateCalendarVersions' },
+    calendarVersions: 'queueSave',
     weeklyGoal: 'queueSave',
+    performanceGoals: 'queueSave',
     guidance: 'queueSave',
     session: { deep: true, handler: 'saveCurrentSession' },
     intervalStartedAt() {
@@ -2564,7 +2788,9 @@ export default {
       const document = side === 'local' ? this.currentDocument() : this.conflictRemote.document;
       const describe = unit => unit.name + ': ' + (unit.items.map(item => item.name + ' · ' + item.sets + ' × ' + measureText(item)).join(', ') || 'noch keine Übungen');
       if (key === 'plan') return [...describePlanChanges(previousDocument.plan, document.plan), describe(document.plan)];
-      if (key === 'guidance') return [document.guidance ? 'Ziel: ' + (beginnerGoals.find(goal => goal.id === document.guidance.goal)?.label ?? '') + ' · ' + document.guidance.minutes + ' Minuten' : 'Noch keine Auswahl'];
+      if (key === 'guidance') return [document.guidance ? 'Ziel: ' + (guideGoalName(document.guidance) ?? '') + ' · ' + document.guidance.minutes + ' Minuten' : 'Noch keine Auswahl'];
+      if (key === 'calendar') return (document.calendarVersions ?? []).map(version => version.from + ' · ' + (version.programName ?? 'Kein aktiver Wochenplan'));
+      if (key === 'performance') return (document.performanceGoals ?? []).map(goal => goal.name + ' · ' + goal.records.length + ' Referenzmessungen');
       if (key === 'weeklyGoal') return [document.weeklyGoal ? document.weeklyGoal + ' Einheiten pro Woche' : 'Kein Wochenziel'];
       if (key === 'programs') {
         return document.programs.length ? document.programs.flatMap(program => [
@@ -2626,6 +2852,10 @@ export default {
         details?.querySelector('a')?.focus({ preventScroll: true });
       });
     },
+    updateCalendarVersions() {
+      if (!this.workspaceReady || !this.authenticated || this.storageConflict) return;
+      this.calendarVersions = recordRecurringCalendar(this.calendarVersions, this.activeProgram, localTrainingDate(this.now));
+    },
     currentDocument() {
       return Object.fromEntries(Object.keys(initialWorkspace()).filter(key => key !== 'guidance' || this.guidance !== null).map(key => [key, this[key]]));
     },
@@ -2676,11 +2906,33 @@ export default {
         this.savedDocument = JSON.stringify(this.currentDocument());
         this.resetPerformed();
         this.workspaceReady = true;
+        if (this.guidedProgram && this.guidedProgram.objective === undefined) {
+          this.guidedProgram.objective = guideGoalName(this.guidance);
+          this.queueSave();
+        }
+        this.updateCalendarVersions();
         this.workspaceLoading = false;
+        if (this.section === 'library') {
+          try {
+            const draft = JSON.parse(sessionStorage.getItem('training-custom-guide'));
+            if (draft?.goal === 'custom' && draft.focus === 'self') {
+              this.guidance = draft;
+              sessionStorage.removeItem('training-custom-guide');
+            }
+          } catch { /* Optional recovery across sign-in. */ }
+        }
         if (this.section === 'history' && this.$route.query.beispiel === 'uebernehmen') this.importDemoResult();
         await this.loadCatalog();
-      } catch {
-        if (generation === this.workspaceGeneration) this.storageError = 'Deine Trainingsdaten konnten nicht geladen werden.';
+      } catch (error) {
+        if (generation !== this.workspaceGeneration) return;
+        const status = error.response?.status;
+        this.storageError = status === 401
+          ? 'Deine Anmeldung ist abgelaufen. Melde dich erneut an, um deine Trainingsdaten zu laden.'
+          : status === 403
+            ? 'Dein Konto hat keinen Zugriff auf die Trainingsdaten.'
+            : !error.response
+              ? 'Der Server für deine Trainingsdaten ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.'
+              : 'Der Server konnte deine Trainingsdaten nicht laden (HTTP ' + status + ').';
       } finally {
         if (generation === this.workspaceGeneration) this.workspaceLoading = false;
       }
@@ -2813,9 +3065,17 @@ export default {
     },
     previewGuidance(answers) {
       this.guidanceIncrease = null;
-      const programId = this.guidance?.goal === answers.goal ? this.guidance.programId : null;
+      const programId = this.guidance && matchesGuideResult({ guided: true, guidanceGoal: this.guidance?.goal, guidanceObjective: this.guidance?.objective, guidanceFocus: this.guidance?.focus }, answers) ? this.guidance.programId : null;
       if (this.authenticated) this.guidance = { ...answers, ...(programId ? { programId } : {}) };
-      else this.guestGuidance = answers;
+      else {
+        this.guestGuidance = answers;
+        if (answers.goal === 'custom') {
+          try { sessionStorage.setItem('training-custom-guide', JSON.stringify(answers)); } catch { /* Optional recovery across sign-in. */ }
+        }
+      }
+      if (answers.goal === 'custom' && answers.focus === 'self') {
+        this.$router.push('/uebungen');
+      }
     },
     chooseGuidedExercise(source, target) {
       const current = this.guidance || this.guestGuidance;
@@ -2828,14 +3088,23 @@ export default {
     restoreGuideAnswers() {
       const { ziel, minuten, erfahrung, geraet, ort, wechsel } = this.$route.query;
       const minutes = Number(minuten);
-      if (!['strength', 'endurance', 'mobility'].includes(ziel) || ![5, 10, 15].includes(minutes)) return;
+      if (!beginnerGoals.some(goal => goal.id === ziel) || ![5, 10, 15].includes(minutes)) return;
+      let custom = null;
+      if (ziel === 'custom') {
+        try {
+          custom = JSON.parse(sessionStorage.getItem('training-custom-guide'));
+          sessionStorage.removeItem('training-custom-guide');
+        } catch { /* Entry is unavailable or invalid. */ }
+        if (!custom?.objective || !custom?.focus) return;
+      }
       this.previewGuidance({
-        goal: ziel, minutes, experience: erfahrung === 'returning' ? 'returning' : 'first',
+        goal: ziel, ...(custom ? { objective: custom.objective, focus: custom.focus } : {}), minutes, experience: erfahrung === 'returning' ? 'returning' : 'first',
         equipment: [].concat(geraet ?? []).filter(device => this.guideDevices.includes(device)),
         ...(['home', 'outdoors', 'gym'].includes(ort) ? { place: ort } : {}),
         ...(wechsel ? { choices: Object.fromEntries([].concat(wechsel).slice(0, 20)
           .filter(choice => /^catalog-\d+:(?:catalog-\d+|skip)$/.test(choice)).map(choice => choice.split(':'))) } : {})
       });
+      if (custom?.focus === 'self') return;
       const query = { ...this.$route.query };
       for (const key of ['ziel', 'minuten', 'erfahrung', 'geraet', 'ort', 'wechsel']) delete query[key];
       this.$router.replace({ path: this.$route.path, query });
@@ -2849,7 +3118,7 @@ export default {
       }
       let name = unit.name;
       for (let suffix = 2; this.programs.some(program => program.name === name); suffix++) name = unit.name + ' (' + suffix + ')';
-      const program = newProgram(name, 'standard', unit.items);
+      const program = { ...newProgram(name, 'standard', unit.items), objective: guideGoalName(this.guidance) };
       program.units[0].days = [...days];
       this.createProgram(program);
       if (!createAnother) this.guidance = { ...this.guidance, programId: program.id };
@@ -2868,8 +3137,11 @@ export default {
       }
       const settings = this.guidance || this.guestGuidance;
       if (!settings) return;
-      const source = { guided: true, guidanceGoal: settings.goal, feedback: null, feedbackExercise: null };
+      const source = { guided: true, guidanceGoal: settings.goal, ...(settings.goal === 'custom' ? { guidanceObjective: settings.objective, guidanceFocus: settings.focus } : {}), feedback: null, feedbackExercise: null };
       if (!this.authenticated) source.guestGuidance = settings;
+      if (this.guidedProgram) Object.assign(source, {
+        programId: this.guidedProgram.id, programName: this.guidedProgram.name, programObjective: this.guidedProgram.objective
+      });
       if (this.startWorkout(unit, source, !this.authenticated)) {
         this.$router.push('/training', () => {
           requestAnimationFrame(() => {
@@ -2895,6 +3167,10 @@ export default {
     saveDraftAsPlan() {
       if (!this.canStart(this.plan)) return;
       const program = newProgram(this.plan.name, 'standard', JSON.parse(JSON.stringify(this.plan.items)));
+      if (this.guidance?.goal === 'custom' && this.guidance.focus === 'self' && !this.guidance.programId) {
+        program.objective = this.guidance.objective;
+        this.guidance = { ...this.guidance, programId: program.id };
+      }
       this.createProgram(program);
       this.$router.push({ path: '/trainingsplaene', query: { plan: program.id } });
     },
@@ -2936,9 +3212,11 @@ export default {
       return Boolean(unit?.name && unit.items?.length && unit.items.every(validPrescription));
     },
     repeatLastWorkout() {
-      const recent = this.historyEntries[0];
+      const recent = this.visibleHistory[0];
       if (!recent) return;
-      if (this.startWorkout({ name: recent.name, items: recent.items })) this.$router.push('/training');
+      if (this.startWorkout({ name: recent.name, items: recent.items }, {
+        programId: recent.programId, programName: recent.programName, programObjective: recent.programObjective
+      })) this.$router.push('/training');
     },
     startPlannedWorkout(program, unit, date = localTrainingDate(this.now)) {
       if (program.block) {
@@ -2947,10 +3225,12 @@ export default {
         unit = planned;
       }
       const guidance = this.guidance?.programId === program.id
-        ? { guided: true, guidanceGoal: this.guidance.goal, feedback: null, feedbackExercise: null }
+        ? { guided: true, guidanceGoal: this.guidance.goal,
+          ...(this.guidance.goal === 'custom' ? { guidanceObjective: this.guidance.objective, guidanceFocus: this.guidance.focus } : {}),
+          feedback: null, feedbackExercise: null }
         : {};
-      const block = program.block ? { blockStart: program.block.start, blockName: program.name, scheduledFor: date, plannedItems: plannedBlockItems(unit.items) } : {};
-      if (!this.startWorkout(unit, { programId: program.id, unitId: unit.id, ...guidance, ...block })) return;
+      const block = program.block ? { blockStart: program.block.start, blockName: program.name, scheduledFor: date } : {};
+      if (!this.startWorkout(unit, { programId: program.id, programName: program.name, programObjective: program.objective, unitId: unit.id, plannedItems: plannedBlockItems(unit.items), ...guidance, ...block })) return;
       if (this.section !== 'workout') this.$router.push('/training');
     },
     startDemo() {
@@ -3099,6 +3379,11 @@ export default {
       if (!set || !this.canLogSet) return;
       this.session.logs.push({
         ...this.performed, name: set.exercise.name, slot: set.id,
+        analysis: {
+          ...this.performed.analysis,
+          kind: this.currentMeasurementKind,
+          group: this.performed.analysis?.group ?? this.currentComparisonGroup
+        },
         ...(this.recordedTreadmillPhases.length ? { treadmillPhases: this.recordedTreadmillPhases.map(phase => ({ ...phase })) } : {})
       });
       this.now = Date.now();
@@ -3123,11 +3408,11 @@ export default {
     },
     undoSet() {
       if (!this.session.logs.length) return;
-      const { reps, weight, effort, duration, distance, treadmillPhases } = this.session.logs.pop();
+      const { reps, weight, effort, duration, distance, treadmillPhases, analysis } = this.session.logs.pop();
       this.resetPerformed();
       if (treadmillPhases) this.treadmillPhases = treadmillPhases;
       if (duration != null) this.durationMeasured = true;
-      this.performed = { reps, weight, effort, ...(duration == null ? {} : { duration, distance: distance ?? null }) };
+      this.performed = { reps, weight, effort, analysis, ...(duration == null ? {} : { duration, distance: distance ?? null }) };
       this.intervalStartedAt = null;
       this.session.restUntil = null;
       this.confirmFinish = false;
@@ -3145,7 +3430,8 @@ export default {
     },
     requestFinish() {
       if (!this.canFinishWorkout) return;
-      if (this.session.logs.length < this.targetSets) this.confirmFinish = true;
+      const savesFeedbackOnly = this.session.guided && !this.session.logs.length && this.session.feedback;
+      if (!savesFeedbackOnly && this.session.logs.length < this.targetSets) this.confirmFinish = true;
       else this.finishWorkout();
     },
     discardWorkout() {
@@ -3166,7 +3452,7 @@ export default {
       }
       this.history.unshift(result);
       this.discardWorkout();
-      this.$router.push('/verlauf');
+      this.$router.push(result.programId ? { path: '/verlauf', query: { plan: result.programId } } : '/verlauf');
       this.$nextTick(() => this.persist());
     },
     feedbackSummary(value) {
@@ -3177,6 +3463,8 @@ export default {
       }[value];
     },
     beginnerMeasure,
+    exercisePurpose,
+    exerciseReplacements,
     repetitions,
     totalMeasure(logs, key) { return logs.reduce((sum, set) => sum + (set[key] ?? 0), 0); },
     shortDate(value) { return new Date(value).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }); },

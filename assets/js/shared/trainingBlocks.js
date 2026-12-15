@@ -68,14 +68,79 @@ function totals(items, planned) {
 }
 
 export function plannedBlockItems(items) {
-  return items.map(({ id, name, sets, reps, duration, distance, weight, rest, targetPerSide }) => ({
-    id, name, sets, reps, duration, distance, weight, rest, targetPerSide
+  return items.map(({ id, name, sets, reps, duration, distance, weight, rest, targetPerSide, trainingPurpose }) => ({
+    id, name, sets, reps, duration, distance, weight, rest, targetPerSide, trainingPurpose
   }));
 }
 
 function preferredAttempt(entries) {
   return entries.slice().sort((left, right) =>
     Number(Boolean(left.incomplete)) - Number(Boolean(right.incomplete)) || right.finishedAt - left.finishedAt)[0];
+}
+
+export function occurrenceStatus(occurrence, today) {
+  const result = occurrence.result;
+  if (!result) return occurrence.date < today ? 'missed' : 'open';
+  if (result.incomplete) return 'partial';
+  const substituted = result.plannedItems?.length && result.logs.some(log => {
+    const index = Number(log.slot?.split(':')[0]);
+    const planned = result.plannedItems[index];
+    const actual = result.items?.[index];
+    return planned && actual && planned.id !== actual.id;
+  });
+  return substituted ? 'replaced' : 'completed';
+}
+
+export const occurrenceStatusLabels = {
+  completed: 'Abgeschlossen',
+  replaced: 'Mit Ersatzübung abgeschlossen',
+  partial: 'Teilweise absolviert',
+  missed: 'Ausgelassen im Tagebuch',
+  open: 'Noch nicht absolviert · offen'
+};
+
+export function recordRecurringCalendar(versions, activeProgram, today) {
+  const relevant = activeProgram && !activeProgram.block ? activeProgram : null;
+  const snapshot = relevant ? {
+    from: today,
+    programId: relevant.id,
+    programName: relevant.name,
+    units: relevant.units.map(unit => ({
+      id: unit.id, name: unit.name, days: [...unit.days].sort(), items: plannedBlockItems(unit.items)
+    }))
+  } : { from: today, programId: null, units: [] };
+  const existing = versions.findLast(version => version.from <= today);
+  const content = ({ programId, programName, units }) => JSON.stringify([
+    programId, programName ?? '',
+    units.map(unit => [unit.id, unit.name, [...unit.days].sort(), plannedBlockItems(unit.items)])
+  ]);
+  if (existing ? content(existing) === content(snapshot) : !relevant) return versions;
+  return [...versions.filter(version => version.from !== today), snapshot].sort((a, b) => a.from.localeCompare(b.from));
+}
+
+export function calendarOccurrences(program, history, start, end, today, versions = []) {
+  if (!program) return [];
+  const dated = program.block ? blockReport(program, history).flatMap(week => week.sessions) : [];
+  const occurrences = dated.filter(occurrence => occurrence.date >= start && occurrence.date < end);
+  for (let date = start; date < end; date = blockWeekDate(date, 0, 1)) {
+    const version = versions.findLast(entry => entry.from <= date);
+    if (version && version.programId !== program.id) continue;
+    if (!version && program.block) continue;
+    const source = version ?? program;
+    const units = scheduledUnits(source, new Date(date + 'T12:00:00'));
+    for (const unit of units) {
+      if (occurrences.some(occurrence => occurrence.date === date && occurrence.unit.id === unit.id)) continue;
+      const attempts = history.filter(entry => !entry.scheduledFor && entry.unitId === unit.id
+        && (!entry.programId || entry.programId === program.id) && localTrainingDate(entry.finishedAt) === date);
+      const result = preferredAttempt(attempts);
+      // The unversioned part of a recurring plan cannot establish what was scheduled.
+      if (result || version || date >= today) {
+        const planned = result?.plannedItems ? { ...unit, name: result.name, items: result.plannedItems } : unit;
+        occurrences.push({ date, unit: planned, attempts: attempts.length, result });
+      }
+    }
+  }
+  return occurrences.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function blockProgramsWithArchive(programs, history) {

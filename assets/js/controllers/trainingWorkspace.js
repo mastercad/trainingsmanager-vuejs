@@ -17,6 +17,10 @@ export default {
   deleteDemo(active = false) { return publicClient.delete(demo(active)); },
   starters() { return publicClient.get(endpoint + '/starters'); },
   catalog() { return axios.get(endpoint + '/catalog'); },
+  loadSensors(goal) { return axios.get(endpoint + '/goals/' + goal + '/sensors'); },
+  saveSensors(goal, revision, updates, removed) {
+    return axios.put(endpoint + '/goals/' + goal + '/sensors', { revision, updates, removed });
+  },
   load() { return axios.get(endpoint); },
   save(revision, document) { return axios.put(endpoint, { revision, document }); }
 };

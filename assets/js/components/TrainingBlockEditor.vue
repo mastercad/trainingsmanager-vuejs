@@ -120,6 +120,9 @@
           v-for="(item, index) in unit.items"
           :key="item.id"
           :exercise="item"
+          :profile="profiles[item.id]"
+          :show-purpose="true"
+          :program-id="program.id"
           :first="index === 0"
           :last="index === unit.items.length - 1"
           @update="Object.assign(item, $event)"
@@ -190,6 +193,7 @@ export default {
   name: 'TrainingBlockEditor',
   components: { ExercisePicker, ExercisePrescription },
   props: {
+    profiles: { type: Object, default: () => ({}) },
     program: { type: Object, required: true },
     exercises: { type: Array, required: true },
     history: { type: Array, required: true },

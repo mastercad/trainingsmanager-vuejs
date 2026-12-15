@@ -56,3 +56,43 @@ test('compares treadmill duration, speed changes and incline side by side withou
   await expect(comparison).toContainText('0 %');
   await expect(comparison).toContainText('Steigung ohne Angabe');
 });
+
+test('keeps the movement history connected when the exercise changes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('isAuthenticated', 'true'));
+  const now = new Date();
+  const thisWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
+  const lastWeek = new Date(thisWeek.getFullYear(), thisWeek.getMonth(), thisWeek.getDate() - 6, 12);
+  const rows = [
+    { id: 'catalog-1', name: 'Rudern mit Hantel', movement: 'horizontal-pull', sets: 2, reps: 6, weight: 20 },
+    { id: 'catalog-2', name: 'Zug am Band', movement: 'horizontal-pull', sets: 1, reps: 12, weight: 0 },
+    { id: 'catalog-3', name: 'Beinbeugen sitzend', movement: 'knee-flex', movementLabel: 'Knie beugen' },
+    { id: 'catalog-4', name: 'Lateraler Zug', movement: 'custom-547fc42d1df9498ab71ae109', movementLabel: 'Seitlicher Zug mit Rotation' }
+  ];
+  const workout = (item, date) => ({
+    startedAt: date - 1000, finishedAt: date, name: item.name, items: [item],
+    logs: [{ slot: '0:1', name: item.name, reps: item.reps, weight: item.weight }]
+  });
+
+  await page.route('**/api/training-workspace', route => route.fulfill({ json: {
+    account: { admin: false }, revision: 1, document: {
+      plan: { name: 'Mein Training', items: [] }, session: null, activeProgramId: null, programs: [], weeklyGoal: 0,
+      history: [workout(rows[1], now.getTime()), workout(rows[0], lastWeek.getTime())]
+    }
+  } }));
+  await page.route('**/api/training-workspace/catalog', route => route.fulfill({ json: rows }));
+  await page.goto('/verlauf');
+
+  const comparison = page.getByRole('region', { name: 'Trainingsvergleich nach Bewegungsmuster' });
+  const filter = comparison.getByLabel('Trainingsbereich');
+  await expect(filter).toHaveValue('');
+  await expect(filter.locator('optgroup').filter({ has: page.getByRole('option', { name: 'Knie beugen' }) })).toHaveAttribute('label', 'Weitere Bereiche im Übungskatalog');
+  await expect(filter.getByRole('option', { name: 'Seitlicher Zug mit Rotation' })).toHaveCount(1);
+  await filter.selectOption('custom-547fc42d1df9498ab71ae109');
+  await expect(comparison.locator('meter')).toHaveCount(0);
+  await filter.selectOption('horizontal-pull');
+  await expect(comparison.locator('meter')).toHaveCount(2);
+  await expect(comparison).toContainText('Rudern mit Hantel');
+  await expect(comparison).toContainText('Zug am Band');
+  await expect(comparison).toContainText('1 von 2 erfasst');
+  await expect(comparison).toContainText('1 von 1 erfasst');
+});

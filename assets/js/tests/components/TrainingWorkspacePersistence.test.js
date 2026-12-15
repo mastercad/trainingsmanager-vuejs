@@ -52,7 +52,7 @@ it('loads before editing and saves changes to the server with the loaded revisio
   await wrapper.vm.$nextTick();
   jest.advanceTimersByTime(310);
   await flushPromises();
-  expect(api.save).toHaveBeenCalledWith(3, { ...empty, programs: [plan] });
+  expect(api.save).toHaveBeenCalledWith(3, { ...empty, programs: [plan], performanceGoals: [], calendarVersions: [] });
   wrapper.unmount();
 });
 
