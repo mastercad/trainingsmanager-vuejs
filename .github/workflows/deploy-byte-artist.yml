@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   packages: write
 
@@ -15,6 +16,30 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: Require successful Quality Assurance for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_REF" != refs/heads/master ]]; then
+            echo '::error::Production releases must use master.'
+            exit 1
+          fi
+
+          qa_run=$(gh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/quality_assurance.yaml/runs?head_sha=$GITHUB_SHA&branch=master&event=push&per_page=20" |
+            jq -ce --arg sha "$GITHUB_SHA" '
+              .workflow_runs | map(select(.head_sha == $sha and .head_branch == "master" and .event == "push"))
+              | max_by(.run_number) // empty
+            ') || { echo '::error::No Quality Assurance run exists for this commit.'; exit 1; }
+
+          if ! jq -e '.status == "completed" and .conclusion == "success"' <<<"$qa_run" >/dev/null; then
+            echo "::error::Quality Assurance for this commit must complete successfully before deployment."
+            exit 1
+          fi
+
+          echo "Verified Quality Assurance run $(jq -r '.html_url' <<<"$qa_run")"
       - uses: actions/checkout@v4
       - name: Check deployment settings
         env:
