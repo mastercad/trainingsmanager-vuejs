@@ -238,3 +238,28 @@ it('compares matching equipment readings and keeps changed or missing readings o
   const result = workoutFitness({ observations }, 4);
   expect(result.comparable.map(item => item.at)).toEqual([1]);
 });
+
+
+it('compares changed load at matching device settings and excludes changed device assistance', () => {
+  const set = (weight, assistance) => ({
+    repetitions: 8, weight, reserve: 2,
+    deviceConditions: { '1:2': assistance }, deviceMeasurements: { '1:1': weight, '1:2': assistance }
+  });
+  const observations = [observation(3, [set(22, 10)]), observation(2, [set(20, 15)]), observation(1, [set(20, 10)])];
+  const result = workoutFitness({ observations }, 3);
+  expect(result.comparable).toHaveLength(1);
+  expect(result.comparable[0]).toMatchObject({ at: 1, basis: 'loadAtReps', change: 'higherLoad' });
+});
+
+
+it('uses the recorded per-device load and does not compare it with a different measurement source', () => {
+  const set = (value, id = '1:8') => ({
+    repetitions: 8, weight: 20, reserve: 2,
+    deviceConditions: {}, deviceLoad: { id, label: 'Gewicht pro Hantel', value }
+  });
+  const result = workoutFitness({ observations: [observation(3, [set(22)]),
+    observation(2, [set(20, '1:10')]), observation(1, [set(20)])] }, 3);
+  expect(result.latest.metrics).toMatchObject({ loads: [22], loadLabels: ['Gewicht pro Hantel'] });
+  expect(result.comparable).toHaveLength(1);
+  expect(result.comparable[0]).toMatchObject({ at: 1, change: 'higherLoad' });
+});

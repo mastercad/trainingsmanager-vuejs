@@ -41,6 +41,7 @@ use function is_string;
 use function json_decode;
 use function mb_strlen;
 use function preg_match;
+use function serialize;
 use function strlen;
 use function trim;
 
@@ -69,7 +70,7 @@ final class TrainingWorkspaceController
     {
         $key = $running ? 'training_guest_workout' : 'training_example_result';
         if ($request->isMethod('PUT')) {
-            if ($request->getContentTypeFormat() !== 'json' || strlen($request->getContent()) > 32768) {
+            if ($request->getContentTypeFormat() !== 'json' || strlen($request->getContent()) > 262144) {
                 return new JsonResponse(null, 422);
             }
 
@@ -80,7 +81,7 @@ final class TrainingWorkspaceController
             }
 
             if (
-                ! $this->isSession($result, ! $running) || count($result['items']) > 6
+                ! $this->isSession($result, ! $running) || ! $this->matchesDeviceSettings($result)
                 || (array_key_exists('guestGuidance', $result) && ! $this->isGuidance($result['guestGuidance']))
                 || (isset($result['guestIntervalStartedAt']) && (! $running || ! $this->integer($result['guestIntervalStartedAt'], $result['startedAt'], 4102444800000)))
             ) {
@@ -283,6 +284,10 @@ final class TrainingWorkspaceController
         }
 
         $owner = $user->getId()->toString();
+        if (! $this->matchesDeviceSettings($document, $owner)) {
+            return new JsonResponse(['message' => 'Prüfe die eingetragenen Geräteeinstellungen.'], 422);
+        }
+
         try {
             $saved = $this->repository->save($owner, $revision, $document);
         } catch (InvalidArgumentException $exception) {
@@ -556,12 +561,13 @@ final class TrainingWorkspaceController
 
     private function isSession(mixed $session, bool $finished): bool
     {
+        $recordedStop = ($session['feedback'] ?? null) === 'stopped' && ($session['incomplete'] ?? null) === true;
         if (
             ! is_array($session) || ! $this->isUnit($session) || ! $session['items']
             || ! $this->integer($session['startedAt'] ?? null, 1, 4102444800000)
             || ! is_array($session['logs'] ?? null) || ! array_is_list($session['logs'])
             || ! is_array($session['skipped'] ?? null) || ! array_is_list($session['skipped'])
-            || ($finished && ((! $session['logs'] && ! $session['skipped'] && (($session['guided'] ?? false) !== true || ($session['feedback'] ?? null) === null)) || ! $this->integer($session['finishedAt'] ?? null, $session['startedAt'], 4102444800000)))
+            || ($finished && ((! $session['logs'] && ! $session['skipped'] && ! $recordedStop && (($session['guided'] ?? false) !== true || ($session['feedback'] ?? null) === null)) || ! $this->integer($session['finishedAt'] ?? null, $session['startedAt'], 4102444800000)))
             || (isset($session['programName']) && ! $this->isName($session['programName']))
             || (isset($session['programObjective']) && ! $this->performanceText($session['programObjective'], 120, true))
             || (isset($session['guided']) && ! is_bool($session['guided']))
@@ -641,6 +647,8 @@ final class TrainingWorkspaceController
                     || ! $this->performanceText($goal['customUnit'] ?? null, 20)
                     || ! in_array($goal['customDirection'] ?? null, [-1, 0, 1], true)
                 ))
+                || (isset($goal['measurementSource']) && ($goal['metric'] !== 'bodyWeight'
+                    || ! in_array($goal['measurementSource'], ['profile', 'reference'], true)))
                 || (isset($goal['weightDirection']) && ($goal['metric'] !== 'bodyWeight'
                     || ! in_array($goal['weightDirection'], [-1, 0, 1], true)))
                 || ! $this->performanceText($goal['name'] ?? null, 100)
@@ -1171,6 +1179,108 @@ final class TrainingWorkspaceController
         return true;
     }
 
+    /** @param array<string, mixed> $document */
+    private function matchesDeviceSettings(array $document, string|null $owner = null): bool
+    {
+        $values = $this->deviceValues($document);
+        if ($values === []) {
+            return true;
+        }
+
+        $settings = [];
+        foreach ($this->repository->catalog() as $exercise) {
+            $settings[$exercise['id']] = array_column($exercise['deviceSettings'], 'measurement', 'id');
+        }
+
+        $previousValues = null;
+        foreach ($values as $signature => [$exercise, $field, $value]) {
+            $definition = $settings[$exercise][$field] ?? null;
+            if (
+                $definition !== null && (isset($definition['choices'])
+                ? is_string($value) && array_key_exists($value, $definition['choices'])
+                : isset($definition['min'], $definition['max']) && $this->numberBetween($value, $definition['min'], $definition['max']))
+            ) {
+                continue;
+            }
+
+            // Values recorded under a former definition may round-trip as entered.
+            $previousValues ??= $owner === null ? [] : $this->deviceValues($this->repository->load($owner)['document']);
+            if (! isset($previousValues[$signature])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array<mixed> $record
+     *
+     * @return array<string, array{string, string, int|float|string}>
+     */
+    private function deviceValues(array $record, string $path = ''): array
+    {
+        $values = [];
+        if (is_int($record['startedAt'] ?? null)) {
+            $path = 'workout/' . $record['startedAt'];
+        } elseif (is_string($record['id'] ?? null)) {
+            $path .= '/' . $record['id'];
+        } elseif (is_string($record['from'] ?? null)) {
+            $path .= '/' . $record['from'];
+        }
+
+        $add = static function (string $location, string $exercise, array $measurements) use (&$values): void {
+            foreach ($measurements as $field => $value) {
+                $entry = [$exercise, $field, $value];
+                $values[serialize([$location, ...$entry])] = $entry;
+            }
+        };
+        foreach (['items', 'plannedItems'] as $key) {
+            foreach (is_array($record[$key] ?? null) ? $record[$key] : [] as $item) {
+                if (! is_string($item['id'] ?? null) || ! is_array($item['deviceTargets'] ?? null)) {
+                    continue;
+                }
+
+                $add($path . '/' . $key, $item['id'], $item['deviceTargets']);
+            }
+        }
+
+        foreach (is_array($record['logs'] ?? null) ? $record['logs'] : [] as $log) {
+            if (! is_string($log['slot'] ?? null) || ! is_array($log['deviceMeasurements'] ?? null)) {
+                continue;
+            }
+
+            [$index] = explode(':', $log['slot'], 2);
+            $exercise = $record['items'][(int) $index]['id'] ?? null;
+            if (! is_string($exercise)) {
+                continue;
+            }
+
+            $add($path . '/logs/' . $log['slot'], $exercise, $log['deviceMeasurements']);
+        }
+
+        foreach (['programs', 'units', 'weeks', 'calendarVersions', 'history'] as $key) {
+            foreach (is_array($record[$key] ?? null) ? $record[$key] : [] as $index => $child) {
+                if (! is_array($child)) {
+                    continue;
+                }
+
+                $location = $path . '/' . $key . ($key === 'weeks' ? '/' . $index : '');
+                $values += $this->deviceValues($child, $location);
+            }
+        }
+
+        foreach (['plan', 'session', 'block'] as $key) {
+            if (! is_array($record[$key] ?? null)) {
+                continue;
+            }
+
+            $values += $this->deviceValues($record[$key], $path . '/' . $key);
+        }
+
+        return $values;
+    }
+
     private function validTreadmillPhases(mixed $phases, int|null $duration): bool
     {
         if (! is_array($phases) || ! array_is_list($phases) || count($phases) > 60) {
@@ -1195,7 +1305,7 @@ final class TrainingWorkspaceController
         return true;
     }
 
-    private function numberBetween(mixed $value, int $min, int $max): bool
+    private function numberBetween(mixed $value, int|float $min, int|float $max): bool
     {
         return (is_int($value) || is_float($value)) && $value >= $min && $value <= $max;
     }

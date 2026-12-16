@@ -152,6 +152,11 @@ final class TrainingWorkspaceTimingTest extends ApiTestCase
         self::assertSame(32, $saved['document']['session']['logs'][0]['duration']);
         self::assertSame(95.5, $saved['document']['session']['logs'][0]['distance']);
 
+        $invalid = $saved;
+        $invalid['document']['session']['logs'][0]['deviceMeasurements'] = ['999999:999999' => 1];
+        $client->request('PUT', '/api/training-workspace', $options + ['json' => $invalid]);
+        self::assertResponseStatusCodeSame(422);
+
         self::assertSame($document['session']['logs'][0]['treadmillPhases'], $saved['document']['session']['logs'][0]['treadmillPhases']);
         self::assertEquals($document['session']['logs'][0]['analysis'], $saved['document']['session']['logs'][0]['analysis']);
         $saved['document']['session']['logs'][0]['analysis']['heartRate'] = 132;

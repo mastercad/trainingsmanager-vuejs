@@ -15,12 +15,14 @@ function treadmillSpeed(sets, seconds) {
   return speedSeconds / seconds;
 }
 
+const observedLoad = set => set.deviceLoad?.value ?? set.weight;
+
 function workload(observation) {
   const { sets } = observation;
   if (!sets.length) return null;
-  if (all(sets, 'repetitions', positive) && all(sets, 'weight')) {
+  if (all(sets, 'repetitions', positive) && sets.every(set => present(observedLoad(set)))) {
     return { type: 'strength', sets: sets.length, reps: total(sets, 'repetitions'),
-      loads: sets.map(set => set.weight), effort: all(sets, 'effort', positive) ? total(sets, 'effort') / sets.length : null, reserve: all(sets, 'reserve') ? sets.map(set => set.reserve) : null };
+      loads: sets.map(observedLoad), loadLabels: [...new Set(sets.map(set => set.deviceLoad?.label).filter(Boolean))], effort: all(sets, 'effort', positive) ? total(sets, 'effort') / sets.length : null, reserve: all(sets, 'reserve') ? sets.map(set => set.reserve) : null };
   }
 
   if (!all(sets, 'seconds', positive)) return null;
@@ -39,6 +41,10 @@ function sameTreadmillGrade(first, second) {
     && [...first, ...second].every(phase => phase.incline === first[0].incline);
 }
 
+function deviceConditions(set) {
+  return Object.entries(set.deviceConditions ?? set.deviceMeasurements ?? {}).sort();
+}
+
 function sameConditions(current, previous) {
   if (!current.exerciseCompleted || !previous.exerciseCompleted || current.sets.length !== previous.sets.length
     || (current.sets.slice(1).some((set, index) => !present(set.restBefore) && !present(previous.sets[index + 1].restBefore))
@@ -46,7 +52,8 @@ function sameConditions(current, previous) {
   return current.sets.every((set, index) => {
     const other = previous.sets[index];
     return (Boolean(set.context) || Boolean(set.treadmillPhases?.length)) && set.context === other.context
-      && JSON.stringify(Object.entries(set.deviceMeasurements ?? {}).sort()) === JSON.stringify(Object.entries(other.deviceMeasurements ?? {}).sort())
+      && JSON.stringify(deviceConditions(set)) === JSON.stringify(deviceConditions(other))
+      && set.deviceLoad?.id === other.deviceLoad?.id
       && set.kind === other.kind && set.discipline === other.discipline
       && (index === 0 || (set.restBefore ?? null) === (other.restBefore ?? null))
       && set.ascent === other.ascent
@@ -156,11 +163,11 @@ function sequence(sets) {
 function cohortKey(current, basis) {
   const { sets } = current.observation;
   return JSON.stringify([basis, sets.map((set, index) => [
-    set.kind, set.discipline, set.context, Object.entries(set.deviceMeasurements ?? {}).sort(), set.ascent, set.treadmillPhases?.[0]?.incline,
+    set.kind, set.discipline, set.context, deviceConditions(set), set.deviceLoad?.id, set.ascent, set.treadmillPhases?.[0]?.incline,
     index > 0 ? set.restBefore : null,
     index > 0 && !present(set.restBefore) ? current.observation.plannedRestSeconds : null,
     ['loadAtReps', 'loadAtRecordedReps', 'repeatedStrengthDose'].includes(basis) ? set.repetitions : null,
-    ['repsAtLoad', 'repsAtRecordedLoad', 'repeatedStrengthDose'].includes(basis) ? set.weight : null,
+    ['repsAtLoad', 'repsAtRecordedLoad', 'repeatedStrengthDose'].includes(basis) ? observedLoad(set) : null,
     basis === 'loadAtReps' || basis === 'repsAtLoad' ? set.reserve : null,
     ['paceAndPulse', 'paceAtDistance', 'repeatedTimedDose'].includes(basis) ? set.metres : null,
     ['powerAtDuration', 'beltSpeedAtDuration', 'repeatedTimedDose'].includes(basis) ? set.seconds : null,
@@ -199,6 +206,7 @@ function demonstratedCapacity(entries) {
     metres: entries.every(entry => present(entry.metrics.metres)) ? range(entries.map(entry => entry.metrics.metres)) : null,
     repetitions: first.metrics.type === 'strength' ? range(entries.map(entry => entry.metrics.reps)) : null,
     loads: first.metrics.type === 'strength' ? first.metrics.loads : null,
+    loadLabels: first.metrics.loadLabels ?? [],
     intensity: ['power', 'speed', 'beltSpeed', 'pulse', 'effort'].flatMap(key => {
       const values = entries.map(entry => entry.metrics[key]);
       return values.every(present) ? [{ key, values: range(values) }] : [];
@@ -215,7 +223,7 @@ function sameCapacityTask(latest, previous) {
   if (latest.metrics.type !== previous.metrics.type || !sameConditions(latest.observation, previous.observation)) return false;
   return latest.observation.sets.every((set, index) => {
     const other = previous.observation.sets[index];
-    if (latest.metrics.type === 'strength') return set.weight === other.weight && set.repetitions === other.repetitions;
+    if (latest.metrics.type === 'strength') return observedLoad(set) === observedLoad(other) && set.repetitions === other.repetitions;
     if (latest.metrics.power !== null || previous.metrics.power !== null) return set.seconds === other.seconds;
     if (present(set.metres) && present(other.metres)) return set.metres === other.metres;
     return set.seconds === other.seconds;

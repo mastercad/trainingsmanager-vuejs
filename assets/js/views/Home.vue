@@ -945,11 +945,11 @@
         :training="Boolean(session)"
         :history="history"
         :session="session"
-        @reload-profile="loadTrainingProfile"
         :now="now"
         :initial-week="blockWeekFromRoute"
         :initial-panel="typeof $route.query.ansicht === 'string' ? $route.query.ansicht : ''"
         :initial-unit="typeof $route.query.einheit === 'string' ? $route.query.einheit : ''"
+        @reload-profile="loadTrainingProfile"
         @select-panel="selectPlanPanel"
         @select-plan="selectPlanInRoute"
         @select-unit="selectPlanInRoute"
@@ -1649,6 +1649,9 @@
                   >
                     <summary>Geräteeinstellungen für diesen Durchgang</summary>
                     <p>Übernimm nur die Werte, die du tatsächlich am Gerät eingestellt hast.</p>
+                    <p v-if="currentExercise.deviceTargets && deviceMeasurementLabels(currentExerciseProfile, currentExercise.deviceTargets).length">
+                      Geplant: {{ deviceMeasurementLabels(currentExerciseProfile, currentExercise.deviceTargets).join(' · ') }}
+                    </p>
                     <device-measurement-fields
                       :fields="currentMeasuredDeviceFields"
                       :values="performed.deviceMeasurements"
@@ -1707,6 +1710,14 @@
                     class="tm-performed"
                   >
                     <summary>Tempo und Steigung vor dem Start</summary>
+                    <button
+                      v-if="plannedTreadmillStart.speed !== null || plannedTreadmillStart.incline !== null"
+                      type="button"
+                      class="tm-button tm-outline"
+                      @click="treadmillPhases = [{ at: 0, ...plannedTreadmillStart }]"
+                    >
+                      Geplante Startwerte bestätigen
+                    </button>
                     <treadmill-phases
                       v-model:phases="treadmillPhases"
                       :duration="currentExercise.duration"
@@ -2295,6 +2306,7 @@
           ref="historyPerformance"
           :goals="performanceGoals"
           :saved-goal-ids="savedPerformanceGoalIds"
+          :profile-records="trainingProfile?.records ?? []"
           :history="historyEntries"
           :plan="historyProgram"
           :open-setup="$route.query.messziel === '1'"
@@ -2803,7 +2815,7 @@ export default {
       return { heading: 'Dein Trainingsziel prüfen', description: 'Öffne dein Ziel, um Referenzmessungen, Vergleichsbedingungen und die verfügbare Auswertung zu sehen. Wenn eine Messung fehlt, kannst du sie dort ergänzen.', action: 'Zu Trainingszielen und Leistung' };
     },
     goalProgressText() {
-      const current = goalProgress(this.historyEntries, this.guidance);
+      const current = goalProgress(this.historyEntries, this.guidance, this.catalog);
       if (!current) return '';
       if (current.kind === 'waiting') return 'Nach zwei abgeschlossenen Einheiten mit diesem Ziel kannst du sie vergleichen.';
       if (current.kind === 'adjusted') return 'Bei ' + current.name + ' war die zweite Einheit bewusst kürzer, weil du zuvor eine hohe Anstrengung gemeldet hast.';
@@ -3042,6 +3054,9 @@ export default {
     },
     currentMeasuredDeviceFields() {
       return configurableDeviceSettings({ deviceSettings: this.currentWorkoutDeviceSettings });
+    },
+    plannedTreadmillStart() {
+      return treadmillStart(this.currentExerciseProfile, this.currentExercise?.deviceTargets);
     },
     recordedTreadmillPhases() {
       if (!this.currentTreadmill) return [];
@@ -3896,10 +3911,8 @@ export default {
       this.performed = defaultsForSet(this.session, this.currentStep);
       if (this.currentTreadmill) this.performed.duration = '';
       this.durationMeasured = false;
-      const targets = this.currentExercise?.deviceTargets ?? {};
-      this.performed.deviceMeasurements = Object.fromEntries(this.currentMeasuredDeviceFields
-        .filter(field => targets[field.id] != null).map(field => [field.id, targets[field.id]]));
-      this.treadmillPhases = [{ at: 0, ...treadmillStart(this.currentExerciseProfile, targets) }];
+      this.performed.deviceMeasurements = {};
+      this.treadmillPhases = [{ at: 0, speed: null, incline: null }];
     },
     focusWorkoutAction() {
       this.$nextTick(() => {

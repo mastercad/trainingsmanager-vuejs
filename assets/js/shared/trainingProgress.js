@@ -59,7 +59,7 @@ export function repetitions(logs) {
   return logs.reduce((sum, set) => sum + (set.reps ?? 0), 0);
 }
 
-export function goalProgress(history, settings) {
+export function goalProgress(history, settings, catalog = []) {
   if (!settings?.goal) return null;
   const { goal } = settings;
   const recent = history.filter(entry => matchesGuideResult(entry, settings) && !entry.incomplete && entry.logs.length);
@@ -74,9 +74,14 @@ export function goalProgress(history, settings) {
   const previousSet = previous.logs.find(set => set.name === latestSet?.name && metricValue(set, metric) !== null);
   if (!latestSet || !previousSet) return { kind: 'different' };
 
+  const exercise = latest.items?.[Number(latestSet.slot?.split(':')[0])];
+  const profile = catalog.find(entry => entry.id === exercise?.id);
+  const fields = new Map((exercise?.deviceSettings ?? profile?.deviceSettings ?? []).map(field => [field.id, field.measurement?.role]));
+  const comparableDeviceSettings = set => Object.entries(set.deviceMeasurements ?? {})
+    .filter(([id]) => fields.get(id) !== 'outcome').sort();
   const treadmillSettings = set => set.treadmillPhases?.map(phase => [phase.at, phase.speed, phase.incline ?? null]);
   if (latestSet.weight !== previousSet.weight
-      || JSON.stringify(Object.entries(latestSet.deviceMeasurements ?? {}).sort()) !== JSON.stringify(Object.entries(previousSet.deviceMeasurements ?? {}).sort())
+      || JSON.stringify(comparableDeviceSettings(latestSet)) !== JSON.stringify(comparableDeviceSettings(previousSet))
       || JSON.stringify(treadmillSettings(latestSet)) !== JSON.stringify(treadmillSettings(previousSet))) {
     return { kind: 'different' };
   }

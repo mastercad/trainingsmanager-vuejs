@@ -12,6 +12,16 @@ temporary=$(mktemp -d)
 trap 'rm -rf -- "$temporary"' EXIT
 
 "${compose[@]}" config --quiet
+if ! "${compose[@]}" config --format json | jq -e '
+  .services.app.environment |
+  (.SSO_GOOGLE_CLIENT_ID // "" | length > 0) and
+  (.SSO_GOOGLE_CLIENT_SECRET // "" | length > 0) and
+  .SSO_GOOGLE_REDIRECT_URI == "https://trainingsmanager.org/api/auth/google/callback" and
+  ((.KADERBLICK_SSO_ENABLED | tostring) == "1" or (.KADERBLICK_SSO_ENABLED | tostring) == "true")
+' >/dev/null; then
+    echo "Production Google and Kaderblick sign-in must be configured before this release." >&2
+    exit 1
+fi
 "${compose[@]}" config --format json | jq -e --arg image "$APP_IMAGE" '
   .services.app | .image == $image and
   (.environment.MAILER_DSN // "" | length > 0) and
@@ -82,6 +92,15 @@ echo "Production database backup verified: $backup"
     $response = $kernel->handle(Symfony\Component\HttpFoundation\Request::create(
         "https://trainingsmanager.org/api/training-workspace/starters"
     ));
+    foreach (["google", "kaderblick"] as $provider) {
+        $availability = $kernel->handle(Symfony\Component\HttpFoundation\Request::create(
+            "https://trainingsmanager.org/api/auth/" . $provider . "/availability"
+        ));
+        if ($availability->getStatusCode() !== 200 || (json_decode((string) $availability->getContent(), true)["available"] ?? null) !== true) {
+            fwrite(STDERR, "Production sign-in availability check failed for " . $provider . ".\n");
+            exit(1);
+        }
+    }
     $exercises = json_decode((string) $response->getContent(), true);
     if ($response->getStatusCode() !== 200 || !is_array($exercises) || $exercises === []) {
         fwrite(STDERR, "Published training starters are unavailable.\n");

@@ -94,19 +94,20 @@ final class SocialSignInController extends AbstractController
         }
 
         $session->remove($provider . self::REQUEST_KEY);
+        $failure = $pending['owner'] === null ? $this->loginPage($provider, 'failed') : $this->profilePage($provider, 'failed');
         if ($request->query->get('error') === 'access_denied') {
             return $pending['owner'] === null ? $this->loginPage($provider, 'cancelled') : $this->profilePage($provider, 'cancelled');
         }
 
         $code = $request->query->get('code');
         if (! $this->client($provider)->isConfigured() || ! is_string($code) || $code === '' || strlen($code) > 2048) {
-            return $this->loginPage($provider, 'failed');
+            return $failure;
         }
 
         try {
             $identity = $this->client($provider)->identity($code, $pending['verifier']);
         } catch (ExceptionInterface | RuntimeException) {
-            return $this->loginPage($provider, 'failed');
+            return $failure;
         }
 
         $subject = $identity['sub'] ?? null;
@@ -115,7 +116,7 @@ final class SocialSignInController extends AbstractController
             ! is_string($subject) || $subject === '' || strlen($subject) > 255 || ! is_string($email)
             || strlen($email) > 250 || ! filter_var($email, FILTER_VALIDATE_EMAIL) || ($identity['email_verified'] ?? null) !== true
         ) {
-            return $this->loginPage($provider, 'failed');
+            return $failure;
         }
 
         $users = $this->entities->getRepository(Users::class);

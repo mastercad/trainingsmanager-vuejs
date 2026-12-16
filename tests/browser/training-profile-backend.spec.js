@@ -147,9 +147,12 @@ test('private measurements and equipment persist and an incline reaches the trai
   await page.getByText('Vorgaben ändern', { exact: true }).click();
   await expect(page.getByLabel('Laufband · Steigung (%)', { exact: true })).toHaveValue('4');
   await page.getByRole('button', { name: 'Training starten', exact: true }).click();
+  await page.getByText('Tempo und Steigung vor dem Start', { exact: true }).click();
+  await expect(page.getByLabel('Steigung (%), optional')).toHaveValue('');
+  await page.getByRole('button', { name: 'Geplante Startwerte bestätigen' }).click();
+  await expect(page.getByLabel('Steigung (%), optional')).toHaveValue('4');
   await page.getByText('Dauer manuell eintragen', { exact: true }).click();
   await page.getByLabel('Tatsächliche Dauer (Sekunden)').fill('900');
-  await expect(page.getByLabel('Steigung (%), optional')).toHaveValue('4');
   await page.getByLabel('Steigung (%), optional').fill('5');
   await page.getByRole('button', { name: 'Durchgang erfassen' }).click();
   const finished = page.waitForResponse(response => response.request().method() === 'PUT'

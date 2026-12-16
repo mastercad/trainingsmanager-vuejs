@@ -24,6 +24,8 @@ services:
       SSO_GOOGLE_CLIENT_SECRET: ${SSO_GOOGLE_CLIENT_SECRET:-}
       SSO_GOOGLE_REDIRECT_URI: https://trainingsmanager.org/api/auth/google/callback
       KADERBLICK_SSO_ENABLED: ${KADERBLICK_SSO_ENABLED:-1}
+      KADERBLICK_SSO_ORIGIN: https://kaderblick.de
+      KADERBLICK_SSO_EXCHANGE_ORIGIN: https://kaderblick.de
       ACCOUNT_RESET_ORIGIN: https://trainingsmanager.org
       ACCOUNT_MAIL_FROM: ${ACCOUNT_MAIL_FROM:?missing password reset sender}
     ports:

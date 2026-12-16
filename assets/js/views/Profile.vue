@@ -177,6 +177,7 @@ export default {
         linked: 'Dein Google-Konto ist verbunden. Du kannst dich jetzt mit Google anmelden.',
         conflict: 'Dieses Google-Konto konnte nicht verbunden werden. Es besteht bereits eine andere Verbindung.',
         cancelled: 'Die Verbindung mit Google wurde abgebrochen.',
+        failed: 'Die Verbindung mit Google ist fehlgeschlagen. Versuche es erneut.',
       };
       return messages[this.$route.query.google] || '';
     },

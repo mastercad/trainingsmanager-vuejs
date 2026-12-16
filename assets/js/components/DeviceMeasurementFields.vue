@@ -15,10 +15,10 @@
       >
         <option value="">Keine Angabe</option>
         <option
-          v-for="(label, code) in field.measurement.choices"
+          v-for="(choiceLabel, code) in field.measurement.choices"
           :key="code"
           :value="code"
-        >{{ label }}</option>
+        >{{ choiceLabel }}</option>
       </select>
       <input
         v-else
@@ -27,8 +27,14 @@
         :min="field.measurement.min"
         :max="field.measurement.max"
         :value="values[field.id]"
-        @input="change(field, $event.target.value === '' ? null : $event.target.valueAsNumber)"
+        :aria-invalid="Boolean(errors[field.id])"
+        @input="changeNumber(field, $event.target)"
+        @blur="restoreInvalid(field, $event.target)"
       >
+      <small
+        v-if="errors[field.id]"
+        role="alert"
+      >{{ errors[field.id] }}</small>
     </label>
   </div>
 </template>
@@ -40,10 +46,25 @@ export default {
     values: { type: Object, default: () => ({}) }
   },
   emits: ['update'],
+  data: () => ({ errors: {} }),
   methods: {
     label(field) {
       const unit = field.measurement.unit;
       return field.device + ' · ' + field.name + (unit && !field.name.includes('(') ? ' (' + unit + ')' : '');
+    },
+    changeNumber(field, input) {
+      const value = input.valueAsNumber;
+      const { min, max } = field.measurement;
+      const invalid = input.validity.badInput || (input.value !== '' && (!Number.isFinite(value) || value < min || value > max));
+      this.errors[field.id] = invalid ? `Gib einen Wert zwischen ${min} und ${max} ein.` : '';
+      input.setCustomValidity(this.errors[field.id]);
+      if (!invalid) this.change(field, input.value === '' ? null : value);
+    },
+    restoreInvalid(field, input) {
+      if (!this.errors[field.id]) return;
+      input.value = this.values[field.id] ?? '';
+      input.setCustomValidity('');
+      this.errors[field.id] = '';
     },
     change(field, value) {
       const next = { ...this.values };

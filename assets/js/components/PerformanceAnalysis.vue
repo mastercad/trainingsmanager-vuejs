@@ -391,7 +391,37 @@
           Mindestens eine Ausdauerübung muss zugeordnet bleiben.
         </p>
       </details>
-      <details ref="measurement">
+      <div
+        v-if="usesProfileWeight"
+        class="tm-note"
+      >
+        <p>Der Verlauf nutzt deine Gewichtsmessungen aus dem Profil. Dort kannst du Werte nachtragen, korrigieren oder löschen.</p>
+        <router-link
+          class="tm-link"
+          :to="{ path: '/profil', query: { bereich: 'koerpermasse' } }"
+        >
+          Körpergewicht im Profil erfassen
+        </router-link>
+      </div>
+      <details
+        v-if="goal.metric === 'bodyWeight'"
+        class="tm-reference-shortcuts"
+      >
+        <summary>Quelle der Gewichtsmessungen</summary>
+        <label>Messwerte verwenden aus
+          <select
+            :value="usesProfileWeight ? 'profile' : 'reference'"
+            @change="updateGoal({ measurementSource: $event.target.value })"
+          >
+            <option value="profile">Körpermaße im Profil</option>
+            <option value="reference">Separater Messreihe für dieses Ziel</option>
+          </select>
+        </label>
+      </details>
+      <details
+        v-if="!usesProfileWeight"
+        ref="measurement"
+      >
         <summary>{{ editingId ? 'Referenzmessung korrigieren' : 'Referenzmessung erfassen' }}</summary>
         <form
           class="tm-fields"
@@ -594,8 +624,11 @@
               :key="point.id"
             >
               {{ dateLabel(point.date) }} · {{ number(point.value) }} {{ metric.unit }}
-              · Protokollfassung {{ point.protocolVersion ?? 1 }}
+              <template v-if="!usesProfileWeight">
+                · Protokollfassung {{ point.protocolVersion ?? 1 }}
+              </template>
               <button
+                v-if="!usesProfileWeight"
                 type="button"
                 class="tm-link"
                 @click="editMeasurement(point)"
@@ -945,7 +978,7 @@ import SportTestDetails from './SportTestDetails.vue';
 import PerformanceBlockReview from './PerformanceBlockReview.vue';
 import { enduranceSections, skillProgress, usesDistance } from '../shared/sportAnalysis';
 import PerformanceGuideRanges from './PerformanceGuideRanges.vue';
-import { disciplines, performanceMetrics, measurementFields, goalMetric, referenceValue, goalAnalysis, fitnessEvidence, sameReference, guideSafety, healthStatuses } from '../shared/performanceAnalysis';
+import { disciplines, performanceMetrics, measurementFields, goalMetric, referenceValue, goalAnalysis, fitnessEvidence, sameReference, guideSafety, healthStatuses, withProfileWeight } from '../shared/performanceAnalysis';
 
 const protocols = {
   run: 'Strecke, Höhenprofil, Untergrund, Wetter und Zieltempo festhalten.',
@@ -965,6 +998,7 @@ export default {
   components: { PerformanceGuideRanges, EnduranceAnalysis, SportTestDetails, PerformanceBlockReview },
   props: {
     openSetup: Boolean,
+    profileRecords: { type: Array, default: () => [] },
     goals: { type: Array, required: true }, savedGoalIds: { type: Array, default: null }, history: { type: Array, default: () => [] },
     catalog: { type: Array, default: () => [] }, plan: { type: Object, default: null }, programs: { type: Array, default: () => [] }, now: { type: Number, default: () => Date.now() }
   },
@@ -1011,9 +1045,11 @@ export default {
       const combined = { ...this.sport.extras, ...this.values };
       return !(Number.isFinite(combined.valid) && Number.isFinite(combined.attempts) && combined.valid > combined.attempts);
     },
-    evidence() { return this.goal ? fitnessEvidence(this.goal, this.analysis.points, this.now) : null; },
-    analysis() { return this.goal ? goalAnalysis(this.goal, { now: this.now, history: this.history }) : null; },
-    safety() { return guideSafety(this.goal, this.now); },
+    evidence() { return this.analysisGoal ? fitnessEvidence(this.analysisGoal, this.analysis.points, this.now) : null; },
+    usesProfileWeight() { return this.goal?.metric === 'bodyWeight' && this.goal.measurementSource === 'profile'; },
+    analysisGoal() { return this.goal ? withProfileWeight(this.goal, this.profileRecords) : null; },
+    analysis() { return this.analysisGoal ? goalAnalysis(this.analysisGoal, { now: this.now, history: this.history }) : null; },
+    safety() { return guideSafety(this.analysisGoal, this.now); },
     selectedSensorActivities() {
       return this.loadedSensorActivities?.goal === this.goal.id
         ? this.loadedSensorActivities.activities : this.goal.sensorActivities ?? [];

@@ -9,6 +9,28 @@ use PHPUnit\Framework\TestCase;
 
 final class TrainingLoadEvidenceTest extends TestCase
 {
+    public function testSeparatesMeasuredLoadAndCadenceFromDeviceSetup(): void
+    {
+        $exercise = ['id' => 'catalog-4', 'name' => 'Beispielübung', 'sets' => 1];
+        $fields = [
+            ['id' => '1:1', 'name' => 'Last pro Hantel', 'measurement' => ['role' => 'load']],
+            ['id' => '1:2', 'name' => 'Frequenz', 'measurement' => ['role' => 'outcome']],
+            ['id' => '1:3', 'name' => 'Neigung', 'measurement' => []],
+        ];
+        $report = (new TrainingLoadEvidence())->summarize([
+            [
+                'name' => 'Einheit',
+                'finishedAt' => 1760000120000,
+                'items' => [$exercise],
+                'logs' => [['slot' => '0:1', 'reps' => 8, 'weight' => 20, 'deviceMeasurements' => ['1:1' => 22, '1:2' => 120, '1:3' => 4]]],
+            ]
+        ], [$exercise + ['deviceSettings' => $fields]], []);
+        $set = $report['activities'][0]['latest']['sets'][0];
+        self::assertSame(['id' => '1:1', 'label' => 'Last pro Hantel', 'value' => 22], $set['deviceLoad']);
+        self::assertSame(['1:3' => 4], $set['deviceConditions']);
+        self::assertSame(20, $set['weight']);
+    }
+
     public function testSeparatesActualWorkloadFromPlansAndRequiresAttributableFeedback(): void
     {
         $exercise = ['id' => 'catalog-1', 'name' => 'Gehen', 'sets' => 2, 'duration' => 180];

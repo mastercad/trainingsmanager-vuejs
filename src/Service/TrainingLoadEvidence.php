@@ -8,6 +8,7 @@ use function array_column;
 use function array_filter;
 use function array_flip;
 use function array_intersect_key;
+use function array_key_first;
 use function array_map;
 use function array_reverse;
 use function array_sum;
@@ -16,9 +17,13 @@ use function array_values;
 use function count;
 use function explode;
 use function in_array;
+use function is_numeric;
 use function ksort;
 use function trim;
 use function usort;
+
+use const ARRAY_FILTER_USE_BOTH;
+use const ARRAY_FILTER_USE_KEY;
 
 final class TrainingLoadEvidence
 {
@@ -64,7 +69,8 @@ final class TrainingLoadEvidence
                 }
 
                 $profile = $profiles[$exerciseId] ?? [];
-                $measurements = array_map(fn (array $log): array => $this->measurement($log), $sets);
+                $deviceSettings = array_column($profile['deviceSettings'] ?? [], null, 'id');
+                $measurements = array_map(fn (array $log): array => $this->measurement($log, $deviceSettings), $sets);
                 $seconds = array_column($measurements, 'seconds');
                 $distance = array_column($measurements, 'metres');
                 $responses = array_values(array_unique(array_filter(array_column($measurements, 'response'))));
@@ -151,7 +157,7 @@ final class TrainingLoadEvidence
                 return null;
             }
 
-            $signature[] = array_intersect_key($set, array_flip(['context', 'repetitions', 'weight', 'seconds', 'metres', 'kind', 'discipline', 'ascent', 'power', 'treadmillPhases', 'deviceMeasurements', 'restBefore']));
+            $signature[] = array_intersect_key($set, array_flip(['context', 'repetitions', 'weight', 'deviceLoad', 'seconds', 'metres', 'kind', 'discipline', 'ascent', 'power', 'treadmillPhases', 'deviceMeasurements', 'restBefore']));
         }
 
         return [$observation['plannedRestSeconds'], ...$signature];
@@ -159,10 +165,11 @@ final class TrainingLoadEvidence
 
     /**
      * @param array<string, mixed> $log
+     * @param array<string, mixed> $deviceSettings
      *
      * @return array<string, mixed>
      */
-    private function measurement(array $log): array
+    private function measurement(array $log, array $deviceSettings): array
     {
         $analysis = $log['analysis'] ?? [];
         $context = trim($analysis['execution'] ?? '');
@@ -170,9 +177,14 @@ final class TrainingLoadEvidence
 
         $deviceMeasurements = $log['deviceMeasurements'] ?? [];
         ksort($deviceMeasurements);
+        $deviceLoads = array_filter($deviceMeasurements, static fn (mixed $value, string $field): bool => ($deviceSettings[$field]['measurement']['role'] ?? null) === 'load' && is_numeric($value), ARRAY_FILTER_USE_BOTH);
+        $loadField = count($deviceLoads) === 1 && ($log['reps'] ?? null) !== null ? array_key_first($deviceLoads) : null;
 
         return [
             'deviceMeasurements' => $deviceMeasurements,
+            'deviceConditions' => array_filter($deviceMeasurements, static fn (string $field): bool => $field !== $loadField
+                && ! in_array($deviceSettings[$field]['measurement']['role'] ?? null, ['outcome', 'pace'], true), ARRAY_FILTER_USE_KEY),
+            'deviceLoad' => $loadField === null ? null : ['id' => $loadField, 'label' => $deviceSettings[$loadField]['name'], 'value' => $deviceLoads[$loadField]],
             'kind' => $analysis['kind'] ?? null,
             'discipline' => $analysis['discipline'] ?? null,
             'ascent' => $analysis['ascent'] ?? null,

@@ -264,6 +264,16 @@ function sideComparison(goal, points, recent) {
   };
 }
 
+export function withProfileWeight(goal, records) {
+  if (goal.metric !== 'bodyWeight' || goal.measurementSource !== 'profile') return goal;
+  return { ...goal, records: records.filter(record => Number.isFinite(record.values.weight)).map(record => ({
+    id: 'profile-weight-' + record.date,
+    date: new Date(record.date + 'T12:00:00').getTime(),
+    values: { bodyWeight: record.values.weight },
+    variant: '', conditions: '', source: 'profile'
+  })) };
+}
+
 export function goalAnalysis(goal, { now = Date.now(), history = [] } = {}) {
   const metric = goalMetric(goal);
   const points = goal.records.flatMap(record => {

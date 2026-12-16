@@ -452,6 +452,7 @@ export default {
       if (metrics.type === 'strength') {
         return metrics.sets + ' Sätze · ' + metrics.reps + ' Wiederholungen gesamt · Last je Satz '
           + metrics.loads.map(this.number).join(' / ') + ' kg'
+          + (metrics.loadLabels?.length ? ' (' + metrics.loadLabels.join(' / ') + ')' : '')
           + (metrics.reserve ? ' · Reserve je Satz ' + metrics.reserve.join(' / ') : '');
       }
       return [
@@ -480,7 +481,8 @@ export default {
         capacity.seconds ? this.rangeText({ min: capacity.seconds.min / 60, max: capacity.seconds.max / 60 }, 'min') + ' Belastungsdauer' : null,
         capacity.metres ? this.rangeText({ min: capacity.metres.min / 1000, max: capacity.metres.max / 1000 }, 'km') : null,
         capacity.repetitions ? this.rangeText(capacity.repetitions, 'Wiederholungen gesamt') : null,
-        capacity.loads ? 'Last je Satz ' + capacity.loads.map(this.number).join(' / ') + ' kg' : null,
+        capacity.loads ? 'Last je Satz ' + capacity.loads.map(this.number).join(' / ') + ' kg'
+          + (capacity.loadLabels?.length ? ' (' + capacity.loadLabels.join(' / ') + ')' : '') : null,
       ].filter(Boolean).join(' · ');
     },
     rangeText(range, unit) {

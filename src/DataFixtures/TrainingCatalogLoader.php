@@ -108,6 +108,14 @@ final class TrainingCatalogLoader
                 'UPDATE device_options SET measurement = ? WHERE id = ? AND measurement IS NULL',
                 [json_encode($definition, JSON_THROW_ON_ERROR), $optionId]
             );
+            if (! isset($definition['role'])) {
+                continue;
+            }
+
+            $count += $this->database->executeStatement(
+                "UPDATE device_options SET measurement = JSON_SET(measurement, '$.role', ?) WHERE id = ? AND JSON_EXTRACT(measurement, '$.role') IS NULL",
+                [$definition['role'], $optionId]
+            );
         }
 
         foreach ($links as $slug => $options) {

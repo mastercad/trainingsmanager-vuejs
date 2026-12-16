@@ -57,9 +57,9 @@ export function trainerReport(goal, points, history, catalog = []) {
     ['Typ', 'Datum', 'Ziel oder Einheit', 'Messwert', 'Einheit', 'Übung oder Variante', 'Ausführung oder Bedingung', 'Protokollversion', 'Testvorgabe', 'Wiederholungen', 'Zusatzlast in kg', 'Dauer in Sekunden', 'Strecke in Metern', 'Anstrengung 1–10', 'Änderungen an der Messung', 'Seite', 'Wiederholungsreserve']
   ];
   for (const point of points) {
-    const version = point.protocolVersion ?? 1;
+    const version = point.source === 'profile' ? null : point.protocolVersion ?? 1;
     rows.push([
-      'Referenztest', reportDate(point.date), goal.name, point.value, point.unit, point.variant,
+      point.source === 'profile' ? 'Körpermessung im Profil' : 'Referenztest', reportDate(point.date), goal.name, point.value, point.unit, point.variant,
       [point.conditions, point.details?.standard, point.details?.motion, point.details?.support, point.details?.device, point.details?.route].filter(Boolean).join(' · '),
       version, versions.get(version), point.values.reps ?? point.extras?.reps, point.values.load ?? point.extras?.load,
       point.values.seconds, point.values.distance, point.effort, point.revisions?.length ?? 0, point.side, point.values.reserve ?? point.extras?.reserve

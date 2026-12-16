@@ -145,4 +145,18 @@ test('goal-specific repetitions and movement phases survive a saved plan reload 
   await expect(page.locator('.tm-history').first()).toBeFocused();
   const stored = await accepted(await page.request.get('/api/training-workspace', { headers }));
   expect(stored.document.history[0]).toMatchObject({ feedback: 'stopped', incomplete: true, logs: [{ reps: hypertrophy.reps }] });
+
+  await page.goto('/trainingsplaene?plan=prescription-plan');
+  await page.getByRole('button', { name: 'Training starten', exact: true }).click();
+  await page.getByRole('button', { name: 'Hilfe bei der Übung' }).click();
+  await page.getByRole('button', { name: 'Wegen Beschwerden aufhören' }).click();
+  const stoppedBeforeLogging = page.waitForResponse(response => response.url().endsWith('/api/training-workspace')
+    && response.request().method() === 'PUT'
+    && response.request().postDataJSON().document.history[0]?.feedback === 'stopped'
+    && response.request().postDataJSON().document.history[0]?.logs.length === 0);
+  await page.getByRole('button', { name: 'Ergebnis speichern und beenden' }).click();
+  await accepted(await stoppedBeforeLogging);
+  await page.reload();
+  const reloaded = await accepted(await page.request.get('/api/training-workspace', { headers }));
+  expect(reloaded.document.history[0]).toMatchObject({ feedback: 'stopped', incomplete: true, logs: [] });
 });

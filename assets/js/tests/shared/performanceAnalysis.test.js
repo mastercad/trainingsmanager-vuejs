@@ -1,4 +1,4 @@
-import { fitnessEvidence, goalAnalysis, guideSafety, referenceRequirements, referenceValue, rangeStatus, sameReference } from '../../shared/performanceAnalysis';
+import { withProfileWeight, fitnessEvidence, goalAnalysis, guideSafety, referenceRequirements, referenceValue, rangeStatus, sameReference } from '../../shared/performanceAnalysis';
 
 const date = Date.UTC(2026, 8, 1);
 const week = 7 * 86400000;
@@ -190,4 +190,14 @@ it('checks the latest performance against the explicit task target and expires i
   expect(fitnessEvidence(changed, points, date).status).toBe('unmeasured');
   const stopped = { ...goal, records: [...goal.records, record(0, 1, { values: {}, healthStatus: 'stopped' })] };
   expect(fitnessEvidence(stopped, points, date + week)).toMatchObject({ status: 'interrupted', point: null });
+});
+
+
+test('linked weight goals use dated profile values and reflect corrections and deletion without duplicating tests', () => {
+  const goal = { metric: 'bodyWeight', measurementSource: 'profile', records: [{ values: { bodyWeight: 99 } }] };
+  const first = { date: '2026-01-03', values: { weight: 79 } };
+  const second = { date: '2026-01-06', values: { weight: 78 } };
+  expect(withProfileWeight(goal, [first, second]).records.map(record => record.values.bodyWeight)).toEqual([79, 78]);
+  expect(withProfileWeight(goal, [{ ...second, values: { weight: 77.5 } }]).records.map(record => record.values.bodyWeight)).toEqual([77.5]);
+  expect(goal.records).toEqual([{ values: { bodyWeight: 99 } }]);
 });

@@ -222,6 +222,7 @@ export default {
         ...planGoalContext({ ...this.plan, objective: this.goalLabel || this.plan.objective }),
         id: goalId,
         ...(template.metric === 'bodyWeight' ? {
+          measurementSource: this.protocol === template.protocol ? 'profile' : 'reference',
           weightDirection: this.weightDirection,
           tolerance: this.weightDirection && typeof this.weightTolerance === 'number' ? this.weightTolerance : null,
           name: this.weightDirection === -1 ? 'Gewicht reduzieren' : this.weightDirection === 1 ? 'Gewicht zulegen' : template.name

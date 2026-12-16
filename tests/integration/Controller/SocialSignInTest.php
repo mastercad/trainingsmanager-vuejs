@@ -99,6 +99,11 @@ final class SocialSignInTest extends ApiTestCase
 
         $link = $client->request('POST', $endpoint . '/link', $account)->toArray();
         parse_str((string) parse_url($link['url'], PHP_URL_QUERY), $params);
+        $failedLink = $client->request('GET', $endpoint . '/callback?state=' . $params['state']);
+        self::assertSame('/profil?' . $provider . '=failed', $failedLink->getHeaders(false)['location'][0]);
+
+        $link = $client->request('POST', $endpoint . '/link', $account)->toArray();
+        parse_str((string) parse_url($link['url'], PHP_URL_QUERY), $params);
         $callback = $client->request('GET', $endpoint . '/callback?code=test&state=' . $params['state']);
         self::assertSame('/profil?' . $provider . '=linked', $callback->getHeaders(false)['location'][0]);
         $client->request('POST', $endpoint . '/finish');

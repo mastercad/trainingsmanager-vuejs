@@ -63,8 +63,8 @@
     <h2 id="calendar-week-heading">
       {{ dateLabel(start) }} bis {{ dateLabel(days[6].date) }}
     </h2>
-    <p v-if="plan && !active">
-      Vorschau für {{ plan.name }}. Die Termine werden beim Aktivieren eingeplant.
+    <p v-if="occurrences.some(entry => entry.preview)">
+      Termine mit dem Hinweis „Vorschau“ werden erst beim Aktivieren des Plans eingeplant.
     </p>
     <template v-if="!plan">
       <p>{{ programs.length ? 'Wähle einen Plan für eine Vorschau oder aktiviere ihn, um deine Termine hier zu sehen.' : 'Lege einen Trainingsplan mit Trainingstagen an, damit hier deine Termine erscheinen.' }}</p>
@@ -98,7 +98,7 @@
               :key="entry.unit.id"
             >
               <strong>{{ entry.unit.name }}</strong>
-              <span v-if="active">{{ occurrenceStatusLabels[occurrenceStatus(entry, today)] }}</span>
+              <span>{{ entry.preview ? 'Vorschau' : occurrenceStatusLabels[occurrenceStatus(entry, today)] }}</span>
               <app-link
                 v-if="canEdit(entry)"
                 class="tm-button tm-outline"
@@ -145,8 +145,19 @@ export default {
       return blockWeekDate(this.today, this.weekOffset, -offset);
     },
     occurrences() {
-      return calendarOccurrences(this.plan, this.active ? this.history : [], this.start,
-        blockWeekDate(this.start, 1), this.active ? this.today : this.start, this.active ? this.versions : []);
+      const end = blockWeekDate(this.start, 1);
+      if (this.active) return calendarOccurrences(this.plan, this.history, this.start, end, this.today, this.versions);
+      const historicalEnd = end < this.today ? end : this.today;
+      const past = this.start < historicalEnd
+        ? calendarOccurrences(this.plan, this.history, this.start, historicalEnd, this.today, this.versions) : [];
+      const previewStart = this.start > this.today ? this.start : this.today;
+      const todayResults = this.start <= this.today && this.today < end
+        ? calendarOccurrences(this.plan, this.history, this.today, blockWeekDate(this.today, 0, 1), this.today)
+          .filter(entry => entry.result) : [];
+      const future = previewStart < end ? calendarOccurrences(this.plan, [], previewStart, end, this.today)
+        .filter(entry => !todayResults.some(result => result.date === entry.date && result.unit.id === entry.unit.id))
+        .map(entry => ({ ...entry, preview: true })) : [];
+      return [...past, ...todayResults, ...future];
     },
     days() {
       return Array.from({ length: 7 }, (_, index) => {

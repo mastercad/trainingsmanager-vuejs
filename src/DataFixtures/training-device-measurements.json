@@ -1,10 +1,12 @@
 {
   "Gewicht (kg)": {
+    "role": "load",
     "min": 0,
     "max": 9999,
     "unit": "kg"
   },
   "Gewicht pro Hantel (kg)": {
+    "role": "load",
     "min": 0,
     "max": 9999,
     "unit": "kg"
@@ -70,6 +72,7 @@
     "unit": "Stufe"
   },
   "Geschwindigkeit (km/h)": {
+    "role": "pace",
     "min": 0,
     "max": 100,
     "unit": "km/h"
@@ -80,6 +83,7 @@
     "unit": "%"
   },
   "Schlagfrequenz (S/min)": {
+    "role": "outcome",
     "min": 0,
     "max": 500,
     "unit": "Schläge/min"
@@ -117,6 +121,7 @@
     "unit": "cm"
   },
   "Kurbeldrehzahl (U/min)": {
+    "role": "outcome",
     "min": 0,
     "max": 500,
     "unit": "U/min"
@@ -161,6 +166,7 @@
     "unit": "Rastposition"
   },
   "Gewicht": {
+    "role": "load",
     "min": 0,
     "max": 9999,
     "unit": "kg"
