@@ -9,4 +9,10 @@
 
 Beim Release liest der Trainingsmanager `SSO_GOOGLE_CLIENT_ID` und `SSO_GOOGLE_CLIENT_SECRET` aus der geschützten Serverkonfiguration. Beim Google-Client muss `https://trainingsmanager.org/api/auth/google/callback` als Weiterleitungs-URI eingetragen sein.
 
-Für einen lokalen Test festlegen, welche Kaderblick-Instanz der Browser öffnet (`KADERBLICK_SSO_ORIGIN`) und welche Adresse der PHP-Container für den Austausch erreicht (`KADERBLICK_SSO_EXCHANGE_ORIGIN`). Die zweite Adresse verwendet denselben Kaderblick-Backendstand und dieselbe Sitzungskonfiguration wie die Browserinstanz. Auf dieser Kaderblick-Instanz beim Frontend-Start `VITE_TRAININGS_MANAGER_SSO_ORIGIN` auf den lokalen Trainingsmanager setzen und im Trainingsmanager `KADERBLICK_SSO_ENABLED=1` konfigurieren. Mit `docker compose -f docker-compose.yml -f docker-compose.sso.local.yml up -d php-fpm` nutzt der Trainingsmanager das lokale Kaderblick-Docker-Netz für den Austausch. Bei einer abweichenden Kaderblick-Compose-Instanz lässt sich der Netzwerkname über `KADERBLICK_LOCAL_NETWORK` setzen. Der produktive Trainingsmanager verwendet die Kaderblick-Live-Instanz.
+Für lokale Tests muss Kaderblicks Vite-Frontend die Rücksprungadresse beim Start erhalten. Im Kaderblick-Verzeichnis `frontend/` den Entwicklungsserver so starten:
+
+```sh
+VITE_TRAININGS_MANAGER_SSO_ORIGIN=http://localhost:58000 npm run dev -- --host localhost --port 5173 --strictPort
+```
+
+Im Trainingsmanager-Verzeichnis bindet `docker compose -f docker-compose.yml -f docker-compose.sso.local.yml up -d php-fpm` den PHP-Dienst an Kaderblicks Docker-Netz und aktiviert die Anmeldung. Der Browser öffnet standardmäßig `http://localhost:5173`, der PHP-Dienst verwendet `http://api` im gemeinsamen Netz. Bei abweichendem Vite-Port `KADERBLICK_SSO_ORIGIN` entsprechend setzen. Ein abweichender Docker-Netzname lässt sich über `KADERBLICK_LOCAL_NETWORK` setzen. Der produktive Trainingsmanager verwendet die Kaderblick-Live-Instanz.

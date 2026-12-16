@@ -2,7 +2,7 @@ services:
   php-fpm:
     environment:
       KADERBLICK_SSO_ENABLED: '1'
-      KADERBLICK_SSO_ORIGIN: ${KADERBLICK_SSO_ORIGIN:-http://localhost:8080}
+      KADERBLICK_SSO_ORIGIN: ${KADERBLICK_SSO_ORIGIN:-http://localhost:5173}
       KADERBLICK_SSO_EXCHANGE_ORIGIN: http://api
     networks:
       - default
