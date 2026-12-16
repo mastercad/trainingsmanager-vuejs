@@ -57,10 +57,10 @@ jobs:
           npx playwright install --with-deps chromium
           npm run dev
           export TRAINING_E2E_CHROME="$(node -p "require('playwright').chromium.executablePath()")"
+          docker compose exec -T php-fpm php bin/console --env=test app:initialize-training-catalog --no-interaction
           export TRAINING_E2E_SPEC=tests/browser/workout-backend.spec.js
           bash tests/browser/run-admin-backend.sh tests/browser/kaderblick-link-backend.spec.js
           TRAINING_E2E_SIGN_IN=1 TRAINING_E2E_GOOGLE_ID=browser-test TRAINING_E2E_GOOGLE_SECRET=browser-test TRAINING_E2E_SPEC=tests/browser/social-sign-in.spec.js bash tests/browser/run-admin-backend.sh
-          docker compose exec -T php-fpm php bin/console --env=test app:initialize-training-catalog --no-interaction
           docker compose exec -T php-fpm php bin/console --env=test cache:pool:clear cache.rate_limiter --no-interaction
           TRAINING_E2E_SPEC='planning-backend.spec.js|training-profile-backend.spec.js' bash tests/browser/run-admin-backend.sh
 
