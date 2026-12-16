@@ -21,6 +21,7 @@ export default {
   saveSensors(goal, revision, updates, removed) {
     return axios.put(endpoint + '/goals/' + goal + '/sensors', { revision, updates, removed });
   },
+  loadEvidence() { return axios.get(endpoint + '/load-evidence'); },
   load() { return axios.get(endpoint); },
   save(revision, document) { return axios.put(endpoint, { revision, document }); }
 };

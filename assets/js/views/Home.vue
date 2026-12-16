@@ -1564,6 +1564,8 @@
                       </label>
                     </div>
                     <training-measurement-fields
+                      :show-response="false"
+                      :show-rest="currentSetNumber > 1"
                       :kind="currentMeasurementKind"
                       :values="performed.analysis ?? {}"
                       :catalog="catalog"
@@ -1571,6 +1573,20 @@
                       @update="performed.analysis = $event"
                     />
                   </details>
+                  <label v-if="!secondsLeft">
+                    Wie war die Belastung bei diesem Satz?
+                    <select
+                      :value="performed.analysis?.response ?? ''"
+                      @change="performed.analysis = { ...performed.analysis, response: $event.target.value || null }"
+                    >
+                      <option value="">Optional</option>
+                      <option
+                        v-for="(label, value) in loadResponses"
+                        :key="value"
+                        :value="value"
+                      >{{ label }}</option>
+                    </select>
+                  </label>
                   <div class="tm-record-actions">
                     <div>
                       <span>Ziel: {{ beginnerWorkout ? beginnerMeasure(currentExercise) : measureText(currentExercise) }}<template v-if="currentExercise.weight"> · {{ formatNumber(currentExercise.weight) }} kg</template></span>
@@ -1898,6 +1914,13 @@
             </app-link>
           </div>
         </section>
+        <training-load-evidence
+          v-if="workspaceReady && !historyProgram && historyEntries.length"
+          :goals="performanceGoals"
+          :history="historyEntries"
+          :now="now"
+          :revision="revision"
+        />
         <performance-analysis
           v-if="workspaceReady"
           ref="historyPerformance"
@@ -2163,6 +2186,8 @@ import { isTreadmill, treadmillStart, validTreadmillPhases, workoutStartCue } fr
 import { currentWorkoutSet, defaultsForSet, estimateWorkoutMinutes, measureText, plannedWorkoutSets, targetDuration } from '../shared/workoutSets';
 import TrainingMeasurementFields from '../components/TrainingMeasurementFields.vue';
 import { comparisonGroup } from '../shared/trainingComparison';
+import TrainingLoadEvidence from '../components/TrainingLoadEvidence.vue';
+import { loadResponses } from '../shared/loadEvidenceLabels';
 import PerformanceAnalysis from '../components/PerformanceAnalysis.vue';
 import TrainingComparison from '../components/TrainingComparison.vue';
 import ExerciseProgress from '../components/ExerciseProgress.vue';
@@ -2174,7 +2199,7 @@ import ExerciseMuscleLoads from '../components/ExerciseMuscleLoads.vue';
 import WorkoutMuscleBalance from '../components/WorkoutMuscleBalance.vue';
 import { exercisePreview, exerciseSteps } from '../shared/exerciseMedia';
 import { entriesForProgram, exercisePurpose, exerciseReplacements } from '../shared/planProgress';
-import { isProgramReady, newProgram, planItem, validPrescription } from '../shared/workoutPlans';
+import { isProgramReady, newProgram, planItem, validPrescription, validRecordedRest } from '../shared/workoutPlans';
 import { goalProgress, filterTrainingHistory, repetitions, trainingWeek, trainingWeeks } from '../shared/trainingProgress';
 import ExerciseEquipment from '../components/ExerciseEquipment.vue';
 import { equipmentAlternatives } from '../shared/exerciseEquipment';
@@ -2205,7 +2230,7 @@ function initialWorkspace() {
 
 export default {
   name: 'HomeView',
-  components: { TreadmillPhases, BeginnerGuide, ExerciseEquipment, ExerciseFilter, PlanWorkspace, ExercisePrescription, ExerciseProgress, PerformanceAnalysis, TrainingComparison, TrainingMeasurementFields, TrainingBlockProgress, WorkoutSetEditor, ExerciseSteps, ExerciseMuscleLoads, WorkoutMuscleBalance },
+  components: { TrainingLoadEvidence, TreadmillPhases, BeginnerGuide, ExerciseEquipment, ExerciseFilter, PlanWorkspace, ExercisePrescription, ExerciseProgress, PerformanceAnalysis, TrainingComparison, TrainingMeasurementFields, TrainingBlockProgress, WorkoutSetEditor, ExerciseSteps, ExerciseMuscleLoads, WorkoutMuscleBalance },
   async beforeRouteLeave(to, from, next) {
     if (!this.authenticated && this.guestWorkoutPending) await this.guestWorkoutPending;
     if (this.hasUnsavedChanges && !this.storageConflict) await this.persist(true);
@@ -2230,6 +2255,8 @@ export default {
       trainingHero,
       confirmFinish: false,
       intervalStartedAt: null,
+      intervalCapturedAt: null,
+      previousTimedInterval: null,
       catalog: [],
       libraryGoals,
       selectedGoals: [],
@@ -2246,6 +2273,7 @@ export default {
       conflictError: '',
       conflictDecisions: {},
       conflictSides: [{ key: 'local', label: 'Meine Änderungen' }, { key: 'remote', label: 'Anderes Gerät' }],
+      loadResponses,
       workspaceReady: false,
       workspaceAdmin: false,
       historyQuery: '',
@@ -2624,7 +2652,8 @@ export default {
     },
     currentSetNumber() { return this.currentStep?.position ?? 0; },
     canLogSet() {
-      return this.intervalStartedAt === null && (this.currentExercise?.duration == null || this.durationMeasured) && this.validTreadmillLog && validPrescription({ ...this.performed, sets: 1, rest: 0 });
+      return this.intervalStartedAt === null && (this.currentExercise?.duration == null || this.durationMeasured) && this.validTreadmillLog && validRecordedRest(this.performed.analysis?.restBefore)
+        && validPrescription({ ...this.performed, sets: 1, rest: 0 });
     },
     targetSets() { return plannedWorkoutSets(this.session).length; },
     canFinishWorkout() {
@@ -3348,6 +3377,7 @@ export default {
     resetPerformed() {
       this.workoutHelp = false;
       this.intervalStartedAt = null;
+      this.intervalCapturedAt = null;
       this.performed = defaultsForSet(this.session, this.currentStep);
       if (this.currentTreadmill) this.performed.duration = '';
       this.durationMeasured = false;
@@ -3365,11 +3395,20 @@ export default {
     startInterval() {
       this.now = Date.now();
       this.intervalStartedAt = this.now;
+      const previous = this.previousTimedInterval;
+      if (previous?.session === this.session && this.currentSetNumber > 1
+        && previous.slot === this.session.logs.at(-1)?.slot
+        && previous.slot.split(':')[0] === this.currentStep.id.split(':')[0]
+        && this.performed.analysis?.restBefore == null) {
+        const seconds = Math.round((this.now - previous.endedAt) / 1000);
+        if (seconds >= 0 && seconds <= 86400) this.performed.analysis = { ...this.performed.analysis, restBefore: seconds };
+      }
       this.focusWorkoutAction();
     },
     captureInterval() {
       this.now = Date.now();
       this.performed.duration = Math.max(1, Math.min(86400, this.intervalElapsed));
+      this.intervalCapturedAt = this.now;
       this.durationMeasured = true;
       this.intervalStartedAt = null;
       this.focusWorkoutAction();
@@ -3377,6 +3416,9 @@ export default {
     logSet() {
       const set = this.currentStep;
       if (!set || !this.canLogSet) return;
+      this.previousTimedInterval = this.intervalCapturedAt == null ? null : {
+        session: this.session, slot: set.id, endedAt: this.intervalCapturedAt
+      };
       this.session.logs.push({
         ...this.performed, name: set.exercise.name, slot: set.id,
         analysis: {
@@ -3394,6 +3436,7 @@ export default {
     },
     skipSet() {
       if (!this.currentStep) return;
+      this.previousTimedInterval = null;
       this.session.skipped.push(this.currentStep.id);
       this.session.restUntil = null;
       this.confirmFinish = false;
@@ -3408,6 +3451,7 @@ export default {
     },
     undoSet() {
       if (!this.session.logs.length) return;
+      this.previousTimedInterval = null;
       const { reps, weight, effort, duration, distance, treadmillPhases, analysis } = this.session.logs.pop();
       this.resetPerformed();
       if (treadmillPhases) this.treadmillPhases = treadmillPhases;

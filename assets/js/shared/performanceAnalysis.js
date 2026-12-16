@@ -150,6 +150,17 @@ export function referenceRequirements(goal, record) {
 
 const disruptedHealth = ['symptoms', 'illness', 'stopped', 'warning'];
 
+function sameIntervalTask(first, second) {
+  const givenTask = record => (record.sections ?? []).map(section => [
+    section.kind ?? null,
+    section.targetSeconds ?? (section.kind === 'recovery' ? section.seconds : null),
+    section.targetMin ?? null,
+    section.targetMax ?? null
+  ]);
+  return JSON.stringify(givenTask(first)) === JSON.stringify(givenTask(second));
+}
+
+
 export function sameReference(goal, first, second) {
   if (!first || !second || rawComparisonMissing(goal, first).length || rawComparisonMissing(goal, second).length
     || disruptedHealth.includes(first.healthStatus) || disruptedHealth.includes(second.healthStatus)) return false;
@@ -165,6 +176,7 @@ export function sameReference(goal, first, second) {
     && (first.protocolVersion ?? 1) === (second.protocolVersion ?? 1)
     && testTextFields.every(field => textTestValue(first, field) === textTestValue(second, field))
     && structured.every(field => numericTestValue(first, field) === numericTestValue(second, field))
+    && sameIntervalTask(first, second)
     && (first.side ?? '') === (second.side ?? '')
     && (referenceValueFields[goal.metric] ?? []).every(field => first.values[field] === second.values[field]);
 }
@@ -328,9 +340,41 @@ export function goalAnalysis(goal, { now = Date.now(), history = [] } = {}) {
   }
 
   const forecastStale = Boolean(forecast && localDayBoundary(forecast.date) < localDayBoundary(now));
-  return { points, side: sideComparison(goal, points, recent), count: daily.length, trend, delta, tolerance, effort, reserve,
+  return { points, comparisonPoints: segment, side: sideComparison(goal, points, recent), count: daily.length, trend, delta, tolerance, effort, reserve,
     recovery, effortIncrease, reservesDecline, forecast: forecastStale ? null : forecast, forecastStale, forecastValidation, comparisonMissing, alignedPeriods };
 
+}
+
+export function fitnessEvidence(goal, points, now) {
+  const version = goal.protocolVersions?.at(-1)?.version ?? 1;
+  // Reference records store calendar dates at noon UTC, even when entered earlier that day.
+  const today = new Date(now);
+  const dayNumber = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / day);
+  const ageInDays = date => dayNumber - Math.floor(date / day);
+  const currentProtocol = entry => ageInDays(entry.date) >= 0 && (entry.protocolVersion ?? 1) === version;
+  const point = points.findLast(currentProtocol);
+  const latestAttempt = goal.records.filter(currentProtocol)
+    .reduce((latest, entry) => !latest || entry.date >= latest.date ? entry : latest, null);
+  if (latestAttempt && disruptedHealth.includes(latestAttempt.healthStatus) && (!point || latestAttempt.date >= point.date)) {
+    return { status: 'interrupted', point: point?.id === latestAttempt.id ? point : null,
+      ageDays: ageInDays(latestAttempt.date) };
+  }
+  if (!point) return { status: 'unmeasured' };
+
+  const base = { point, ageDays: ageInDays(point.date) };
+  const missing = referenceRequirements(goal, point);
+  if (missing.length) return { ...base, status: 'incomplete', missing };
+  if (!point.conditions?.trim() && !testTextFields.some(field => textTestValue(point, field))) {
+    return { ...base, status: 'incomplete', missing: ['Bedingungen oder Messaufbau'] };
+  }
+  if (!Number.isInteger(goal.validForDays)) return { ...base, status: 'undated' };
+  if (base.ageDays >= goal.validForDays) return { ...base, status: 'expired' };
+
+  const direction = goalMetric(goal).direction;
+  const targetReached = direction && Number.isFinite(goal.target)
+    ? (point.value - goal.target) * direction >= 0
+    : null;
+  return { ...base, status: 'documented', targetReached };
 }
 
 export function rangeStatus(range, value) {

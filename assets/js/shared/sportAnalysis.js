@@ -177,11 +177,14 @@ export function blockReview(goal, history, catalog, now = Date.now()) {
   const after = review.followUpId ? followUps.find(point => point.id === review.followUpId) : followUps[0];
   const change = after ? after.value - baseline.value : null;
   const direction = goalMetric(goal).direction;
+  const outcome = change === null || direction === 0 || !Number.isFinite(goal.tolerance)
+    ? null
+    : Math.abs(change) <= goal.tolerance ? 'within' : change * direction > 0 ? 'improved' : 'declined';
   const before = blockStimulus(history, profiles, review, from - (to - from), from);
   const current = blockStimulus(history, profiles, review, from, to);
   return { before, current, baseline, after, followUps, change, complete: now >= to,
     targetMet: current.amount >= review.target,
-    result: change == null ? null : Math.abs(change) <= goal.tolerance || direction === 0 ? 'within' : change * direction > 0 ? 'improved' : 'declined' };
+    result: outcome };
 }
 
 export function relatedReference(goal, other, reviewResult) {

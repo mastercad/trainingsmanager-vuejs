@@ -49,6 +49,7 @@ test('recording stays reachable while viewing instructions and accepts changed v
 
 test('cardio records seconds and optional metres and never displays repetitions', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('isAuthenticated', 'true'));
+  await page.clock.install();
   const workout = {
     name: 'Intervalle', startedAt: Date.now() - 15000, restUntil: null, logs: [], skipped: [],
     items: [{ id: 'catalog-12', name: 'Air-Bike-Intervalle', area: 'Allgemein', equipment: 'Air Bike',
@@ -76,6 +77,18 @@ test('cardio records seconds and optional metres and never displays repetitions'
   await page.getByLabel('Strecke (m), optional', { exact: true }).fill('82.5');
   await page.getByRole('button', { name: 'Durchgang erfassen' }).click();
   await expect.poll(() => saved?.session?.logs[0]).toMatchObject({ reps: null, duration: 26, distance: 82.5 });
+  await page.clock.fastForward(42000);
+  await page.getByRole('button', { name: 'Pause beenden' }).click();
+  await page.getByRole('button', { name: 'Zeit starten' }).click();
+  await page.clock.fastForward(30000);
+  await page.getByRole('button', { name: 'Gemessene Zeit übernehmen' }).click();
+  const pause = page.getByLabel('Tatsächliche Pause vor diesem Satz oder Durchgang (s, optional)');
+  if (!(await pause.isVisible())) await page.getByText('Dauer, Strecke und Anstrengung', { exact: true }).click();
+  expect(Number(await pause.inputValue())).toBeGreaterThanOrEqual(42);
+  expect(Number(await pause.inputValue())).toBeLessThan(60);
+  await pause.fill('43');
+  await page.getByRole('button', { name: 'Durchgang erfassen' }).click();
+  await expect.poll(() => saved?.session?.logs[1]?.analysis.restBefore).toBe(43);
 });
 
 test('treadmill records chronological settings, blocks invalid offsets and shows them after reload', async ({ page }) => {

@@ -1,5 +1,19 @@
 <template>
   <div class="tm-fields">
+    <label v-if="showResponse">
+      Wie war dieser Satz oder Durchgang?
+      <select
+        :value="values.response ?? ''"
+        @change="$emit('update', { ...values, response: $event.target.value || null })"
+      >
+        <option value="">Ohne Rückmeldung</option>
+        <option
+          v-for="(label, value) in loadResponses"
+          :key="value"
+          :value="value"
+        >{{ label }}</option>
+      </select>
+    </label>
     <label v-if="groups.length">
       Trainingsbereich (optional)
       <select
@@ -24,6 +38,17 @@
         <option value="cycle">Rad / Ergometer</option>
       </select>
     </label>
+    <label v-if="showRest">
+      Tatsächliche Pause vor diesem Satz oder Durchgang (s, optional)
+      <input
+        type="number"
+        min="0"
+        max="86400"
+        step="1"
+        :value="values.restBefore ?? ''"
+        @input="update(restField, $event.target)"
+      >
+    </label>
     <label
       v-for="field in fields"
       :key="field.key"
@@ -42,6 +67,7 @@
 </template>
 
 <script>
+import { loadResponses } from '../shared/loadEvidenceLabels';
 import { catalogueMovementOptions } from '../shared/muscleLoad';
 
 const context = { key: 'execution', label: 'Ausführung oder Geräteeinstellung (optional)' };
@@ -52,9 +78,12 @@ export default {
     kind: { type: String, required: true },
     values: { type: Object, required: true },
     catalog: { type: Array, default: () => [] },
-    chooseGroup: { type: Boolean, default: false }
+    chooseGroup: { type: Boolean, default: false },
+    showResponse: { type: Boolean, default: true },
+    showRest: { type: Boolean, default: true }
   },
   emits: ['update'],
+  data: () => ({ loadResponses, restField: { key: 'restBefore', max: 86400 } }),
   computed: {
     groups() {
       if (!this.chooseGroup) return [];

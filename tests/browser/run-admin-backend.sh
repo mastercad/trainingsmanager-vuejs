@@ -74,4 +74,4 @@ TRAINING_ADMIN_E2E_URL="$origin" TRAINING_E2E_URL="$origin" \
   TRAINING_ADMIN_E2E_USER="${TRAINING_ADMIN_E2E_USER:-test@example.com}" \
   TRAINING_ADMIN_E2E_PASSWORD="$TRAINING_ADMIN_E2E_PASSWORD" \
   TRAINING_E2E_CHROME="${TRAINING_E2E_CHROME:-/usr/bin/google-chrome}" \
-  nice -n 12 npm run test:e2e -- tests/browser/admin-backend.spec.js --workers=1 "$@"
+  nice -n 12 npm run test:e2e -- "${TRAINING_E2E_SPEC:-tests/browser/admin-backend.spec.js}" --workers=1 "$@"

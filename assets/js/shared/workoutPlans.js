@@ -56,6 +56,10 @@ export function prescriptionErrors(exercise) {
   return errors;
 }
 
+export function validRecordedRest(seconds) {
+  return seconds == null || (Number.isInteger(seconds) && seconds >= 0 && seconds <= 86400);
+}
+
 export function validPrescription(exercise) {
   return Object.keys(prescriptionErrors(exercise)).length === 0;
 }

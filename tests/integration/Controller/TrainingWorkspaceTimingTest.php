@@ -158,6 +158,10 @@ final class TrainingWorkspaceTimingTest extends ApiTestCase
         $saved['document']['session']['logs'][0]['treadmillPhases'][1]['incline'] = 1;
         $saved['document']['session']['logs'][0]['duration'] = 33;
         $saved['document']['session']['logs'][0]['distance'] = null;
+        $second = $saved['document']['session']['logs'][0];
+        $second['slot'] = '0:2';
+        $second['analysis']['restBefore'] = 43;
+        $saved['document']['session']['logs'][] = $second;
         $client->request('PUT', '/api/training-workspace', $options + ['json' => $saved]);
         self::assertResponseStatusCodeSame(200);
 
@@ -208,7 +212,10 @@ final class TrainingWorkspaceTimingTest extends ApiTestCase
         self::assertSame([], $removed['activities']);
         self::assertSame([$activity['id']], $removed['removed']);
 
-        $corrected = $client->request('GET', '/api/training-workspace', $options)->toArray()['document']['session']['logs'][0];
+        $logs = $client->request('GET', '/api/training-workspace', $options)->toArray()['document']['session']['logs'];
+        $corrected = $logs[0];
+        self::assertArrayNotHasKey('restBefore', $corrected['analysis']);
+        self::assertSame(43, $logs[1]['analysis']['restBefore']);
         self::assertSame(33, $corrected['duration']);
         self::assertNull($corrected['distance']);
         self::assertSame(132, $corrected['analysis']['heartRate']);
@@ -218,6 +225,9 @@ final class TrainingWorkspaceTimingTest extends ApiTestCase
     public function testPlanObjectiveAndReferenceStayConnectedAfterReloadAndArchiving(): void
     {
         $client = self::createClient();
+        $path = '/api/training-workspace/load-evidence';
+        $client->request('GET', $path);
+        self::assertResponseStatusCodeSame(401);
         $email = 'plan-link-' . bin2hex(random_bytes(6)) . '@example.com';
         $password = 'Lange Beispiel-Passphrase 123';
         $client->request('POST', '/api/account/register', [
@@ -265,6 +275,7 @@ final class TrainingWorkspaceTimingTest extends ApiTestCase
             'protocol' => 'Gleiche Vorgabe',
             'tolerance' => null,
             'target' => null,
+            'validForDays' => 14,
             'exerciseIds' => [$item['id']],
             'records' => [],
         ];
@@ -280,7 +291,15 @@ final class TrainingWorkspaceTimingTest extends ApiTestCase
             'plannedItems' => [$item],
             'incomplete' => false,
             'skipped' => [],
-            'logs' => [['slot' => '0:1', 'name' => $item['name'], 'reps' => 5, 'weight' => 0]]
+            'logs' => [
+                [
+                    'slot' => '0:1',
+                    'name' => $item['name'],
+                    'reps' => 5,
+                    'weight' => 0,
+                    'analysis' => ['kind' => 'strength', 'execution' => 'Gleiche Stufe', 'response' => 'manageable']
+                ]
+            ]
         ];
         $document = [
             'plan' => ['name' => 'Mein Training', 'items' => []],
@@ -301,6 +320,13 @@ final class TrainingWorkspaceTimingTest extends ApiTestCase
         self::assertSame('plan-a', $saved['document']['history'][0]['programId']);
         self::assertSame($objective, $saved['document']['history'][0]['programObjective']);
         self::assertSame('plan-a', $saved['document']['performanceGoals'][0]['programId']);
+        self::assertSame(14, $saved['document']['performanceGoals'][0]['validForDays']);
+
+        $report = $client->request('GET', $path, $options)->toArray();
+        self::assertSame($item['id'], $report['activities'][0]['exerciseId']);
+        self::assertSame(5, $report['activities'][0]['latestMeasured']['sets'][0]['repetitions']);
+        self::assertSame('manageable', $report['activities'][0]['latestMeasured']['response']);
+        self::assertSame([], $report['activities'][0]['comparableObservations']);
 
         $saved['document']['programs'] = [];
         $saved['document']['activeProgramId'] = null;

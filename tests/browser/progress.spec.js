@@ -96,3 +96,64 @@ test('keeps the movement history connected when the exercise changes', async ({ 
   await expect(comparison).toContainText('1 von 2 erfasst');
   await expect(comparison).toContainText('1 von 1 erfasst');
 });
+
+test('opens the actual workload and shows the evidence for a repeated exposure', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('isAuthenticated', 'true'));
+  const now = Date.now();
+  const exercise = { id: 'catalog-31', name: 'Aufsteigen', sets: 1, reps: 6, weight: 0 };
+  const entry = {
+    startedAt: now - 90000, finishedAt: now - 30000, name: 'Alltagstraining',
+    items: [exercise], logs: [{ slot: '0:1', name: exercise.name, reps: 6, weight: 0 }]
+  };
+  const goal = {
+    id: 'step-test', name: 'Aufsteigen mit festem Aufbau', metric: 'load', discipline: 'strength',
+    exerciseIds: [exercise.id], tolerance: 1, protocol: 'Stufe 20 cm, gleicher Aufbau',
+    records: Array.from({ length: 6 }, (_, index) => ({
+      id: 'attempt-' + index, date: now - (5 - index) * 7 * 86400000,
+      variant: '', conditions: 'Stufe 20 cm', values: { load: index < 3 ? 5 : 8 },
+      details: { standard: 'Kontrolliert', motion: 'Gleiche Stufenhöhe', device: 'Stufe' },
+      extras: { reps: 6, reserve: 1 }
+    }))
+  };
+  await page.route('**/api/training-workspace', route => route.fulfill({ json: {
+    account: { admin: false }, revision: 1, document: {
+      plan: { name: 'Mein Training', items: [] }, session: null, activeProgramId: null,
+      history: [entry], programs: [], weeklyGoal: 0, performanceGoals: [goal]
+    }
+  } }));
+  await page.route('**/api/training-workspace/catalog', route => route.fulfill({ json: [exercise] }));
+  const observation = {
+    at: entry.finishedAt, sessionName: entry.name, recordedSets: 2, plannedSets: 2, exerciseCompleted: true,
+    response: 'manageable', responsesRecorded: 1, sets: [{ repetitions: 6, weight: 0, reserve: 2, context: 'Stufe 20 cm' }, { repetitions: 6, weight: 0, reserve: 2, restBefore: 43, context: 'Stufe 20 cm' }]
+  };
+  await page.route('**/api/training-workspace/load-evidence', route => route.fulfill({ json: {
+    activities: [{ exerciseId: exercise.id, name: exercise.name,
+      latestMeasured: observation, observations: [
+        observation,
+        { ...observation, at: entry.finishedAt - 5000, sessionName: 'Weitere aktuelle Einheit' },
+        ...[8, 10].map(days => ({
+          ...observation, at: now - days * 86400000, sessionName: 'Vorige Einheit',
+          sets: observation.sets.map(set => ({ ...set, weight: 2 }))
+        }))
+      ],
+      comparableObservations: [{ at: now - 86400000, recordedSets: 2, response: 'difficult', responsesRecorded: 1 }] }]
+  } }));
+  await page.goto('/verlauf');
+  const panel = page.getByRole('region', { name: 'Dokumentierte Belastung' });
+  await panel.getByText('Belastung und Belege ansehen').click();
+  await expect(panel.locator('p:visible').filter({ hasText: '1 von 2 erfassten Sätzen oder Durchgängen mit Rückmeldung · Als gut machbar gemeldet' })).toBeVisible();
+  await expect(panel.getByText(/Als zu anstrengend gemeldet/)).toBeVisible();
+  await expect(panel.getByText('Die gemessene Leistung hat sich verbessert.', { exact: false })).toBeVisible();
+  const currentFitness = panel.getByRole('region', { name: 'Leistung aus deinem Training' });
+  await expect(currentFitness).toContainText('Du hast in mindestens einem Satz weniger Zusatzlast bewegt.');
+  await currentFitness.getByText('4 Vergleichspaare ansehen', { exact: true }).click();
+  await expect(currentFitness.locator('details[open] li')).toHaveCount(4);
+  await expect(currentFitness).toContainText('2 Einheiten der letzten sieben Tage und 2 Einheiten der sieben Tage davor.');
+  await expect(currentFitness).toContainText('Erfasste Pausen in den aktuellen Einheiten 43 s.');
+  await currentFitness.getByText('Zugrunde liegende Trainingseinträge', { exact: true }).click();
+  await currentFitness.getByRole('button', { name: /Alltagstraining/ }).click();
+  await expect(panel.getByText(/Pause davor 43 s/).filter({ visible: true })).toBeVisible();
+  await panel.getByText('Messwerte und Testvorgabe ansehen', { exact: true }).click();
+  await expect(panel.getByText(/Im aktuellen Vergleich/)).toHaveCount(6);
+  await expect(panel.getByText('6 Wiederholungen · 0 kg · 2 Wiederholungen in Reserve · Stufe 20 cm').filter({ visible: true })).toHaveCount(1);
+});

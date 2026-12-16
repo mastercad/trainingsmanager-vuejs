@@ -23,7 +23,9 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: check js codestyles
-        run: npm run lint
+        run: |
+          npm run lint
+          git diff --exit-code
 
       - name: check php codestyles
         run: docker compose exec php-fpm php vendor/bin/phpcs
@@ -45,6 +47,15 @@ jobs:
 
       - name: run phpunit tests
         run: docker compose exec php-fpm php bin/phpunit
+
+      - name: Run training browser regression tests
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npm run dev
+          export TRAINING_E2E_CHROME="$(node -p "require('playwright').chromium.executablePath()")"
+          export TRAINING_E2E_SPEC=tests/browser/workout-backend.spec.js
+          bash tests/browser/run-admin-backend.sh
 
       - name: Upload phpunit coverage reports to Codecov
         uses: codecov/codecov-action@v2

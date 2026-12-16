@@ -61,7 +61,6 @@
                 >{{ score }}/10</option></select></label>
               </div>
               <training-measurement-fields
-                v-if="values.analysis"
                 :kind="values.analysis.kind"
                 :values="values.analysis"
                 :catalog="catalog"
@@ -77,7 +76,7 @@
               <button
                 type="submit"
                 class="tm-button tm-primary"
-                :disabled="!validPhases"
+                :disabled="!validPhases || !validRecordedRest(values.analysis.restBefore)"
               >
                 Korrektur speichern
               </button>
@@ -109,7 +108,7 @@ import TrainingMeasurementFields from './TrainingMeasurementFields.vue';
 import TreadmillPhases from './TreadmillPhases.vue';
 import { validTreadmillPhases } from '../shared/treadmill';
 import { measureText } from '../shared/workoutSets';
-import { validPrescription } from '../shared/workoutPlans';
+import { validPrescription, validRecordedRest } from '../shared/workoutPlans';
 
 export default {
   name: 'WorkoutSetEditor',
@@ -126,10 +125,12 @@ export default {
   },
   methods: {
     measureText,
+    validRecordedRest,
     measurementDetails({ analysis }) {
       if (!analysis) return [];
       return [
         analysis.execution,
+        analysis.restBefore == null ? null : 'Pause davor ' + analysis.restBefore + ' s',
         analysis.reserve == null ? null : analysis.reserve + ' Wiederholungen in Reserve',
         analysis.heartRate == null ? null : analysis.heartRate + ' bpm',
         analysis.power == null ? null : analysis.power + ' W',
@@ -140,11 +141,11 @@ export default {
     edit({ reps, weight, effort, duration, distance, treadmillPhases, analysis }, index) {
       this.editing = index;
       this.values = { reps, weight, effort: effort ?? null, ...(duration == null ? {} : { duration, distance: distance ?? null }) };
-      if (analysis) this.values.analysis = { ...analysis };
+      this.values.analysis = analysis ? { ...analysis } : { kind: duration == null ? 'strength' : distance == null ? 'time' : 'cardio' };
       if (treadmillPhases?.length) this.values.treadmillPhases = treadmillPhases.map(phase => ({ ...phase }));
     },
     save(index) {
-      if (!this.validPhases || !validPrescription({ ...this.values, sets: 1, rest: 0 })) return;
+      if (!this.validPhases || !validRecordedRest(this.values.analysis.restBefore) || !validPrescription({ ...this.values, sets: 1, rest: 0 })) return;
       this.$emit('update', index, this.values);
       this.editing = null;
     }

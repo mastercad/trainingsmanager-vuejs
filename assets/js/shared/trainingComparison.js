@@ -7,7 +7,7 @@ const domains = new Map([
 ]);
 
 export function comparisonGroup(profile, item) {
-  if (profile?.measurement === 'cardio') return 'cardio';
+  if ((item?.measurement ?? profile?.measurement) === 'cardio') return 'cardio';
   if (profile?.movement === 'mobility') return 'mobility';
   const styles = profile?.style?.split(', ') ?? [];
   if (styles.includes('Atmung')) return 'breathing';

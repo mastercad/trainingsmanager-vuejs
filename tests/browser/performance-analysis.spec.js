@@ -33,10 +33,19 @@ test('records a reference result and explains the personal comparison range with
   await analysis.getByLabel('Mittlere Leistung (W)').fill('280');
   await analysis.getByLabel('Körpergewicht (kg)').fill('70');
   await analysis.getByLabel('Zeit (s)', { exact: true }).fill('1200');
+  await analysis.getByLabel('Vergleichsbedingungen (optional)').fill('Ergometer A, Stufe 4');
   await analysis.getByLabel('Schlaf vor dem Test').fill('6');
   await analysis.getByLabel('Trainingsblock (optional)').fill('Grundlagenblock');
   await analysis.getByRole('button', { name: 'Messung speichern' }).click();
   await expect(analysis.getByRole('status')).toContainText('Zu wenig Vergleichsdaten');
+
+  const evidence = analysis.getByRole('region', { name: 'Letzter Leistungsnachweis' });
+  await expect(evidence).toContainText('keinen Zeitraum');
+  await evidence.getByText('Prüfzeitraum bearbeiten', { exact: true }).click();
+  await evidence.getByLabel('Wie lange soll ein Test für dich aktuell bleiben?').fill('14');
+  await evidence.getByRole('button', { name: 'Prüfzeitraum speichern' }).click();
+  await expect(evidence).toContainText('belegt die Leistung bei dieser Testaufgabe');
+  await expect.poll(() => document.performanceGoals[0]?.validForDays).toBe(14);
 
   await analysis.getByText('Auswertung mit Guide verstehen', { exact: true }).click();
   await analysis.getByText('Grenzwerte eintragen oder ändern', { exact: true }).click();

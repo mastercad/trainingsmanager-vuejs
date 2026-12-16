@@ -22,3 +22,11 @@ test('requires a decision when the same plan group was changed on both devices',
   expect(mergeWorkspace(comparison, local, remote, { programs: 'local' })).toEqual(local);
   expect(mergeWorkspace(comparison, local, remote, { programs: 'remote' })).toEqual(remote);
 });
+
+test('keeps a local change to the review period while a different field is saved elsewhere', () => {
+  const initial = { ...base, performanceGoals: [{ id: 'one', name: 'Test', records: [] }] };
+  const local = { ...initial, performanceGoals: [{ ...initial.performanceGoals[0], validForDays: 14 }] };
+  const remote = { ...initial, weeklyGoal: 4 };
+  const comparison = compareWorkspace(initial, local, remote);
+  expect(mergeWorkspace(comparison, local, remote, {})).toEqual({ ...remote, performanceGoals: local.performanceGoals });
+});

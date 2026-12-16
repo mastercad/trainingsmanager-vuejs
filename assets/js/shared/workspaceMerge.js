@@ -44,7 +44,7 @@ const comparableGroup = {
   calendar: document => (document.calendarVersions ?? []).map(version => [version.from, version.programId, version.programName ?? null,
     version.units.map(comparableUnit)]),
   performance: document => (document.performanceGoals ?? []).map(goal => [
-    goal.id, goal.discipline, goal.metric, goal.name, goal.protocol, goal.tolerance, goal.target, goal.programId ?? null, goal.programName ?? null, goal.programObjective ?? null,
+    goal.id, goal.discipline, goal.metric, goal.name, goal.protocol, goal.tolerance, goal.target, goal.validForDays ?? null, goal.programId ?? null, goal.programName ?? null, goal.programObjective ?? null,
     goal.customLabel ?? '', goal.customUnit ?? '', goal.customDirection ?? 0,
     (goal.protocolVersions ?? []).map(version => [version.version, version.text, version.at]),
     goal.checkIn ? [goal.checkIn.date, goal.checkIn.status] : null,

@@ -246,6 +246,56 @@
       </p>
       <h3>{{ metric.label }}</h3>
       <p>{{ goal.protocol }}</p>
+      <section aria-label="Letzter Leistungsnachweis">
+        <h4>Was ist für dieses Ziel belegt?</h4>
+        <p v-if="evidence.point">
+          {{ number(evidence.point.value) }} {{ metric.unit }} am {{ dateLabel(evidence.point.date) }}
+          · vor {{ evidence.ageDays }} {{ evidence.ageDays === 1 ? 'Tag' : 'Tagen' }}.
+        </p>
+        <p v-if="evidence.status === 'unmeasured'">
+          Für die aktuelle Testvorgabe liegt kein Messwert vor.
+        </p>
+        <p v-else-if="evidence.status === 'interrupted'">
+          Der letzte Test ist mit einem gesundheitlichen Hinweis erfasst. Er zählt hier als Rohwert.
+        </p>
+        <p v-else-if="evidence.status === 'incomplete'">
+          Für einen belastbaren Nachweis fehlen {{ evidence.missing.join(', ') }}.
+        </p>
+        <p v-else-if="evidence.status === 'undated'">
+          Der Messwert ist datiert. Du hast keinen Zeitraum für die Aktualität dieses Tests festgelegt.
+        </p>
+        <p v-else-if="evidence.status === 'expired'">
+          Der Messwert liegt außerhalb deines Prüfzeitraums von {{ goal.validForDays }} Tagen.
+        </p>
+        <p v-else-if="evidence.targetReached != null">
+          Persönliche Vorgabe {{ number(goal.target) }} {{ metric.unit }}
+          · beim letzten Test {{ evidence.targetReached ? 'erreicht' : 'verfehlt' }}.
+        </p>
+        <p v-else>
+          Der Messwert liegt in deinem Prüfzeitraum und belegt die Leistung bei dieser Testaufgabe.
+        </p>
+        <details>
+          <summary>Prüfzeitraum bearbeiten</summary>
+          <form @submit.prevent="updateGoal({ validForDays: optionalNumber(validForDays) })">
+            <label>Wie lange soll ein Test für dich aktuell bleiben?
+              <input
+                v-model.number="validForDays"
+                type="number"
+                min="1"
+                max="365"
+                step="1"
+              >
+            </label>
+            <p>Trage die Anzahl der Tage bis zur geplanten nächsten Überprüfung ein. Die Frist gilt für diese Testaufgabe.</p>
+            <button
+              type="submit"
+              class="tm-button"
+            >
+              Prüfzeitraum speichern
+            </button>
+          </form>
+        </details>
+      </section>
       <details>
         <summary>Festlegen, welche Änderung für dich zählt</summary>
         <form @submit.prevent="updateGoal({ tolerance: optionalNumber(personalThreshold) })">
@@ -885,7 +935,7 @@ import SportTestDetails from './SportTestDetails.vue';
 import PerformanceBlockReview from './PerformanceBlockReview.vue';
 import { enduranceSections, skillProgress, usesDistance } from '../shared/sportAnalysis';
 import PerformanceGuideRanges from './PerformanceGuideRanges.vue';
-import { disciplines, performanceMetrics, measurementFields, goalMetric, referenceValue, goalAnalysis, sameReference, guideSafety, healthStatuses } from '../shared/performanceAnalysis';
+import { disciplines, performanceMetrics, measurementFields, goalMetric, referenceValue, goalAnalysis, fitnessEvidence, sameReference, guideSafety, healthStatuses } from '../shared/performanceAnalysis';
 
 const protocols = {
   run: 'Strecke, Höhenprofil, Untergrund, Wetter und Zieltempo festhalten.',
@@ -910,7 +960,7 @@ export default {
   emits: ['update'],
   data() {
     return {
-      disciplines, protocols, templates: referenceTemplates, templateChoice: '', reuseChoice: '', attachChoice: '', nextProtocol: '', referenceSetup: false, personalThreshold: null,
+      disciplines, protocols, templates: referenceTemplates, templateChoice: '', reuseChoice: '', attachChoice: '', nextProtocol: '', referenceSetup: false, personalThreshold: null, validForDays: null,
       editingId: null, editingVersion: 1, healthStatus: '', checkInStatus: '', checkInDate: '', healthStatuses, metrics: performanceMetrics, fields: measurementFields,
       loadedSensorActivities: null, draft: { discipline: 'run', metric: 'time', name: '', protocol: '', tolerance: null, target: null, exerciseIds: [], enduranceMeasure: 'speed', customLabel: '', customUnit: '', customDirection: 0 },
       selected: null, values: {}, variant: '', conditions: '', side: '', block: '', effort: null, recovery: null, sleep: null, observation: '',
@@ -950,6 +1000,7 @@ export default {
       const combined = { ...this.sport.extras, ...this.values };
       return !(Number.isFinite(combined.valid) && Number.isFinite(combined.attempts) && combined.valid > combined.attempts);
     },
+    evidence() { return this.goal ? fitnessEvidence(this.goal, this.analysis.points, this.now) : null; },
     analysis() { return this.goal ? goalAnalysis(this.goal, { now: this.now, history: this.history }) : null; },
     safety() { return guideSafety(this.goal, this.now); },
     selectedSensorActivities() {
@@ -1039,7 +1090,10 @@ export default {
     },
     goal: {
       immediate: true,
-      handler(goal) { this.personalThreshold = goal?.tolerance ?? null; }
+      handler(goal) {
+        this.personalThreshold = goal?.tolerance ?? null;
+        this.validForDays = goal?.validForDays ?? null;
+      }
     }
   },
   mounted() { this.resetMeasurement(); },

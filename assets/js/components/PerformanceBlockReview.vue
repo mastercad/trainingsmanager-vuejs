@@ -141,8 +141,8 @@
       </label>
       <p v-if="result.after">
         Referenztest {{ number(result.baseline.value) }} → {{ number(result.after.value) }} {{ metric.unit }} am {{ dateLabel(result.after.date) }}.
-        {{ result.result === 'within' ? 'Änderung innerhalb deiner Vergleichsgrenze.' : result.result === 'improved' ? 'Veränderung in Zielrichtung.' : 'Veränderung entgegen der Zielrichtung.' }}
-        Die Messungen zeigen, was sich während des Blocks verändert hat.
+        {{ outcomeText }}
+        Die Angaben vergleichen zwei Messzeitpunkte. Für die Wirkung der Trainingsänderung wäre ein eigener Nachweis nötig.
       </p>
       <p v-else-if="result.complete">
         Der Blockzeitraum ist beendet. Erfasst ist noch kein Abschlusswert mit derselben Testvorgabe.
@@ -201,6 +201,13 @@ export default {
     savedMinutes() { return ['run', 'cycle', 'endurance'].includes(this.activeReview?.focus); },
     valid() { return this.baselineValid && !!this.draft.focus && this.draft.to > this.draft.from && this.draft.target > 0
       && !!this.draft.observation && !!this.draft.change; },
+    outcomeText() {
+      if (this.result?.result === 'within') return 'Die Differenz liegt innerhalb deiner Vergleichsgrenze.';
+      if (this.result?.result === 'improved') return 'Der spätere Messwert liegt jenseits der Vergleichsgrenze in Zielrichtung.';
+      if (this.result?.result === 'declined') return 'Der spätere Messwert liegt jenseits der Vergleichsgrenze entgegen der Zielrichtung.';
+      if (this.metric.direction === 0) return 'Die Messgröße dient der Beobachtung.';
+      return 'Für eine Bewertung der Differenz fehlt die persönliche Vergleichsgrenze.';
+    },
     result() { return blockReview({ ...this.goal, review: this.activeReview }, this.history, this.catalog); },
     related() { return relatedReference(this.goal, this.otherGoals.find(goal => goal.id === this.activeReview?.relatedId), this.result); }
   },

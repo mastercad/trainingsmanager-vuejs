@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\Users;
 use App\Repository\TrainingWorkspaceRepository;
+use App\Service\TrainingLoadEvidence;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use JsonException;
@@ -225,6 +226,22 @@ final class TrainingWorkspaceController
         }
 
         return $next === null ? new JsonResponse(null, 409) : new JsonResponse(['revision' => $next]);
+    }
+
+    #[Route(path: '/api/training-workspace/load-evidence', name: 'training_workspace_load_evidence', methods: ['GET'])]
+    public function loadEvidence(TrainingLoadEvidence $evidence, #[CurrentUser]
+    Users|null $user): JsonResponse
+    {
+        if ($user === null) {
+            return new JsonResponse(null, 401);
+        }
+
+        $document = $this->repository->load($user->getId()->toString())['document'];
+
+        return new JsonResponse(
+            $evidence->summarize($document['history'], $this->repository->catalog(), $document['calendarVersions'] ?? []),
+            headers: ['Cache-Control' => 'no-store']
+        );
     }
 
     #[Route(path: '/api/training-workspace', name: 'training_workspace_read', methods: ['GET'])]
@@ -622,6 +639,7 @@ final class TrainingWorkspaceController
                 || ! $this->performanceText($goal['protocol'] ?? null, 240)
                 || (($goal['tolerance'] ?? null) !== null && ! $this->performanceNumber($goal['tolerance'], 0.01, 10000))
                 || (($goal['target'] ?? null) !== null && ! $this->performanceNumber($goal['target'], -1000000, 1000000))
+                || (isset($goal['validForDays']) && (! is_int($goal['validForDays']) || $goal['validForDays'] < 1 || $goal['validForDays'] > 365))
                 || ! $this->validPerformanceRanges($goal['ranges'] ?? [])
                 || ! $this->validProtocolVersions($goal['protocolVersions'] ?? [], $goal['protocol'])
                 || ! $this->validHealthCheckIn($goal['checkIn'] ?? null)
@@ -1104,9 +1122,11 @@ final class TrainingWorkspaceController
         $group = $analysis['group'] ?? null;
         $execution = $analysis['execution'] ?? null;
         if (
-            array_diff(array_keys($analysis), ['kind', 'group', 'execution', 'discipline', ...array_keys($limits)]) !== []
+            array_diff(array_keys($analysis), ['kind', 'group', 'execution', 'discipline', 'response', 'restBefore', ...array_keys($limits)]) !== []
             || (isset($analysis['discipline']) && ($analysis['kind'] !== 'cardio' || ! in_array($analysis['discipline'], ['run', 'cycle'], true)))
             || ($group !== null && (! is_string($group) || preg_match('/^(?:[a-z-]{1,32}|custom-[a-f0-9]{24})$/D', $group) !== 1))
+            || (isset($analysis['restBefore']) && ! $this->integer($analysis['restBefore'], 0, 86400))
+            || (isset($analysis['response']) && ! in_array($analysis['response'], ['manageable', 'difficult', 'uncertain'], true))
             || ($execution !== null && (! is_string($execution) || mb_strlen($execution) > 120))
         ) {
             return false;

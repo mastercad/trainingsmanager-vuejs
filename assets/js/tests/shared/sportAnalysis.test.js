@@ -46,6 +46,8 @@ it('checks logged exposure against the block plan and compares a compatible endp
   };
   expect(blockReview(goal, [workout('2026-11-26', 170), workout('2026-12-03', 180), workout('2026-12-04', 190)], [], date('2026-12-10')))
     .toMatchObject({ before: { amount: 10 }, current: { amount: 20, sessions: 2 }, targetMet: true, result: 'improved', change: 15 });
+  expect(blockReview({ ...goal, tolerance: null }, [], [], date('2026-12-10')))
+    .toMatchObject({ change: 15, after: { id: 'b' }, result: null });
 });
 
 it('includes newly classified endurance exercises only in the selected activity', () => {

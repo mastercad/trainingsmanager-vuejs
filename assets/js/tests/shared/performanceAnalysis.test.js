@@ -1,4 +1,4 @@
-import { goalAnalysis, guideSafety, referenceRequirements, referenceValue, rangeStatus, sameReference } from '../../shared/performanceAnalysis';
+import { fitnessEvidence, goalAnalysis, guideSafety, referenceRequirements, referenceValue, rangeStatus, sameReference } from '../../shared/performanceAnalysis';
 
 const date = Date.UTC(2026, 8, 1);
 const week = 7 * 86400000;
@@ -158,4 +158,27 @@ it('uses only the linked plan for training context, including a replacement outs
     metric: 'load', tolerance: 1, records, programId: 'plan-a', exerciseIds: ['test-exercise']
   }, { history: [entry('plan-a', 'replacement'), entry('plan-b', 'test-exercise'), entry(null, 'test-exercise')] });
   expect(result.alignedPeriods.last.training).toMatchObject({ sessions: 1, sets: 1 });
+});
+
+it('keeps test results visible but starts a fresh comparison when interval recovery changes', () => {
+  const effort = { kind: 'work', seconds: 30, targetSeconds: 30 };
+  const records = Array.from({ length: 6 }, (_, index) => record(0, index, {
+    values: { seconds: index < 3 ? 120 : 105, distance: 400 },
+    sections: [effort, { kind: 'recovery', seconds: index < 3 ? 30 : 60 }, effort]
+  }));
+  const goal = { metric: 'time', tolerance: 1, records };
+  expect(sameReference(goal, records[0], records[3])).toBe(false);
+  expect(goalAnalysis(goal)).toMatchObject({ trend: 'waiting', count: 3, forecast: null });
+  expect(goalAnalysis(goal).points).toHaveLength(6);
+});
+
+it('checks the latest performance against the explicit task target and expires it on the chosen day', () => {
+  const goal = { metric: 'load', discipline: 'strength', target: 20, validForDays: 7, records: [record(22, 0)] };
+  const points = goalAnalysis(goal).points;
+  expect(fitnessEvidence(goal, points, date)).toMatchObject({ status: 'documented', targetReached: true, ageDays: 0 });
+  expect(fitnessEvidence(goal, points, date + week)).toMatchObject({ status: 'expired', ageDays: 7 });
+  const changed = { ...goal, protocolVersions: [{ version: 1 }, { version: 2 }] };
+  expect(fitnessEvidence(changed, points, date).status).toBe('unmeasured');
+  const stopped = { ...goal, records: [...goal.records, record(0, 1, { values: {}, healthStatus: 'stopped' })] };
+  expect(fitnessEvidence(stopped, points, date + week)).toMatchObject({ status: 'interrupted', point: null });
 });
