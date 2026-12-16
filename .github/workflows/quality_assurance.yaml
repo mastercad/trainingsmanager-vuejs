@@ -19,6 +19,9 @@ jobs:
           docker compose exec php-fpm php bin/console doctrine:migrations:migrate -n --allow-no-migration --env=test
           docker compose exec php-fpm php bin/console doctrine:schema:validate -v -n --env=test
 
+      - name: Warm production cache
+        run: docker compose exec php-fpm php bin/console cache:clear --env=prod --no-debug
+
       - name: install npm dependencies
         run: npm ci --legacy-peer-deps
 

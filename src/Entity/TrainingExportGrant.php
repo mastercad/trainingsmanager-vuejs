@@ -8,7 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'training_export_grants')]
-final class TrainingExportGrant
+class TrainingExportGrant
 {
     #[ORM\Id]
     #[ORM\Column(length: 64)]
