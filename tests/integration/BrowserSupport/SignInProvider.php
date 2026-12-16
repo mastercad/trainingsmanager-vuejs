@@ -40,7 +40,7 @@ final class SignInProvider
                 }
             }
 
-            if ($url === 'https://kaderblick.de/api/auth/trainingsmanager/exchange' && $method === 'POST') {
+            if ($url === 'https://api.kaderblick.de/api/auth/trainingsmanager/exchange' && $method === 'POST') {
                 return self::identity('kaderblick', json_decode($options['body'], true, 512, JSON_THROW_ON_ERROR)['code']);
             }
 

@@ -127,7 +127,12 @@ final class SocialSignInTest extends ApiTestCase
     /** @param array<string, mixed> $identity */
     private function mockProvider(string $provider, array $identity): void
     {
-        $remote = new MockHttpClient(static function (string $method, string $url) use ($identity): MockResponse {
+        $remote = new MockHttpClient(static function (string $method, string $url) use ($identity, $provider): MockResponse {
+            if ($provider === 'kaderblick') {
+                self::assertSame('POST', $method);
+                self::assertSame('https://api.kaderblick.de/api/auth/trainingsmanager/exchange', $url);
+            }
+
             if ($url === 'https://oauth2.googleapis.com/token') {
                 return new MockResponse('{"access_token":"google-test-token"}');
             }

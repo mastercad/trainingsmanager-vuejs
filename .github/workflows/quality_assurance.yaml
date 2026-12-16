@@ -49,7 +49,7 @@ jobs:
         run: rm -r coverage
 
       - name: run phpunit tests
-        run: docker compose exec php-fpm php bin/phpunit
+        run: docker compose exec -T php-fpm php -d memory_limit=256M bin/phpunit
 
       - name: Run training browser regression tests
         run: |

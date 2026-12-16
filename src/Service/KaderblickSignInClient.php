@@ -18,6 +18,9 @@ use function strtr;
 
 final class KaderblickSignInClient
 {
+    private const string PRODUCTION_ORIGIN = 'https://kaderblick.de';
+    private const string PRODUCTION_API_ORIGIN = 'https://api.kaderblick.de';
+
     private readonly string $origin;
     private readonly string $exchangeOrigin;
 
@@ -30,8 +33,9 @@ final class KaderblickSignInClient
         #[Autowire('%env(default::KADERBLICK_SSO_EXCHANGE_ORIGIN)%')]
         string|null $configuredExchange = null,
     ) {
-        $this->origin = $this->validateOrigin($configuredOrigin ?: 'https://kaderblick.de');
-        $this->exchangeOrigin = $configuredExchange ? $this->validateOrigin($configuredExchange, true) : $this->origin;
+        $this->origin = $this->validateOrigin($configuredOrigin ?: self::PRODUCTION_ORIGIN);
+        $defaultExchange = $this->origin === self::PRODUCTION_ORIGIN ? self::PRODUCTION_API_ORIGIN : $this->origin;
+        $this->exchangeOrigin = $this->validateOrigin($configuredExchange ?: $defaultExchange, true);
     }
 
     private function validateOrigin(string $origin, bool $exchange = false): string
