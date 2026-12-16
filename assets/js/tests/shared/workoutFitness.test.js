@@ -263,3 +263,18 @@ it('uses the recorded per-device load and does not compare it with a different m
   expect(result.comparable).toHaveLength(1);
   expect(result.comparable[0]).toMatchObject({ at: 1, change: 'higherLoad' });
 });
+
+
+it('compares measured cycling speed by duration and separates readings with another setup or source', () => {
+  const set = (speed, id = '1:8', resistance = 5) => ({
+    kind: 'cardio', discipline: 'cycle', seconds: 600, heartRate: 145,
+    deviceConditions: { '1:2': resistance }, devicePace: { id, value: speed }
+  });
+  const observations = [observation(4, [set(24)]), observation(3, [set(22, '1:9')]),
+    observation(2, [set(20, '1:8', 3)]), observation(1, [set(22)])];
+  const result = workoutFitness({ observations }, 4);
+  expect(result.latest.metrics).toMatchObject({ deviceSpeed: 24, pulse: 145 });
+  expect(result.comparable).toHaveLength(1);
+  expect(result.comparable[0]).toMatchObject({ at: 1, basis: 'deviceSpeedAtDuration', change: 'higherDeviceSpeed' });
+  expect(result.capacity.intensity).toContainEqual({ key: 'deviceSpeed', values: { min: 22, max: 24 } });
+});

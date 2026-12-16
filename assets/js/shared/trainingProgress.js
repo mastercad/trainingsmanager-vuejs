@@ -76,7 +76,8 @@ export function goalProgress(history, settings, catalog = []) {
 
   const exercise = latest.items?.[Number(latestSet.slot?.split(':')[0])];
   const profile = catalog.find(entry => entry.id === exercise?.id);
-  const fields = new Map((exercise?.deviceSettings ?? profile?.deviceSettings ?? []).map(field => [field.id, field.measurement?.role]));
+  const fields = new Map([...profile?.deviceSettings ?? [], ...exercise?.deviceSettings?.filter(field => field.measurement?.role) ?? []]
+    .map(field => [field.id, field.measurement?.role]));
   const comparableDeviceSettings = set => Object.entries(set.deviceMeasurements ?? {})
     .filter(([id]) => fields.get(id) !== 'outcome').sort();
   const treadmillSettings = set => set.treadmillPhases?.map(phase => [phase.at, phase.speed, phase.incline ?? null]);

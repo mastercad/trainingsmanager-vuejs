@@ -30,7 +30,10 @@ function workload(observation) {
   const metres = all(sets, 'metres', positive) ? total(sets, 'metres') : null;
   return { type: 'timed', sets: sets.length, seconds, metres,
     speed: metres === null ? null : metres / seconds * 3.6,
-    beltSpeed: treadmillSpeed(sets, seconds), effort: weighted(sets, 'effort'),
+    beltSpeed: treadmillSpeed(sets, seconds),
+    deviceSpeed: sets.every(set => positive(set.devicePace?.value))
+      ? sets.reduce((sum, set) => sum + set.devicePace.value * set.seconds, 0) / seconds : null,
+    effort: weighted(sets, 'effort'),
     pulse: weighted(sets, 'heartRate'), power: weighted(sets, 'power'),
     ascent: all(sets, 'ascent') ? total(sets, 'ascent') : null };
 }
@@ -54,6 +57,7 @@ function sameConditions(current, previous) {
     return (Boolean(set.context) || Boolean(set.treadmillPhases?.length)) && set.context === other.context
       && JSON.stringify(deviceConditions(set)) === JSON.stringify(deviceConditions(other))
       && set.deviceLoad?.id === other.deviceLoad?.id
+      && set.devicePace?.id === other.devicePace?.id
       && set.kind === other.kind && set.discipline === other.discipline
       && (index === 0 || (set.restBefore ?? null) === (other.restBefore ?? null))
       && set.ascent === other.ascent
@@ -87,6 +91,9 @@ function comparison(latest, previous, current, previousWork) {
   if (latest.metres !== null && latest.metres === previous.metres
     && current.sets.every((set, index) => set.metres === previousWork.sets[index].metres)) return 'paceAtDistance';
 
+  if (latest.deviceSpeed !== null && previous.deviceSpeed !== null
+    && current.sets.every((set, index) => set.seconds === previousWork.sets[index].seconds)) return 'deviceSpeedAtDuration';
+
   if (current.sets.every((set, index) => set.seconds === previousWork.sets[index].seconds
     && set.metres === previousWork.sets[index].metres)) return 'repeatedTimedDose';
 
@@ -112,6 +119,9 @@ function observedChange(current, past, basis) {
   if (basis === 'beltSpeedAtDuration') {
     return current.beltSpeed > past.beltSpeed ? 'higherBeltSpeed' : current.beltSpeed < past.beltSpeed ? 'lowerBeltSpeed' : 'sameBeltSpeed';
   }
+  if (basis === 'deviceSpeedAtDuration') {
+    return current.deviceSpeed > past.deviceSpeed ? 'higherDeviceSpeed' : current.deviceSpeed < past.deviceSpeed ? 'lowerDeviceSpeed' : 'sameDeviceSpeed';
+  }
   if (basis === 'powerAtDuration') return current.power > past.power ? 'higherPower' : current.power < past.power ? 'lowerPower' : 'samePower';
   if (basis === 'paceAtDistance') return current.speed > past.speed ? 'faster' : current.speed < past.speed ? 'slower' : 'sameSpeed';
   return 'doseOnly';
@@ -127,6 +137,7 @@ const comparisonMetrics = {
   paceAtDistance: ['speed', 'effort'],
   beltSpeedAtDuration: ['beltSpeed', 'pulse', 'effort'],
   powerAtDuration: ['power', 'pulse', 'effort'],
+  deviceSpeedAtDuration: ['deviceSpeed', 'pulse', 'effort'],
   repeatedTimedDose: ['seconds', 'pulse', 'effort'],
 };
 
@@ -163,14 +174,14 @@ function sequence(sets) {
 function cohortKey(current, basis) {
   const { sets } = current.observation;
   return JSON.stringify([basis, sets.map((set, index) => [
-    set.kind, set.discipline, set.context, deviceConditions(set), set.deviceLoad?.id, set.ascent, set.treadmillPhases?.[0]?.incline,
+    set.kind, set.discipline, set.context, deviceConditions(set), set.deviceLoad?.id, set.devicePace?.id, set.ascent, set.treadmillPhases?.[0]?.incline,
     index > 0 ? set.restBefore : null,
     index > 0 && !present(set.restBefore) ? current.observation.plannedRestSeconds : null,
     ['loadAtReps', 'loadAtRecordedReps', 'repeatedStrengthDose'].includes(basis) ? set.repetitions : null,
     ['repsAtLoad', 'repsAtRecordedLoad', 'repeatedStrengthDose'].includes(basis) ? observedLoad(set) : null,
     basis === 'loadAtReps' || basis === 'repsAtLoad' ? set.reserve : null,
     ['paceAndPulse', 'paceAtDistance', 'repeatedTimedDose'].includes(basis) ? set.metres : null,
-    ['powerAtDuration', 'beltSpeedAtDuration', 'repeatedTimedDose'].includes(basis) ? set.seconds : null,
+    ['powerAtDuration', 'beltSpeedAtDuration', 'deviceSpeedAtDuration', 'repeatedTimedDose'].includes(basis) ? set.seconds : null,
   ])]);
 }
 
@@ -207,7 +218,7 @@ function demonstratedCapacity(entries) {
     repetitions: first.metrics.type === 'strength' ? range(entries.map(entry => entry.metrics.reps)) : null,
     loads: first.metrics.type === 'strength' ? first.metrics.loads : null,
     loadLabels: first.metrics.loadLabels ?? [],
-    intensity: ['power', 'speed', 'beltSpeed', 'pulse', 'effort'].flatMap(key => {
+    intensity: ['power', 'speed', 'beltSpeed', 'deviceSpeed', 'pulse', 'effort'].flatMap(key => {
       const values = entries.map(entry => entry.metrics[key]);
       return values.every(present) ? [{ key, values: range(values) }] : [];
     }),

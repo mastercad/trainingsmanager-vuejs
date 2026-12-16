@@ -31,6 +31,26 @@ final class TrainingLoadEvidenceTest extends TestCase
         self::assertSame(20, $set['weight']);
     }
 
+    public function testRetainsDeviceReportedSpeedAsItsOwnMeasurement(): void
+    {
+        $exercise = ['id' => 'catalog-4', 'name' => 'Radfahren', 'sets' => 1];
+        $fields = [
+            ['id' => '1:1', 'name' => 'Geschwindigkeit (km/h)', 'measurement' => ['role' => 'pace']],
+            ['id' => '1:2', 'name' => 'Widerstand', 'measurement' => []],
+        ];
+        $session = [
+            'name' => 'Einheit',
+            'finishedAt' => 1760000120000,
+            'items' => [$exercise],
+            'logs' => [['slot' => '0:1', 'duration' => 600, 'deviceMeasurements' => ['1:1' => 24, '1:2' => 5]]],
+        ];
+        $report = (new TrainingLoadEvidence())->summarize([$session], [$exercise + ['deviceSettings' => $fields]], []);
+        $set = $report['activities'][0]['latest']['sets'][0];
+        self::assertSame(['id' => '1:1', 'value' => 24], $set['devicePace']);
+        self::assertSame(['1:2' => 5], $set['deviceConditions']);
+        self::assertNull($set['metres']);
+    }
+
     public function testSeparatesActualWorkloadFromPlansAndRequiresAttributableFeedback(): void
     {
         $exercise = ['id' => 'catalog-1', 'name' => 'Gehen', 'sets' => 2, 'duration' => 180];

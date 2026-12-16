@@ -342,6 +342,7 @@ const basisLabels = {
   repeatedStrengthDose: 'Gleiche Last und Wiederholungen. Die Wiederholungsreserve ist nicht ausreichend vergleichbar.',
   paceAndPulse: 'Gleiche Distanzen je Abschnitt. Tempo und Puls gemeinsam betrachten.',
   beltSpeedAtDuration: 'Gleiche Abschnittsdauer und Steigung. Das Tempo stammt aus der aufgezeichneten Laufbandeinstellung.',
+  deviceSpeedAtDuration: 'Gleiche Abschnittsdauer und aufgezeichnete Geräteeinstellungen. Die Geschwindigkeit stammt von derselben Geräteangabe.',
   powerAtDuration: 'Gleiche Abschnittsdauer. Leistung und vorhandene Pulsdaten gemeinsam betrachten.',
   paceAtDistance: 'Gleiche Distanzen je Abschnitt. Für den Pulsvergleich fehlen Werte.',
   repeatedTimedDose: 'Gleiche dokumentierte Dauer und Strecke je Abschnitt',
@@ -363,6 +364,9 @@ const changes = {
   higherBeltSpeed: 'Du hast eine höhere Laufbandgeschwindigkeit bei gleicher Dauer und Steigung aufgezeichnet.',
   lowerBeltSpeed: 'Du hast eine niedrigere Laufbandgeschwindigkeit bei gleicher Dauer und Steigung aufgezeichnet.',
   sameBeltSpeed: 'Die eingestellte mittlere Laufbandgeschwindigkeit war gleich.',
+  higherDeviceSpeed: 'Du hast über dieselbe Dauer eine höhere Geschwindigkeit am Gerät erfasst.',
+  lowerDeviceSpeed: 'Du hast über dieselbe Dauer eine niedrigere Geschwindigkeit am Gerät erfasst.',
+  sameDeviceSpeed: 'Die am Gerät erfasste Geschwindigkeit war gleich.',
   higherPower: 'Du hast im Mittel mehr Leistung gehalten.',
   lowerPower: 'Du hast im Mittel weniger Leistung gehalten.',
   samePower: 'Die mittlere aufgezeichnete Leistung war gleich.',
@@ -373,10 +377,10 @@ const changes = {
 };
 
 const metricLabels = {
-  speed: 'Tempo', beltSpeed: 'Laufbandeinstellung', pulse: 'Mittlerer Puls', power: 'Leistung',
+  speed: 'Tempo', beltSpeed: 'Laufbandeinstellung', deviceSpeed: 'Geschwindigkeit laut Gerät', pulse: 'Mittlerer Puls', power: 'Leistung',
   effort: 'Anstrengung', reps: 'Wiederholungen', load: 'Zusatzlast', seconds: 'Dauer'
 };
-const units = { speed: 'km/h', beltSpeed: 'km/h', pulse: 'bpm', power: 'W', effort: 'von 10', reps: 'Wdh.', load: 'kg', seconds: 's' };
+const units = { speed: 'km/h', beltSpeed: 'km/h', deviceSpeed: 'km/h', pulse: 'bpm', power: 'W', effort: 'von 10', reps: 'Wdh.', load: 'kg', seconds: 's' };
 const rangeLabels = {
   above: 'Die aktuellen Werte liegen über dem bisherigen beobachteten Bereich.',
   below: 'Die aktuellen Werte liegen unter dem bisherigen beobachteten Bereich.',
@@ -461,6 +465,7 @@ export default {
         metrics.speed === null ? null : this.number(metrics.speed) + ' km/h',
         metrics.pulse === null ? null : this.number(metrics.pulse) + ' bpm',
         metrics.beltSpeed === null ? null : this.number(metrics.beltSpeed) + ' km/h laut Laufbandeinstellung',
+        metrics.deviceSpeed === null ? null : this.number(metrics.deviceSpeed) + ' km/h laut Geräteangabe',
         metrics.effort === null ? null : 'Anstrengung ' + this.number(metrics.effort) + '/10',
         metrics.power === null ? null : this.number(metrics.power) + ' W',
         metrics.ascent === null ? null : this.number(metrics.ascent) + ' Höhenmeter',

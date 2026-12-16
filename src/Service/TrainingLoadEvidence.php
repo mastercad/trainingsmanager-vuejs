@@ -157,7 +157,7 @@ final class TrainingLoadEvidence
                 return null;
             }
 
-            $signature[] = array_intersect_key($set, array_flip(['context', 'repetitions', 'weight', 'deviceLoad', 'seconds', 'metres', 'kind', 'discipline', 'ascent', 'power', 'treadmillPhases', 'deviceMeasurements', 'restBefore']));
+            $signature[] = array_intersect_key($set, array_flip(['context', 'repetitions', 'weight', 'deviceLoad', 'devicePace', 'seconds', 'metres', 'kind', 'discipline', 'ascent', 'power', 'treadmillPhases', 'deviceMeasurements', 'restBefore']));
         }
 
         return [$observation['plannedRestSeconds'], ...$signature];
@@ -178,12 +178,15 @@ final class TrainingLoadEvidence
         $deviceMeasurements = $log['deviceMeasurements'] ?? [];
         ksort($deviceMeasurements);
         $deviceLoads = array_filter($deviceMeasurements, static fn (mixed $value, string $field): bool => ($deviceSettings[$field]['measurement']['role'] ?? null) === 'load' && is_numeric($value), ARRAY_FILTER_USE_BOTH);
+        $devicePaces = array_filter($deviceMeasurements, static fn (mixed $value, string $field): bool => ($deviceSettings[$field]['measurement']['role'] ?? null) === 'pace' && is_numeric($value), ARRAY_FILTER_USE_BOTH);
+        $paceField = count($devicePaces) === 1 && ($log['duration'] ?? null) !== null ? array_key_first($devicePaces) : null;
         $loadField = count($deviceLoads) === 1 && ($log['reps'] ?? null) !== null ? array_key_first($deviceLoads) : null;
 
         return [
             'deviceMeasurements' => $deviceMeasurements,
-            'deviceConditions' => array_filter($deviceMeasurements, static fn (string $field): bool => $field !== $loadField
-                && ! in_array($deviceSettings[$field]['measurement']['role'] ?? null, ['outcome', 'pace'], true), ARRAY_FILTER_USE_KEY),
+            'deviceConditions' => array_filter($deviceMeasurements, static fn (string $field): bool => $field !== $loadField && $field !== $paceField
+                && ($deviceSettings[$field]['measurement']['role'] ?? null) !== 'outcome', ARRAY_FILTER_USE_KEY),
+            'devicePace' => $paceField === null ? null : ['id' => $paceField, 'value' => $devicePaces[$paceField]],
             'deviceLoad' => $loadField === null ? null : ['id' => $loadField, 'label' => $deviceSettings[$loadField]['name'], 'value' => $deviceLoads[$loadField]],
             'kind' => $analysis['kind'] ?? null,
             'discipline' => $analysis['discipline'] ?? null,

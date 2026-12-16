@@ -1648,7 +1648,10 @@
                     class="tm-performed"
                   >
                     <summary>Geräteeinstellungen für diesen Durchgang</summary>
-                    <p>Übernimm nur die Werte, die du tatsächlich am Gerät eingestellt hast.</p>
+                    <p>Übernimm nur Werte, die du am Gerät eingestellt oder abgelesen hast.</p>
+                    <p v-if="currentMeasuredDeviceFields.some(field => field.measurement.role === 'pace')">
+                      Trage bei der Geschwindigkeit den Durchschnitt für diesen Durchgang ein.
+                    </p>
                     <p v-if="currentExercise.deviceTargets && deviceMeasurementLabels(currentExerciseProfile, currentExercise.deviceTargets).length">
                       Geplant: {{ deviceMeasurementLabels(currentExerciseProfile, currentExercise.deviceTargets).join(' · ') }}
                     </p>
