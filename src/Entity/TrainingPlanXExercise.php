@@ -30,6 +30,10 @@ class TrainingPlanXExercise
     #[ORM\Column(name: 'training_purpose', length: 160, nullable: true)]
     private string|null $trainingPurpose = null;
 
+    /** @var array<string, int|float|string>|null */
+    #[ORM\Column(name: 'device_targets', type: 'json', nullable: true)]
+    private array|null $deviceTargets = null;
+
     #[ORM\Column(name: 'id', type: 'integer', nullable: false, options: ['unsigned' => true])]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'IDENTITY')]

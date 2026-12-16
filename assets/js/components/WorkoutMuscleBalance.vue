@@ -12,7 +12,8 @@
       ref="overlapDetails"
       open
     >
-      <summary>Mehrfach stark beansprucht</summary>
+      <summary>Übungen für denselben Muskel</summary>
+      <p>Die Zuordnung zeigt, wo sich Übungen überschneiden. Ob du etwas reduzieren möchtest, hängt davon ab, was du trainieren willst und wie du bisher damit zurechtgekommen bist.</p>
       <ul>
         <li
           v-for="load in summary.overlap"
@@ -25,7 +26,7 @@
               v-for="item in items.filter(item => load.exercises.includes(item.name) && item.sets > 1)"
               :key="item.id"
               type="button"
-              class="tm-link"
+              class="tm-button tm-outline"
               @click="$emit('reduce', item.id)"
             >
               Ein Satz weniger bei {{ item.name }}
@@ -35,14 +36,14 @@
       </ul>
       <button
         type="button"
-        class="tm-link"
+        class="tm-button tm-outline"
         @click="$refs.overlapDetails.open = false"
       >
         Plan so lassen
       </button>
     </details>
     <p v-else-if="!summary.unknown.length">
-      Unter den Übungen mit bekannter Muskelzuordnung fällt keine wiederholte starke Beanspruchung auf.
+      Unter den Übungen mit bekannter Zuordnung ist kein Muskel mehrmals als Hauptmuskel eingetragen.
     </p>
 
     <details v-if="summary.movementDistribution.length">
@@ -94,7 +95,7 @@
                 <span>{{ suggestion.equipment }}</span>
                 <button
                   type="button"
-                  class="tm-link"
+                  class="tm-button tm-secondary"
                   :aria-label="suggestion.name + ' in die Einheit übernehmen'"
                   @click="$emit('choose', suggestion)"
                 >
@@ -102,16 +103,18 @@
                 </button>
                 <details>
                   <summary>Statt einer vorhandenen Übung einsetzen</summary>
-                  <p>Die neue Übung übernimmt ihre eigenen Startwerte. Die Anzahl der Übungen bleibt gleich.</p>
-                  <button
-                    v-for="item in items.filter(item => [...pair.firstExercises, ...pair.secondExercises].includes(item.name))"
-                    :key="item.id"
-                    type="button"
-                    class="tm-link"
-                    @click="$emit('replace', { from: item.id, to: suggestion })"
-                  >
-                    {{ item.name }} durch {{ suggestion.name }} ersetzen
-                  </button>
+                  <p>Die neue Übung übernimmt passende Startwerte.</p>
+                  <div class="tm-item-actions">
+                    <button
+                      v-for="item in items.filter(item => [...pair.firstExercises, ...pair.secondExercises].includes(item.name))"
+                      :key="item.id"
+                      type="button"
+                      class="tm-button tm-outline"
+                      @click="$emit('replace', { from: item.id, to: suggestion })"
+                    >
+                      {{ item.name }} durch {{ suggestion.name }} ersetzen
+                    </button>
+                  </div>
                   <p
                     v-for="item in items.filter(item => [...pair.firstExercises, ...pair.secondExercises].includes(item.name))"
                     :key="'preview-' + item.id"
@@ -145,7 +148,8 @@ export default {
   props: {
     items: { type: Array, required: true },
     profiles: { type: Object, required: true },
-    unit: { type: String, default: '' }
+    unit: { type: String, default: '' },
+    prescriptionGoal: { type: String, default: undefined }
   },
   emits: ['choose', 'replace', 'reduce'],
   computed: {
@@ -160,7 +164,7 @@ export default {
   methods: {
     replacementSummary(original, replacement) {
       const current = estimateWorkoutMinutes({ items: this.items });
-      const next = estimateWorkoutMinutes({ items: this.items.map(item => item.id === original.id ? planItem(replacement) : item) });
+      const next = estimateWorkoutMinutes({ items: this.items.map(item => item.id === original.id ? planItem(replacement, this.prescriptionGoal) : item) });
       return original.name + ' ersetzen · geplante Dauer ' + (current === next ? 'weiterhin ca. ' + next : 'ca. ' + current + ' → ' + next) + ' Min.';
     }
   }

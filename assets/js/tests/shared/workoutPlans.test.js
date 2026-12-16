@@ -36,3 +36,22 @@ test('estimates the change of exercise even when there is no configured rest', (
   const second = { id: 'b', sets: 1, duration: 30, rest: 0 };
   expect(estimateWorkoutMinutes({ items: [first, second] })).toBe(2);
 });
+
+test('selects the database prescription for the chosen goal and keeps tempo distinct from the total duration', () => {
+  const exercise = { id: 'walk', measurement: 'cardio', prescriptions: {
+    default: { sets: 1, duration: 1800, rest: 0 },
+    activity: { sets: 1, duration: 900, rest: 0 },
+    endurance: { sets: 1, duration: 1800, rest: 0 }
+  } };
+  expect(planItem(exercise, 'activity')).toMatchObject({ sets: 1, duration: 900 });
+  expect(planItem(exercise, 'endurance')).toMatchObject({ sets: 1, duration: 1800 });
+  expect(planItem({ measurement: 'reps', prescriptions: {
+    strength: { sets: 3, reps: 6, rest: 180, lift: 1, hold: 0, lower: 2 }
+  } }, 'strength')).toMatchObject({ reps: 6, lift: 1, hold: 0, lower: 2 });
+});
+
+test('leaves unconfigured catalogue exercises for manual prescription', () => {
+  const item = planItem({ id: 'walk', measurement: 'cardio', prescriptions: null });
+  expect(item).toMatchObject({ sets: '', duration: '', rest: '' });
+  expect(validPrescription(item)).toBe(false);
+});

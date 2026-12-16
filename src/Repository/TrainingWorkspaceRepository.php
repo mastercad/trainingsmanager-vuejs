@@ -47,6 +47,9 @@ final class TrainingWorkspaceRepository
         'measurement' => 'Messgröße',
         'duration' => 'Dauer (s)',
         'distance' => 'Distanz (m)',
+        'lift' => 'Heben (s)',
+        'hold' => 'Halten (s)',
+        'lower' => 'Senken (s)',
     ];
 
     public function __construct(private readonly Connection $database)
@@ -83,7 +86,7 @@ final class TrainingWorkspaceRepository
     {
         $catalog = [];
         foreach (
-            $this->database->fetchAllAssociative('SELECT e.id, e.name, e.movement_pattern, m.label AS movement_label, m.counterpart, m.pair_label, m.pair_side, m.primary_side, paired.pair_side AS counterpart_side, e.description, e.special_features, e.preview_picture_path, e.catalog_selectable, e.beginner_goal, e.setup_position, e.target_per_side,
+            $this->database->fetchAllAssociative('SELECT e.id, e.name, e.movement_pattern, m.label AS movement_label, m.counterpart, m.pair_label, m.pair_side, m.primary_side, paired.pair_side AS counterpart_side, e.description, e.special_features, e.preview_picture_path, e.catalog_selectable, e.beginner_goal, e.setup_position, e.target_per_side, e.prescriptions,
                     easier.name AS easier_variant
              FROM exercises e LEFT JOIN movement_patterns m ON m.id = e.movement_pattern
              LEFT JOIN movement_patterns paired ON paired.id = m.counterpart
@@ -109,6 +112,7 @@ final class TrainingWorkspaceRepository
                 'selectable' => (bool) $row['catalog_selectable'],
                 'easierVariant' => $row['easier_variant'],
                 'beginnerGoal' => $row['beginner_goal'],
+                'prescriptions' => $row['prescriptions'] === null ? null : json_decode($row['prescriptions'], true, flags: JSON_THROW_ON_ERROR),
                 'setupPosition' => $row['setup_position'],
                 'targetPerSide' => (bool) $row['target_per_side'],
                 'equipment' => 'Keine Angabe',
@@ -147,7 +151,7 @@ final class TrainingWorkspaceRepository
         unset($exercise);
 
         $settings = $this->database->fetchAllAssociative(
-            'SELECT DISTINCT x.exercise, d.name AS device, o.name AS option_name, COALESCE(s.device_option_value, v.device_option_value) AS value
+            'SELECT DISTINCT x.exercise, d.id AS device_id, o.id AS option_id, d.name AS device, o.name AS option_name, o.measurement, COALESCE(s.device_option_value, v.device_option_value) AS value
              FROM exercise_x_device x JOIN devices original ON original.id = x.device
              JOIN devices d ON d.id = COALESCE(original.replacement_device, original.id)
              JOIN device_x_device_option v ON v.device = d.id
@@ -156,13 +160,15 @@ final class TrainingWorkspaceRepository
              ORDER BY d.name, o.name'
         );
         foreach ($settings as $setting) {
-            if (! isset($catalog[$setting['exercise']]) || trim($setting['value']) === '') {
+            if (! isset($catalog[$setting['exercise']])) {
                 continue;
             }
 
             $catalog[$setting['exercise']]['deviceSettings'][] = [
+                'id' => $setting['device_id'] . ':' . $setting['option_id'],
                 'device' => $setting['device'],
                 'name' => $setting['option_name'],
+                'measurement' => $setting['measurement'] === null ? null : json_decode($setting['measurement'], true, flags: JSON_THROW_ON_ERROR),
                 'value' => $setting['value'],
             ];
         }
@@ -447,6 +453,7 @@ final class TrainingWorkspaceRepository
                 'name' => $row['name'] ?: 'Trainingsplan ' . $row['id'],
                 'type' => $split ? 'split' : 'standard',
                 ...($row['objective'] === null ? [] : ['objective' => $row['objective']]),
+                ...($row['prescription_goal'] === null ? [] : ['prescriptionGoal' => $row['prescription_goal']]),
                 ...($row['training_block'] === null ? [] : ['block' => json_decode($row['training_block'], true, flags: JSON_THROW_ON_ERROR)]),
                 'units' => array_map(fn (array $unit): array => $this->readUnit($unit, $items[$unit['id']] ?? []), $units),
             ];
@@ -483,11 +490,14 @@ final class TrainingWorkspaceRepository
                 ...(isset($workout['analysisBySlot'][$log['set_slot']])
                     ? ['analysis' => $workout['analysisBySlot'][$log['set_slot']]]
                     : []),
+                ...(isset($workout['deviceMeasurementsBySlot'][$log['set_slot']])
+                    ? ['deviceMeasurements' => $workout['deviceMeasurementsBySlot'][$log['set_slot']]]
+                    : []),
                 ...(isset($workout['treadmillBySlot'][$log['set_slot']])
                     ? ['treadmillPhases' => $workout['treadmillBySlot'][$log['set_slot']]]
                     : []),
             ], $logs);
-            unset($workout['treadmillBySlot'], $workout['analysisBySlot']);
+            unset($workout['treadmillBySlot'], $workout['analysisBySlot'], $workout['deviceMeasurementsBySlot']);
             if (isset($workout['finishedAt'])) {
                 $history[] = $workout;
             } else {
@@ -564,6 +574,7 @@ final class TrainingWorkspaceRepository
                     $payload['objective'] = $program['objective'];
                 }
 
+                $payload['prescriptionGoal'] = $program['prescriptionGoal'] ?? null;
                 $id = $this->writePlan($owner, $plans, $seen, $program['id'], $payload, null, $layouts[$split ? 'Split' : 'Normal'], $active, $index + 1);
                 if (! $split) {
                     $this->writeItems($owner, $id, $unit['items'], $exerciseIds, $optionIds);
@@ -619,7 +630,7 @@ final class TrainingWorkspaceRepository
     {
         $items = [];
         $exerciseRows = $this->database->fetchAllAssociative(
-            'SELECT p.training_plan, p.id, e.id AS exercise, e.name, e.description, e.special_features, e.preview_picture_path, e.setup_position, e.target_per_side, p.remark, p.training_purpose
+            'SELECT p.training_plan, p.id, e.id AS exercise, e.name, e.description, e.special_features, e.preview_picture_path, e.setup_position, e.target_per_side, p.remark, p.training_purpose, p.device_targets
              FROM training_plan_x_exercise p JOIN exercises e ON e.id = p.exercise
              JOIN training_plans plan ON plan.id = p.training_plan
              WHERE plan.user = ? AND plan.workspace_key IS NOT NULL AND plan.workspace_archived = 0 AND p.workspace_removed = 0 ORDER BY p.exercise_order, p.id',
@@ -652,6 +663,7 @@ final class TrainingWorkspaceRepository
                 'setupPosition' => $item['setup_position'],
                 'targetPerSide' => (bool) $item['target_per_side'],
                 ...($item['training_purpose'] === null ? [] : ['trainingPurpose' => $item['training_purpose']]),
+                ...($item['device_targets'] === null ? [] : ['deviceTargets' => json_decode($item['device_targets'], true, flags: JSON_THROW_ON_ERROR)]),
                 'sets' => $this->optionValue($options, 'sets', 2, 1, 30),
                 'reps' => $timed ? null : $this->optionValue($options, 'reps', 8, 1, 1000),
                 ...($timed ? [
@@ -662,6 +674,11 @@ final class TrainingWorkspaceRepository
                 ] : []),
                 'weight' => $this->optionValue($options, 'weight', 0, 0, 9999),
                 'rest' => $this->optionValue($options, 'rest', 60, 0, 3600),
+                ...array_filter([
+                    'lift' => isset($options[self::PLAN_OPTIONS['lift']]) ? $this->optionValue($options, 'lift', 0, 0, 120) : null,
+                    'hold' => isset($options[self::PLAN_OPTIONS['hold']]) ? $this->optionValue($options, 'hold', 0, 0, 120) : null,
+                    'lower' => isset($options[self::PLAN_OPTIONS['lower']]) ? $this->optionValue($options, 'lower', 0, 0, 120) : null,
+                ], static fn (mixed $value): bool => $value !== null),
             ];
         }
 
@@ -681,6 +698,7 @@ final class TrainingWorkspaceRepository
             'name' => $row['name'] ?: 'Trainingseinheit',
             'days' => $row['training_days'] !== null ? json_decode($row['training_days'], true, flags: JSON_THROW_ON_ERROR) : [],
             'items' => $items,
+            ...($row['training_area'] === null ? [] : ['trainingArea' => $row['training_area']]),
         ];
     }
 
@@ -733,7 +751,12 @@ final class TrainingWorkspaceRepository
             'workspace_key' => $key,
             'workspace_unit_key' => $unit['id'] ?? null,
             'training_days' => json_encode($unit['days'] ?? [], JSON_THROW_ON_ERROR),
+            'training_area' => $unit['trainingArea'] ?? null,
         ];
+        if (array_key_exists('prescriptionGoal', $unit)) {
+            $values['prescription_goal'] = $unit['prescriptionGoal'];
+        }
+
         if (array_key_exists('objective', $unit)) {
             $values['objective'] = $unit['objective'];
         }
@@ -777,6 +800,10 @@ final class TrainingWorkspaceRepository
                 $values['training_purpose'] = $item['trainingPurpose'];
             }
 
+            if (array_key_exists('deviceTargets', $item)) {
+                $values['device_targets'] = $item['deviceTargets'] ? json_encode($item['deviceTargets'], JSON_THROW_ON_ERROR) : null;
+            }
+
             if (isset($stored[$exercise])) {
                 $id = (int) $stored[$exercise];
                 $this->database->update('training_plan_x_exercise', $values, ['id' => $id, 'training_plan' => $plan]);
@@ -800,11 +827,15 @@ final class TrainingWorkspaceRepository
                     $item[$key] = ($item[$key] ?? null) === 'cardio' ? 'cardio' : 'time';
                 }
 
+                $option = $optionIds[$label];
                 if (! isset($item[$key])) {
+                    if (array_key_exists($key, $item) && isset($existing[$option]) && in_array($key, ['lift', 'hold', 'lower', 'measurement', 'duration', 'distance', 'reps'], true)) {
+                        $this->database->delete('training_plan_x_exercise_option', ['id' => $existing[$option]['id']]);
+                    }
+
                     continue;
                 }
 
-                $option = $optionIds[$label];
                 $value = ['option_value' => (string) $item[$key]];
                 if (isset($existing[$option])) {
                     $current = $existing[$option]['option_value'];
@@ -857,10 +888,14 @@ final class TrainingWorkspaceRepository
         foreach ($session === null ? $history : [...$history, $session] as $entry) {
             $key = (string) $entry['startedAt'];
             $logs = $entry['logs'];
-            unset($entry['logs'], $entry['treadmillBySlot'], $entry['analysisBySlot']);
+            unset($entry['logs'], $entry['treadmillBySlot'], $entry['analysisBySlot'], $entry['deviceMeasurementsBySlot']);
             foreach ($logs as $log) {
                 if (isset($log['analysis'])) {
                     $entry['analysisBySlot'][$log['slot']] = $log['analysis'];
+                }
+
+                if (($log['deviceMeasurements'] ?? []) !== []) {
+                    $entry['deviceMeasurementsBySlot'][$log['slot']] = $log['deviceMeasurements'];
                 }
 
                 if (! (($log['treadmillPhases'] ?? []) !== [])) {

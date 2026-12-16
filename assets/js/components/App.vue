@@ -20,7 +20,7 @@
         aria-label="Hauptnavigation"
       >
         <app-link
-          v-for="item in links"
+          v-for="item in navigationLinks"
           :key="item.path"
           :to="item.path"
         >
@@ -115,13 +115,15 @@ export default {
         { path: '/home', icon: 'grid', label: 'Übersicht' },
         { path: '/uebungen', icon: 'collection', label: 'Übungen' },
         { path: '/training', icon: 'play-circle', label: 'Training' },
-        { path: '/trainingsplaene', icon: 'calendar3', label: 'Pläne' },
+        { path: '/trainingsplaene', icon: 'list-task', label: 'Pläne' },
+        { path: '/kalender', icon: 'calendar3', label: 'Kalender', requiresAuth: true },
         { path: '/verlauf', icon: 'graph-up', label: 'Verlauf' }
       ],
       adminLinks: adminLinks.map(([path, label]) => ({ path, label }))
     };
   },
   computed: {
+    navigationLinks() { return this.links.filter(item => this.authenticated || !item.requiresAuth); },
     authenticated() {
       return this.$store.getters['security/isAuthenticated'];
     },

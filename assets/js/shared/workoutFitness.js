@@ -7,7 +7,7 @@ const weighted = (sets, key) => all(sets, key, positive) && all(sets, 'seconds',
   ? sets.reduce((sum, set) => sum + set[key] * set.seconds, 0) / total(sets, 'seconds') : null;
 
 function treadmillSpeed(sets, seconds) {
-  if (!sets.every(set => set.treadmillPhases?.[0]?.at === 0)) return null;
+  if (!sets.every(set => set.treadmillPhases?.[0]?.at === 0 && set.treadmillPhases.every(phase => present(phase.speed)))) return null;
   const speedSeconds = sets.reduce((sum, set) => sum + set.treadmillPhases.reduce((distance, phase, index, phases) => {
     const end = phases[index + 1]?.at ?? set.seconds;
     return distance + phase.speed * (end - phase.at);
@@ -46,6 +46,7 @@ function sameConditions(current, previous) {
   return current.sets.every((set, index) => {
     const other = previous.sets[index];
     return (Boolean(set.context) || Boolean(set.treadmillPhases?.length)) && set.context === other.context
+      && JSON.stringify(Object.entries(set.deviceMeasurements ?? {}).sort()) === JSON.stringify(Object.entries(other.deviceMeasurements ?? {}).sort())
       && set.kind === other.kind && set.discipline === other.discipline
       && (index === 0 || (set.restBefore ?? null) === (other.restBefore ?? null))
       && set.ascent === other.ascent
@@ -155,7 +156,7 @@ function sequence(sets) {
 function cohortKey(current, basis) {
   const { sets } = current.observation;
   return JSON.stringify([basis, sets.map((set, index) => [
-    set.kind, set.discipline, set.context, set.ascent, set.treadmillPhases?.[0]?.incline,
+    set.kind, set.discipline, set.context, Object.entries(set.deviceMeasurements ?? {}).sort(), set.ascent, set.treadmillPhases?.[0]?.incline,
     index > 0 ? set.restBefore : null,
     index > 0 && !present(set.restBefore) ? current.observation.plannedRestSeconds : null,
     ['loadAtReps', 'loadAtRecordedReps', 'repeatedStrengthDose'].includes(basis) ? set.repetitions : null,

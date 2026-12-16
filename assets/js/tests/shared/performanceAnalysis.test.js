@@ -70,6 +70,15 @@ it('uses a custom measurement with its chosen direction for the trend', () => {
     .toMatchObject({ trend: 'improving', delta: -3 });
 });
 
+it('uses the goal direction for weight change and preserves neutral tracking', () => {
+  const records = Array.from({ length: 6 }, (_, index) =>
+    record(0, index, { values: { bodyWeight: 80 - index }, conditions: 'Gleiche Waage' }));
+  const goal = { discipline: 'wellbeing', metric: 'bodyWeight', tolerance: 0.1, records };
+  expect(goalAnalysis({ ...goal, weightDirection: -1 }).trend).toBe('improving');
+  expect(goalAnalysis({ ...goal, weightDirection: 1 }).trend).toBe('declining');
+  expect(goalAnalysis(goal).trend).toBe('context');
+});
+
 it('does not compare different repetition standards at the same device', () => {
   const records = Array.from({ length: 6 }, (_, index) => record(index < 3 ? 20 : 25, index,
     { extras: { reps: index < 3 ? 8 : 1, reserve: 1 } }));

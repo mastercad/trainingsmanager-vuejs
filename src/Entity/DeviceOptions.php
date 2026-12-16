@@ -53,6 +53,10 @@ class DeviceOptions
     #[Groups(['read', 'write', 'device:read'])]
     private string $defaultValue;
 
+    /** @var array<string, mixed>|null */
+    #[ORM\Column(name: 'measurement', type: 'json', nullable: true)]
+    private array|null $measurement = null;
+
     #[ORM\ManyToOne(targetEntity: 'Users')]
     #[ORM\JoinColumn(name: 'creator', nullable: false, referencedColumnName: 'id')]
     #[Groups(['read'])]

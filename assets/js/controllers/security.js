@@ -3,6 +3,12 @@ import axios from "axios";
 const publicClient = axios.create();
 
 export default {
+  googleAvailability(provider = 'google') {
+    return publicClient.get(`/api/auth/${provider}/availability`);
+  },
+  finishGoogleLogin(provider = 'google') {
+    return publicClient.post(`/api/auth/${provider}/finish`);
+  },
   requestPasswordReset(email, redirect) {
     return publicClient.post('/api/account/password/request', { email, ...(redirect ? { redirect } : {}) });
   },

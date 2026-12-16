@@ -226,3 +226,15 @@ it('retains the difference in strength load when reserve was not entered and ide
     basis: 'loadAtRecordedReps', change: 'higherLoad'
   });
 });
+
+it('compares matching equipment readings and keeps changed or missing readings outside that comparison', () => {
+  const values = { repetitions: 8, weight: 20, reserve: 2 };
+  const observations = [
+    observation(4, [{ ...values, weight: 22, deviceMeasurements: { '18:22': 2, '18:41': 'neutral' } }]),
+    observation(3, [{ ...values, deviceMeasurements: { '18:22': 3, '18:41': 'neutral' } }]),
+    observation(2, [values]),
+    observation(1, [{ ...values, deviceMeasurements: { '18:41': 'neutral', '18:22': 2 } }]),
+  ];
+  const result = workoutFitness({ observations }, 4);
+  expect(result.comparable.map(item => item.at)).toEqual([1]);
+});

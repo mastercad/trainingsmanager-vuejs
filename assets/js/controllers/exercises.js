@@ -11,6 +11,7 @@ function exercisePayload(exercise) {
     setupPosition: exercise.setupPosition,
     targetPerSide: exercise.targetPerSide,
     beginnerGoal: exercise.beginnerGoal,
+    prescriptions: exercise.prescriptions,
     catalogSelectable: exercise.catalogSelectable,
     easierVariant: exercise.easierVariant,
     exerciseXDeviceOptions: exercise.exerciseXDeviceOptions,

@@ -75,7 +75,9 @@ export function goalProgress(history, settings) {
   if (!latestSet || !previousSet) return { kind: 'different' };
 
   const treadmillSettings = set => set.treadmillPhases?.map(phase => [phase.at, phase.speed, phase.incline ?? null]);
-  if (latestSet.weight !== previousSet.weight || JSON.stringify(treadmillSettings(latestSet)) !== JSON.stringify(treadmillSettings(previousSet))) {
+  if (latestSet.weight !== previousSet.weight
+      || JSON.stringify(Object.entries(latestSet.deviceMeasurements ?? {}).sort()) !== JSON.stringify(Object.entries(previousSet.deviceMeasurements ?? {}).sort())
+      || JSON.stringify(treadmillSettings(latestSet)) !== JSON.stringify(treadmillSettings(previousSet))) {
     return { kind: 'different' };
   }
 

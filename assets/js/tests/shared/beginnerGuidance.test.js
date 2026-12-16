@@ -54,3 +54,63 @@ it('offers everyday activity, stretching and a named goal without treating every
   expect(beginnerSession(fixtures, { ...settings, goal: 'custom', focus: 'stretch', objective: 'Beweglich für mein Hobby' }))
     .toMatchObject({ name: 'Beweglich für mein Hobby', items: [{ id: 'stretch' }] });
 });
+
+it('requires the catalogued minimum for a continuous endurance proposal and uses the selected goal', () => {
+  const bike = {
+    id: 'cycling', name: 'Rad', beginnerGoal: 'endurance', measurement: 'cardio', requiredEquipment: [],
+    prescriptions: { activity: { duration: 900, minimumDuration: 900, sets: 1, rest: 0 },
+      endurance: { duration: 1800, minimumDuration: 900, sets: 1, rest: 0 } }
+  };
+  const propose = (goal, minutes, experience = 'returning') => beginnerSession([bike], { goal, minutes, experience, equipment: [] });
+  expect(propose('endurance', 10).items).toEqual([]);
+  expect(propose('endurance', 30).items[0].duration).toBe(1800);
+  expect(propose('endurance', 30, 'first').items[0].duration).toBe(900);
+  expect(propose('activity', 30).items[0].duration).toBe(900);
+});
+
+it('leaves the preview empty when the only suggested exercise was deliberately skipped', () => {
+  const walk = {
+    id: 'walk', name: 'Gehen', beginnerGoal: 'endurance', measurement: 'cardio', requiredEquipment: [],
+    prescriptions: { endurance: { duration: 900, minimumDuration: 900, sets: 1, rest: 0 } }
+  };
+  const dance = { ...walk, id: 'dance', name: 'Tanzen' };
+  const options = { goal: 'endurance', minutes: 15, equipment: [] };
+  expect(beginnerSession([walk, dance], options).items.map(item => item.id)).toEqual(['walk']);
+  expect(beginnerSession([walk, dance], { ...options, choices: { walk: 'skip' } }).items).toEqual([]);
+});
+
+it('uses distinct exercise profiles for losing and gaining weight', () => {
+  const prep = { id: 'mobilise', beginnerGoal: 'mobility', requiredEquipment: [], measurement: 'time',
+    prescriptions: { activity: { duration: 20, sets: 1, rest: 0 } } };
+  const walk = { id: 'walk', beginnerGoal: 'endurance', requiredEquipment: [], measurement: 'cardio',
+    prescriptions: { 'weight-loss': { duration: 1800, minimumDuration: 900, sets: 1, rest: 0 } } };
+  const push = { id: 'push', beginnerGoal: 'strength', requiredEquipment: [],
+    prescriptions: { 'weight-gain': { reps: 8, sets: 2, rest: 60 } } };
+  const options = { minutes: 15, equipment: [] };
+  expect(beginnerSession([prep, walk, push], { ...options, goal: 'weight-loss' }).items.map(item => item.id)).toEqual(['walk']);
+  expect(beginnerSession([prep, walk, push], { ...options, goal: 'weight-gain' }).items.map(item => item.id)).toEqual(['push']);
+});
+
+it('replaces an exercise only on request and keeps it when the alternative needs unavailable equipment', () => {
+  const walk = {
+    id: 'walk', name: 'Gehen', beginnerGoal: 'endurance', measurement: 'cardio', requiredEquipment: [],
+    prescriptions: { endurance: { duration: 900, minimumDuration: 900, sets: 1, rest: 0 } }
+  };
+  const bike = { ...walk, id: 'bike', name: 'Ergometer', requiredEquipment: ['Fahrradergometer'] };
+  const dance = { ...walk, id: 'dance', name: 'Tanzen' };
+  const options = { goal: 'endurance', minutes: 15, equipment: [] };
+  const propose = choices => beginnerSession([walk, bike, dance], { ...options, choices }).items;
+  expect(propose({ walk: 'bike' })).toMatchObject([{ id: 'walk', originalExercise: 'walk' }]);
+  expect(propose({ walk: 'dance' })).toMatchObject([{ id: 'dance', originalExercise: 'walk' }]);
+  expect(propose({})).toMatchObject([{ id: 'walk', originalExercise: 'walk' }]);
+});
+
+it('keeps a previously chosen short duration when preparing another workout', () => {
+  const bike = {
+    id: 'cycling', name: 'Rad', beginnerGoal: 'endurance', measurement: 'cardio', requiredEquipment: [],
+    prescriptions: { endurance: { duration: 1800, minimumDuration: 900, sets: 1, rest: 0 } }
+  };
+  const proposal = beginnerSession([bike], { goal: 'endurance', minutes: 15, equipment: [], experience: 'first' },
+    { feedback: 'good', items: [{ id: bike.id, duration: 30 }] });
+  expect(proposal.items[0].duration).toBe(30);
+});

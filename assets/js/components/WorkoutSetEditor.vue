@@ -67,6 +67,14 @@
                 :choose-group="true"
                 @update="values.analysis = $event"
               />
+              <fieldset v-if="deviceFields.length">
+                <legend>Geräteeinstellungen korrigieren</legend>
+                <device-measurement-fields
+                  :fields="deviceFields"
+                  :values="values.deviceMeasurements"
+                  @update="values.deviceMeasurements = $event"
+                />
+              </fieldset>
               <treadmill-phases
                 v-if="values.treadmillPhases?.length"
                 v-model:phases="values.treadmillPhases"
@@ -105,6 +113,8 @@
 
 <script>
 import TrainingMeasurementFields from './TrainingMeasurementFields.vue';
+import DeviceMeasurementFields from './DeviceMeasurementFields.vue';
+import { configurableDeviceSettings } from '../shared/deviceMeasurements';
 import TreadmillPhases from './TreadmillPhases.vue';
 import { validTreadmillPhases } from '../shared/treadmill';
 import { measureText } from '../shared/workoutSets';
@@ -112,15 +122,21 @@ import { validPrescription, validRecordedRest } from '../shared/workoutPlans';
 
 export default {
   name: 'WorkoutSetEditor',
-  components: { TreadmillPhases, TrainingMeasurementFields },
+  components: { TreadmillPhases, TrainingMeasurementFields, DeviceMeasurementFields },
   props: {
     label: { type: String, required: true },
     logs: { type: Array, required: true },
+    items: { type: Array, default: () => [] },
     catalog: { type: Array, default: () => [] }
   },
   emits: ['update'],
   data() { return { editing: null, values: null }; },
   computed: {
+    deviceFields() {
+      const exercise = this.items[Number(this.logs[this.editing]?.slot?.split(':')[0])];
+      const fields = configurableDeviceSettings(exercise?.deviceSettings ? exercise : this.catalog.find(item => item.id === exercise?.id));
+      return fields.filter(field => field.device !== 'Laufband' || !['Geschwindigkeit (km/h)', 'Steigung (%)'].includes(field.name));
+    },
     validPhases() { return validTreadmillPhases(this.values?.treadmillPhases ?? [], this.values?.duration); }
   },
   methods: {
@@ -138,9 +154,10 @@ export default {
       ].filter(Boolean);
     },
     position(set, index) { return set.slot?.split(':')[1] ?? index + 1; },
-    edit({ reps, weight, effort, duration, distance, treadmillPhases, analysis }, index) {
+    edit({ reps, weight, effort, duration, distance, treadmillPhases, analysis, deviceMeasurements }, index) {
       this.editing = index;
       this.values = { reps, weight, effort: effort ?? null, ...(duration == null ? {} : { duration, distance: distance ?? null }) };
+      if (deviceMeasurements) this.values.deviceMeasurements = { ...deviceMeasurements };
       this.values.analysis = analysis ? { ...analysis } : { kind: duration == null ? 'strength' : distance == null ? 'time' : 'cardio' };
       if (treadmillPhases?.length) this.values.treadmillPhases = treadmillPhases.map(phase => ({ ...phase }));
     },

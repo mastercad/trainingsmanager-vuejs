@@ -35,4 +35,29 @@ final class TrainingCatalogDataTest extends TestCase
             self::assertFileExists($root . '/public' . $exercise['preview_picture_path']);
         }
     }
+
+    public function testPublishedExercisesHaveGoalSpecificPrescriptions(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $catalogue = json_decode(file_get_contents($root . '/src/DataFixtures/training-catalogue.json'), true, flags: JSON_THROW_ON_ERROR);
+        $presets = json_decode(file_get_contents($root . '/src/DataFixtures/training-prescriptions.json'), true, flags: JSON_THROW_ON_ERROR);
+        $published = array_filter($catalogue['exercises'], static fn (array $exercise): bool => (bool) $exercise['catalog_selectable']);
+        self::assertCount(count($published), $presets);
+        foreach ($published as $exercise) {
+            $slug = $exercise['seo_link'];
+            self::assertArrayHasKey($slug, $presets);
+            self::assertArrayHasKey('default', $presets[$slug]);
+            foreach ($presets[$slug] as $goal => $preset) {
+                self::assertNotEmpty($preset['label'], $slug . ' / ' . $goal);
+                self::assertGreaterThan(0, $preset['sets']);
+                self::assertGreaterThanOrEqual(0, $preset['rest']);
+                self::assertTrue(isset($preset['reps']) !== isset($preset['duration']));
+            }
+        }
+
+        self::assertSame(900, $presets['gehen-am-laufband']['activity']['duration']);
+        self::assertSame(1800, $presets['gehen-am-laufband']['endurance']['duration']);
+        self::assertSame(30, $presets['wadendehnung-an-der-wand']['stretch']['duration']);
+        self::assertNotSame($presets['bankdruecken-mit-langhantel']['strength']['reps'], $presets['bankdruecken-mit-langhantel']['hypertrophy']['reps']);
+    }
 }

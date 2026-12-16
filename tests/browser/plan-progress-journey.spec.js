@@ -47,12 +47,13 @@ test('carries a freely named goal from guidance through the plan, exercise, work
   const planId = persisted().programs[0].id;
 
   const prescription = page.locator('.tm-prescription').first();
-  await expect(prescription).toContainText('Kniebetonte Bewegung');
+  await prescription.getByText('Vorgaben ändern', { exact: true }).click();
+  await expect(prescription.getByLabel('Persönliche Notiz zur Übung')).toHaveValue(/Kniebetonte Bewegung/);
   await prescription.getByRole('link', { name: 'Anleitung für Kniebeuge ohne Gewicht' }).click();
   await expect(page.getByRole('region', { name: 'Übung für deinen Trainingsplan' })).toContainText(objective);
   await expect(page.getByText(exercise.description, { exact: true }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Zurück zu meinem Plan' }).click();
-  await page.getByRole('button', { name: 'Einheit starten' }).first().click();
+  await page.getByRole('button', { name: 'Training starten' }).first().click();
   await expect(page.getByText('Planziel · ' + objective)).toBeVisible();
   await expect(page.getByText('Du übst dieses Bewegungsmuster · Kniebetonte Bewegung')).toBeVisible();
   await page.getByRole('button', { name: 'Satz erfassen' }).click();
@@ -60,6 +61,9 @@ test('carries a freely named goal from guidance through the plan, exercise, work
   await expect(page).toHaveURL(new RegExp('/verlauf\\?plan=' + planId + '$'));
   const progress = page.getByRole('region', { name: objective });
   await expect(progress).toContainText('1 erfasste Einheit · 1 Aufzeichnung · 0 Referenzmessungen');
+  await expect(progress).toContainText('1 von 1 geplanten Sätzen oder Durchgängen erfasst.');
+  await progress.getByRole('button', { name: 'Letztes Trainingsprotokoll öffnen' }).click();
+  await expect(page.locator('.tm-history').first()).toBeFocused();
   await progress.getByRole('button', { name: 'Vergleichsmessung für diesen Plan vorbereiten' }).click();
   const analysis = page.getByRole('region', { name: 'Trainingsziele und Leistung' });
   await analysis.getByLabel('Geführte Testvorlage').selectOption('strength');
@@ -115,11 +119,12 @@ test('links an existing reference explicitly and preserves it when its plan is r
     protocol: 'Gleiche Ausführung', tolerance: 1, records: [{ id: 'first-test', date, values: { reps: 5 } }]
   }] });
   await page.goto('/trainingsplaene?plan=' + id);
-  await page.getByText('Planziel festhalten', { exact: true }).click();
-  const field = page.getByLabel('Was möchtest du mit diesem Plan erreichen?');
+  await page.getByText('Plan bearbeiten', { exact: true }).click();
+  const field = page.getByLabel('Persönliche Notiz zum Plan (optional)');
   await field.fill(objective);
   await field.blur();
   await expect.poll(() => persisted().programs[0]?.objective).toBe(objective);
+  await page.getByRole('button', { name: 'Ziele', exact: true }).click();
   await page.getByRole('link', { name: 'Verlauf und Messungen zu diesem Plan' }).click();
   await expect(page.getByRole('region', { name: 'Mein Plan' })).toContainText('0 Referenzmessungen');
   await page.getByText('Vorhandenes Referenzziel diesem Plan zuordnen', { exact: true }).click();
@@ -136,4 +141,55 @@ test('links an existing reference explicitly and preserves it when its plan is r
   await expect(page.getByRole('region', { name: 'Mein Plan' })).toContainText('Der Plan wurde entfernt');
   await expect(page.getByRole('region', { name: 'Mein Plan' })).toContainText('1 Referenzmessung');
   await expect(page.getByRole('combobox', { name: 'Referenzziel', exact: true })).toContainText('Vorhandener Test');
+});
+
+test('shows direct exercise order controls and opens the measurement setup for the selected plan', async ({ page }) => {
+  const id = 'plan-order';
+  const first = { ...exercise, sets: 2, reps: 6, rest: 60, weight: 0 };
+  const second = { ...first, id: 'catalog-13', name: 'Beckenheben' };
+  const saved = await workspace(page, { ...initial, programs: [{
+    id, name: 'Mein neuer Plan', type: 'standard', units: [{ id: 'unit', name: 'Einheit', days: [1], items: [first, second] }]
+  }] });
+  await page.goto('/trainingsplaene?plan=' + id);
+  const items = page.locator('.tm-prescription h3');
+  await expect(items).toHaveText([first.name, second.name]);
+  await page.getByRole('button', { name: 'Beckenheben nach oben verschieben' }).click();
+  await expect(items).toHaveText([second.name, first.name]);
+  await expect.poll(() => saved().programs[0].units[0].items.map(item => item.id)).toEqual([second.id, first.id]);
+  const handle = page.getByTitle('Beckenheben an eine andere Position ziehen');
+  await handle.dragTo(page.locator('.tm-prescription').nth(1));
+  await expect(items).toHaveText([first.name, second.name]);
+  await expect.poll(() => saved().programs[0].units[0].items.map(item => item.id)).toEqual([first.id, second.id]);
+  await page.getByRole('button', { name: 'Ziele', exact: true }).click();
+  await page.getByRole('button', { name: 'Messziel einrichten' }).click();
+  await page.getByLabel('Was möchtest du beobachten?').selectOption('strength');
+  await page.getByLabel('Übung für die Messung').selectOption(first.id);
+  await page.getByRole('button', { name: 'Messziel speichern' }).click();
+  await expect(page).toHaveURL(/\/trainingsplaene\?plan=plan-order&ansicht=goals$/);
+  await expect.poll(() => saved().performanceGoals[0]).toMatchObject({
+    programId: id, discipline: 'strength', metric: 'reps', exerciseIds: [first.id], records: []
+  });
+});
+
+test('each measurement keeps its own finding and opens the corresponding record', async ({ page }) => {
+  const item = { ...exercise, sets: 1, reps: 5, rest: 0, weight: 0 };
+  const id = 'two-goals';
+  const unit = { id: 'monday', name: 'Krafttraining', days: [new Date().getDay()], items: [item] };
+  const program = { id, name: 'Mein Plan', type: 'standard', units: [unit] };
+  const date = Date.now() - 300000;
+  const walking = { id: 'walk', programId: id, discipline: 'run', metric: 'time', name: 'Feste Gehstrecke',
+    protocol: 'Auf derselben Runde gehen', target: 900, validForDays: 14,
+    records: [{ id: 'first-walk', date, values: { seconds: 870, distance: 1500 }, conditions: 'Gleiche Strecke' }] };
+  const strength = { id: 'strength', programId: id, discipline: 'strength', metric: 'reps',
+    name: 'Feste Kniebeuge', protocol: 'Gleiche Kniebeuge', records: [] };
+  await workspace(page, { ...initial, activeProgramId: id, programs: [program], performanceGoals: [walking, strength],
+    history: [{ name: unit.name, programId: id, unitId: unit.id, startedAt: date - 600000, finishedAt: date,
+      items: [item], logs: [{ slot: '0:1', name: item.name, reps: 5, weight: 0 }], skipped: [] }] });
+  await page.goto('/verlauf?plan=' + id);
+  const review = page.getByRole('region', { name: 'Was jetzt sinnvoll ist' });
+  await expect(review).toContainText('Zielwert bei der letzten gültigen Messung erreicht');
+  const unmeasured = review.getByRole('listitem').filter({ hasText: 'Feste Kniebeuge' });
+  await expect(unmeasured).toContainText('zu wenige vergleichbare Werte');
+  await unmeasured.getByRole('button', { name: 'Messung und Vergleich ansehen' }).click();
+  await expect(page.getByRole('combobox', { name: 'Referenzziel', exact: true })).toHaveValue('strength');
 });

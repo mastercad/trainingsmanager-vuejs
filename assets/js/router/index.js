@@ -34,6 +34,7 @@ const routes = [
     ['/trainingsplaene', 'My Plans', 'plans'],
     ['/verlauf', 'History', 'history']
   ].map(([path, name, workspace]) => ({ path, name, component: Home, meta: { workspace } })),
+  { path: '/kalender', name: 'Training Calendar', component: Home, meta: { workspace: 'calendar', requiresAuth: true } },
   { path: '/muskeln/:id(\\d+)', name: 'Muscle anatomy', component: MuscleDetails, meta: { requiresAuth: true } },
   {
     path: '/admin',
@@ -100,6 +101,11 @@ let router = new VueRouter({
 });
 
 router.beforeEach((to, from, next) => {
+  if (to.path === '/trainingsplaene' && to.query.ansicht === 'calendar') {
+    next({ path: '/kalender', query: typeof to.query.plan === 'string' ? { plan: to.query.plan } : {}, replace: true });
+    return;
+  }
+
   const requiresAdmin = to.matched.some(record => record.meta.requiresAdmin);
   const requiresAuth = requiresAdmin || to.matched.some(record => record.meta.requiresAuth);
   if (requiresAuth && !store.getters["security/isAuthenticated"]) {

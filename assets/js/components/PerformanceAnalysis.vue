@@ -130,6 +130,16 @@
             >{{ metrics[option].label }}</option>
           </select>
         </label>
+        <label v-if="draft.metric === 'bodyWeight'">Was möchtest du beim Gewicht erreichen?
+          <select
+            :value="draft.weightDirection"
+            @change="changeWeightDirection($event.target.value)"
+          >
+            <option :value="0">Gewicht beobachten</option>
+            <option :value="-1">Gewicht reduzieren</option>
+            <option :value="1">Gewicht zulegen</option>
+          </select>
+        </label>
         <template v-if="draft.metric === 'custom'">
           <label>Name der Messgröße<input
             v-model.trim="draft.customLabel"
@@ -929,7 +939,7 @@
 <script>
 import { entriesForProgram, exercisesInProgram } from '../shared/planProgress';
 import { sensorMetrics, sensorZoneTimes } from '../shared/sensorActivities';
-import { referenceTemplates, protocolVersions, amendProtocol, correctedRecords, trainerReport } from '../shared/referenceWorkflow';
+import { planGoalContext, referenceTemplates, protocolVersions, amendProtocol, correctedRecords, trainerReport } from '../shared/referenceWorkflow';
 import EnduranceAnalysis from './EnduranceAnalysis.vue';
 import SportTestDetails from './SportTestDetails.vue';
 import PerformanceBlockReview from './PerformanceBlockReview.vue';
@@ -954,6 +964,7 @@ export default {
   name: 'PerformanceAnalysis',
   components: { PerformanceGuideRanges, EnduranceAnalysis, SportTestDetails, PerformanceBlockReview },
   props: {
+    openSetup: Boolean,
     goals: { type: Array, required: true }, savedGoalIds: { type: Array, default: null }, history: { type: Array, default: () => [] },
     catalog: { type: Array, default: () => [] }, plan: { type: Object, default: null }, programs: { type: Array, default: () => [] }, now: { type: Number, default: () => Date.now() }
   },
@@ -962,7 +973,7 @@ export default {
     return {
       disciplines, protocols, templates: referenceTemplates, templateChoice: '', reuseChoice: '', attachChoice: '', nextProtocol: '', referenceSetup: false, personalThreshold: null, validForDays: null,
       editingId: null, editingVersion: 1, healthStatus: '', checkInStatus: '', checkInDate: '', healthStatuses, metrics: performanceMetrics, fields: measurementFields,
-      loadedSensorActivities: null, draft: { discipline: 'run', metric: 'time', name: '', protocol: '', tolerance: null, target: null, exerciseIds: [], enduranceMeasure: 'speed', customLabel: '', customUnit: '', customDirection: 0 },
+      loadedSensorActivities: null, draft: { discipline: 'run', metric: 'time', name: '', protocol: '', tolerance: null, target: null, exerciseIds: [], enduranceMeasure: 'speed', weightDirection: 0, customLabel: '', customUnit: '', customDirection: 0 },
       selected: null, values: {}, variant: '', conditions: '', side: '', block: '', effort: null, recovery: null, sleep: null, observation: '',
       date: '', level: 'beginner', sport: { details: {}, extras: {}, sections: [], attemptLog: [] }
     };
@@ -1043,6 +1054,13 @@ export default {
     },
     latestObservation() { return this.analysis.points.findLast(point => point.observation)?.observation; },
     status() {
+      if (this.goal.metric === 'bodyWeight') return {
+        waiting: 'Zu wenig vergleichbare Gewichtsmessungen',
+        stable: 'Gewicht innerhalb der Vergleichsgrenze',
+        improving: 'Gewicht entwickelt sich in Zielrichtung',
+        declining: 'Gewicht entwickelt sich entgegen der Zielrichtung',
+        context: 'Gemessener Gewichtsverlauf'
+      }[this.analysis.trend];
       return {
         waiting: 'Zu wenig Vergleichsdaten', stable: 'Leistung innerhalb der Vergleichsgrenze',
         improving: 'Leistung entwickelt sich in Zielrichtung', declining: 'Leistung hat nachgelassen',
@@ -1050,6 +1068,7 @@ export default {
       }[this.analysis.trend];
     },
     guide() {
+      if (this.goal.metric === 'bodyWeight') return 'Vergleiche Messungen auf derselben Waage und unter ähnlichen Bedingungen. Die Kurve zeigt, wie sich das Gewicht zur gewählten Zielrichtung entwickelt.';
       if (!this.safety.repeatAllowed) return 'Vergleiche bei Bedarf deine bisherigen Aufzeichnungen. Eine neue Belastungsprobe ist hier kein nächster Schritt aus dem Guide.';
       if (this.analysis.effortIncrease || this.analysis.reservesDecline) return 'Die Leistung blieb ähnlich, erforderte zuletzt aber mehr Anstrengung oder ließ weniger Wiederholungen in Reserve. Vergleiche die letzten Belastungen, die Erholung und die Testbedingungen. Für eine spätere Vergleichsmessung sind dieselben Bedingungen nötig.';
       if (this.analysis.trend === 'declining') return 'Die letzten Referenzwerte liegen jenseits der Vergleichsgrenze in ungünstiger Richtung. Prüfe, ob sich Testbedingungen, Trainingsreiz, Erholung oder Technik verändert haben. Halte die nächste Beobachtung zusammen mit den Bedingungen fest.';
@@ -1096,7 +1115,10 @@ export default {
       }
     }
   },
-  mounted() { this.resetMeasurement(); },
+  mounted() {
+    this.resetMeasurement();
+    if (this.openSetup && this.plan && !this.plan.archived) this.$nextTick(() => this.openFromHistory());
+  },
   methods: {
     optionalNumber,
     planExerciseIds() {
@@ -1104,7 +1126,7 @@ export default {
       return exercisesInProgram(this.plan).map(exercise => exercise.id).filter(id => selectable.has(id));
     },
     attachment() {
-      return this.plan ? { programId: this.plan.id, programName: this.plan.name, programObjective: this.plan.objective ?? '' } : {};
+      return planGoalContext(this.plan);
     },
     attachGoal() {
       const goal = this.unassignedGoals.find(entry => entry.id === this.attachChoice);
@@ -1114,6 +1136,10 @@ export default {
       this.attachChoice = '';
       this.resetMeasurement();
       this.$nextTick(() => this.$refs.heading.focus());
+    },
+    openGoalFromReview(id) {
+      this.selected = id;
+      this.$nextTick(() => this.openFromHistory());
     },
     openFromHistory(template = null) {
       if (this.goal && !this.goal.records.length && this.$refs.measurement) {
@@ -1159,12 +1185,18 @@ export default {
       this.draft.metric = disciplines[this.draft.discipline].metrics[0];
       this.draft.exerciseIds = this.planExerciseIds();
     },
+    changeWeightDirection(value) {
+      this.draft.weightDirection = Number(value);
+      const weightTemplates = this.templates.filter(template => template.metric === 'bodyWeight');
+      if (this.draft.name && !weightTemplates.some(template => template.name === this.draft.name)) return;
+      this.draft.name = weightTemplates.find(template => (template.weightDirection ?? 0) === this.draft.weightDirection).name;
+    },
     applyTemplate() {
       const template = this.templates.find(entry => entry.id === this.templateChoice);
       if (!template) return;
       this.referenceSetup = true;
       Object.assign(this.draft, { discipline: template.discipline, metric: template.metric, name: template.name,
-        protocol: template.protocol, exerciseIds: [], target: null, tolerance: null,
+        protocol: template.protocol, exerciseIds: [], target: null, tolerance: null, weightDirection: template.weightDirection ?? 0,
         customLabel: template.customLabel ?? '', customUnit: template.customUnit ?? '', customDirection: template.customDirection ?? 0 });
       this.draft.exerciseIds = this.planExerciseIds();
     },
@@ -1216,11 +1248,16 @@ export default {
     },
     createGoal() {
       if (this.draft.discipline === 'endurance' && !this.draft.exerciseIds.length) return;
-      const goal = { ...this.draft, ...this.attachment(), exerciseIds: this.draft.exerciseIds.slice(), tolerance: optionalNumber(this.draft.tolerance), target: optionalNumber(this.draft.target), id: newId(), records: [] };
+      const { weightDirection, ...draft } = this.draft;
+      const goal = {
+        ...draft, ...this.attachment(), exerciseIds: draft.exerciseIds.slice(),
+        ...(draft.metric === 'bodyWeight' ? { weightDirection } : {}),
+        tolerance: optionalNumber(draft.tolerance), target: optionalNumber(draft.target), id: newId(), records: []
+      };
       this.$emit('update', [...this.goals, goal]);
       this.selected = goal.id;
       this.referenceSetup = false;
-      Object.assign(this.draft, { name: '', protocol: '', tolerance: null, target: null, exerciseIds: [] });
+      Object.assign(this.draft, { name: '', protocol: '', tolerance: null, target: null, exerciseIds: [], weightDirection: 0 });
       this.resetMeasurement();
     },
     sectionsFor(point) { return enduranceSections(this.goal.discipline, point.sections, this.distanceBased); },

@@ -8,3 +8,18 @@ services:
     App\Tests\ApiHelper:
         class: App\Tests\ApiHelper
         public: true
+
+    test.sign_in_http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['App\Tests\Integration\BrowserSupport\SignInProvider', 'client']
+        arguments: ['@http_client', '%env(bool:default::TRAINING_E2E_SIGN_IN)%']
+
+    App\Service\GoogleSignInClient:
+        arguments:
+            - '@test.sign_in_http_client'
+            - '%env(default::SSO_GOOGLE_CLIENT_ID)%'
+            - '%env(default::SSO_GOOGLE_CLIENT_SECRET)%'
+            - '%env(default::SSO_GOOGLE_REDIRECT_URI)%'
+
+    App\Service\KaderblickSignInClient:
+        arguments: ['@test.sign_in_http_client', '%env(bool:default::KADERBLICK_SSO_ENABLED)%']

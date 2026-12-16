@@ -1,9 +1,12 @@
 <template>
   <fieldset class="tm-treadmill">
-    <legend>Laufband einstellen und protokollieren</legend>
-    <p>Trage die Werte ein, die du am Laufband eingestellt hast. Änderungen kannst du nach dem Anhalten mit ihrer Startzeit ergänzen.</p>
+    <legend>Laufbandwerte (optional)</legend>
+    <p v-if="!setupOnly">
+      Ergänze bei Bedarf die eingestellte Geschwindigkeit. Wenn du sie oder die Steigung geändert hast, trage ein, wann die Änderung begann.
+    </p>
     <div
       v-for="(phase, index) in phases"
+      v-show="!setupOnly || index === 0"
       :key="index"
       class="tm-fields"
     >
@@ -47,6 +50,7 @@
       </button>
     </div>
     <button
+      v-if="!setupOnly"
       type="button"
       class="tm-button tm-secondary"
       :disabled="phases.length >= 60 || duration <= 1"
@@ -58,7 +62,7 @@
       v-if="invalid"
       role="status"
     >
-      Trage für jeden Abschnitt die Geschwindigkeit ein. Änderungen müssen zeitlich aufeinanderfolgen und vor dem Ende liegen.
+      Trage für jeden Abschnitt Geschwindigkeit oder Steigung ein. Änderungen müssen zeitlich aufeinanderfolgen und vor dem Ende liegen.
     </p>
   </fieldset>
 </template>
@@ -70,7 +74,8 @@ export default {
     phases: { type: Array, required: true },
     duration: { type: Number, required: true },
     elapsed: { type: Number, default: 0 },
-    invalid: Boolean
+    invalid: Boolean,
+    setupOnly: Boolean
   },
   emits: ['update:phases'],
   methods: {

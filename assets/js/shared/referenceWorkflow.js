@@ -1,7 +1,11 @@
 import { entriesForProgram } from './planProgress';
 
+const weightProtocol = 'Verwende möglichst dieselbe Waage und ähnliche Messbedingungen. Halte die Messung getrennt von deinem Trainingsprotokoll fest.';
+
 export const referenceTemplates = [
-  { id: 'weight', discipline: 'wellbeing', metric: 'bodyWeight', name: 'Körpergewicht beobachten', protocol: 'Verwende möglichst dieselbe Waage und ähnliche Messbedingungen. Halte die Messung getrennt von deinem Trainingsprotokoll fest.' },
+  { id: 'weight', discipline: 'wellbeing', metric: 'bodyWeight', name: 'Körpergewicht beobachten', protocol: weightProtocol },
+  { id: 'weight-loss', discipline: 'wellbeing', metric: 'bodyWeight', name: 'Gewicht reduzieren', protocol: weightProtocol, weightDirection: -1 },
+  { id: 'weight-gain', discipline: 'wellbeing', metric: 'bodyWeight', name: 'Gewicht zulegen', protocol: weightProtocol, weightDirection: 1 },
   { id: 'mobility', discipline: 'wellbeing', metric: 'custom', customLabel: 'Bewegungsreichweite', customUnit: 'cm', customDirection: 0, name: 'Bewegungsreichweite beobachten', protocol: 'Wähle eine Bewegung und einen festen Bezugspunkt. Notiere Ausgangsposition, Seite und wie du den Abstand misst. Wiederhole die Messung nach derselben Vorgabe.' },
   { id: 'stretch', discipline: 'wellbeing', metric: 'custom', customLabel: 'Dauer der Dehnposition', customUnit: 's', customDirection: 0, name: 'Dehnposition dokumentieren', protocol: 'Notiere die gewählte Position, Seite und Unterstützung. Erfasse die Dauer unter vergleichbaren Bedingungen. Die Dauer ist ein Protokollwert für die Übung.' },
   { id: 'walk', discipline: 'run', metric: 'time', name: 'Feste Geh- oder Laufstrecke', protocol: 'Wähle eine bekannte Strecke. Halte Start und Ziel, Untergrund und Gehen oder Laufen bei jeder Messung gleich.' },
@@ -11,6 +15,10 @@ export const referenceTemplates = [
   { id: 'size', discipline: 'muscle', metric: 'size', name: 'Körperumfang an fester Messstelle', protocol: 'Verwende dasselbe Maßband an derselben markierten Stelle, möglichst zur gleichen Tageszeit und in gleicher Position.' },
   { id: 'street', discipline: 'street', metric: 'reps', name: 'Gültige Wiederholungen mit Zusatzlast', protocol: 'Wähle einen Ausführungsstandard. Halte Zusatzlast, Gerät und Bewegungsumfang gleich und zähle gültige Versuche.' }
 ];
+
+export function planGoalContext(plan) {
+  return plan ? { programId: plan.id, programName: plan.name, programObjective: plan.objective ?? '' } : {};
+}
 
 export function protocolVersions(goal) {
   return goal.protocolVersions?.length ? goal.protocolVersions : [{ version: 1, text: goal.protocol, at: null }];

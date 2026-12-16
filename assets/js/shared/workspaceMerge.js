@@ -9,18 +9,18 @@ const groups = [
 ];
 
 function comparableItem(item) {
-  return [item.id, item.name, item.sets, item.reps ?? null, item.duration ?? null, item.distance ?? null, item.weight, item.rest, item.trainingPurpose ?? ''];
+  return [item.id, item.name, item.sets, item.reps ?? null, item.duration ?? null, item.distance ?? null, item.weight, item.rest, item.lift ?? null, item.hold ?? null, item.lower ?? null, item.trainingPurpose ?? '', Object.entries(item.deviceTargets ?? {}).sort()];
 }
 
 function comparableUnit(unit) {
-  return [unit.id ?? null, unit.name, unit.days ?? [], unit.items.map(comparableItem)];
+  return [unit.id ?? null, unit.name, unit.days ?? [], unit.trainingArea ?? null, unit.items.map(comparableItem)];
 }
 
 function comparableWorkout(entry) {
   return entry && [
     entry.guided ?? false, entry.guidanceGoal ?? null, entry.guidanceObjective ?? null, entry.guidanceFocus ?? null, entry.feedback ?? null, entry.feedbackExercise ?? null, entry.startedAt, entry.finishedAt ?? null, Boolean(entry.incomplete), entry.unitId ?? null, entry.programId ?? null, entry.programName ?? null, entry.programObjective ?? null, entry.blockStart ?? null, entry.blockName ?? null, entry.scheduledFor ?? null, entry.plannedItems?.map(comparableItem) ?? null,
     entry.restUntil ?? null, entry.skipped ?? [], comparableUnit(entry),
-    entry.logs.map(log => [log.slot, log.reps ?? null, log.duration ?? null, log.distance ?? null, log.weight, log.effort ?? null, log.treadmillPhases ?? [], Object.entries(log.analysis ?? {}).sort()])
+    entry.logs.map(log => [log.slot, log.reps ?? null, log.duration ?? null, log.distance ?? null, log.weight, log.effort ?? null, log.treadmillPhases ?? [], Object.entries(log.deviceMeasurements ?? {}).sort(), Object.entries(log.analysis ?? {}).sort()])
   ];
 }
 
@@ -34,7 +34,7 @@ const comparableGroup = {
   plan: document => comparableUnit(document.plan),
   programs: document => [
     document.activeProgramId,
-    document.programs.map(program => [program.id, program.name, program.type, program.objective ?? '', program.units.map(comparableUnit),
+    document.programs.map(program => [program.id, program.name, program.type, program.objective ?? '', program.prescriptionGoal ?? null, program.units.map(comparableUnit),
       program.block ? [program.block.start, program.block.weeks.map(week => week.units.map(comparableUnit))] : null])
   ],
   training: document => [comparableWorkout(document.session), document.history.map(comparableWorkout)],
@@ -45,7 +45,7 @@ const comparableGroup = {
     version.units.map(comparableUnit)]),
   performance: document => (document.performanceGoals ?? []).map(goal => [
     goal.id, goal.discipline, goal.metric, goal.name, goal.protocol, goal.tolerance, goal.target, goal.validForDays ?? null, goal.programId ?? null, goal.programName ?? null, goal.programObjective ?? null,
-    goal.customLabel ?? '', goal.customUnit ?? '', goal.customDirection ?? 0,
+    goal.customLabel ?? '', goal.customUnit ?? '', goal.customDirection ?? 0, goal.weightDirection ?? 0,
     (goal.protocolVersions ?? []).map(version => [version.version, version.text, version.at]),
     goal.checkIn ? [goal.checkIn.date, goal.checkIn.status] : null,
     (goal.checkIns ?? []).map(entry => [entry.date, entry.status]),

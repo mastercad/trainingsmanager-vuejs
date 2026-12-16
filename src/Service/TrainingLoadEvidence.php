@@ -16,6 +16,7 @@ use function array_values;
 use function count;
 use function explode;
 use function in_array;
+use function ksort;
 use function trim;
 use function usort;
 
@@ -150,7 +151,7 @@ final class TrainingLoadEvidence
                 return null;
             }
 
-            $signature[] = array_intersect_key($set, array_flip(['context', 'repetitions', 'weight', 'seconds', 'metres', 'kind', 'discipline', 'ascent', 'power', 'treadmillPhases', 'restBefore']));
+            $signature[] = array_intersect_key($set, array_flip(['context', 'repetitions', 'weight', 'seconds', 'metres', 'kind', 'discipline', 'ascent', 'power', 'treadmillPhases', 'deviceMeasurements', 'restBefore']));
         }
 
         return [$observation['plannedRestSeconds'], ...$signature];
@@ -167,7 +168,11 @@ final class TrainingLoadEvidence
         $context = trim($analysis['execution'] ?? '');
         $response = $analysis['response'] ?? null;
 
+        $deviceMeasurements = $log['deviceMeasurements'] ?? [];
+        ksort($deviceMeasurements);
+
         return [
+            'deviceMeasurements' => $deviceMeasurements,
             'kind' => $analysis['kind'] ?? null,
             'discipline' => $analysis['discipline'] ?? null,
             'ascent' => $analysis['ascent'] ?? null,

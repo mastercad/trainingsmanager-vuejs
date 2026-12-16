@@ -142,8 +142,8 @@
         aria-label="Übung für deinen Trainingsplan"
       >
         <p>
-          {{ instructionProgram.name }}<template v-if="instructionProgram.objective">
-            · {{ instructionProgram.objective }}
+          {{ instructionProgram.name }}<template v-if="planPurpose(instructionProgram)">
+            · {{ planPurpose(instructionProgram) }}
           </template>
         </p>
         <app-link
@@ -554,23 +554,47 @@
             {{ choice.label }}
           </button>
         </div>
-        <label
+        <div
           v-if="planTargets.length"
-          class="tm-library-target"
-        >Übungen hinzufügen zu
-          <select
-            aria-label="Übungen hinzufügen zu"
-            :value="exerciseTarget"
-            @change="changeExerciseTarget($event.target.value)"
+          class="tm-library-plan-scope"
+        >
+          <label class="tm-library-target">Übungen hinzufügen zu
+            <select
+              aria-label="Übungen hinzufügen zu"
+              :value="exerciseTarget"
+              @change="changeExerciseTarget($event.target.value)"
+            >
+              <option value="">Freies Training</option>
+              <option
+                v-for="target in planTargets"
+                :key="target.id"
+                :value="target.id"
+              >{{ target.label }}</option>
+            </select>
+          </label>
+          <div
+            v-if="libraryPlanTarget && (libraryPlanTarget.area !== 'Ganzkörper' || libraryPlanTarget.prescriptionGoal)"
+            class="tm-library-scope-controls"
           >
-            <option value="">Freies Training</option>
-            <option
-              v-for="target in planTargets"
-              :key="target.id"
-              :value="target.id"
-            >{{ target.label }}</option>
-          </select>
-        </label>
+            <p v-if="libraryPlanTarget.area !== 'Ganzkörper'">
+              Trainingsbereich im Plan: <strong>{{ libraryPlanTarget.area }}</strong>
+            </p>
+            <p v-if="libraryGoalLabel">
+              Planziel: <strong>{{ libraryGoalLabel }}</strong>
+            </p>
+            <label><input
+              v-model="libraryAllExercises"
+              type="checkbox"
+            > Auch andere Übungen zeigen</label>
+          </div>
+          <p
+            v-if="!libraryAllExercises && libraryScope?.usesGeneralPrescriptions"
+            role="status"
+            class="tm-library-scope-note"
+          >
+            Für {{ libraryGoalLabel || 'das Planziel' }} fehlen hier passende Vorgaben. Die angezeigten Übungen verwenden allgemeine Startwerte.
+          </p>
+        </div>
         <div
           v-if="lastLibraryAddition"
           class="tm-library-added"
@@ -582,10 +606,10 @@
             {{ lastLibraryAddition.name }} wurde {{ lastLibraryAddition.target ? 'zu ' + lastLibraryAddition.target.label : 'zum freien Training' }} hinzugefügt.
           </p>
           <app-link
-            class="tm-link"
+            class="tm-button tm-secondary"
             :to="lastLibraryAddition.target?.returnTo ?? '/training'"
           >
-            {{ lastLibraryAddition.target ? 'Zur Einheit' : 'Zum freien Training' }}
+            {{ lastLibraryAddition.target ? 'Zurück zum Trainingsplan' : 'Zum freien Training' }}
           </app-link>
         </div>
         <div
@@ -789,16 +813,50 @@
             Übungen werden geladen …
           </p>
           <template v-else-if="section === 'library' && authenticated">
-            <p role="status">
+            <h2>Keine passenden Übungen</h2>
+            <p
+              v-if="activeFilters.length"
+              role="status"
+            >
               Keine Übungen für diese Filter gefunden.
             </p>
-            <button
-              class="tm-button tm-secondary"
-              type="button"
-              @click="resetFilters"
+            <p
+              v-else-if="libraryPlanTarget && !libraryAllExercises"
+              role="status"
             >
-              Filter zurücksetzen
-            </button>
+              Im Trainingsbereich „{{ libraryPlanTarget.area }}“ gibt es derzeit keine Übung mit verwendbaren Vorgaben.
+            </p>
+            <p
+              v-else
+              role="status"
+            >
+              Derzeit sind keine Übungen verfügbar.
+            </p>
+            <div class="tm-item-actions">
+              <button
+                v-if="activeFilters.length"
+                class="tm-button tm-secondary"
+                type="button"
+                @click="resetFilters"
+              >
+                Filter zurücksetzen
+              </button>
+              <button
+                v-if="libraryPlanTarget && !libraryAllExercises && !libraryScope?.exercises.length"
+                class="tm-button tm-primary"
+                type="button"
+                @click="libraryAllExercises = true"
+              >
+                Ganze Bibliothek ansehen
+              </button>
+              <app-link
+                v-if="libraryPlanTarget"
+                class="tm-button tm-outline"
+                :to="libraryPlanTarget.returnTo"
+              >
+                Trainingsbereich im Plan ändern
+              </app-link>
+            </div>
           </template>
           <p
             v-else-if="section === 'overview'"
@@ -826,9 +884,9 @@
         class="tm-card"
       >
         <h2>Hilf mir bei der Auswahl</h2>
-        <p>Wähle erst dein Ziel und sieh dir eine Einheit an, bevor du selbst eine Trainingswoche zusammenstellst.</p>
+        <p>Sag, was du erreichen möchtest. Du bekommst einen Vorschlag für Übungen, die du zusammen trainieren kannst.</p>
         <app-link
-          class="tm-link"
+          class="tm-button tm-secondary"
           to="/einstieg"
         >
           Passende Übungen vorschlagen
@@ -836,7 +894,7 @@
       </div>
 
       <section
-        v-if="section === 'plans' && planFromRoute && workspaceReady && programs.some(plan => plan.id === planFromRoute)"
+        v-if="section === 'plans' && planFromRoute && planFromRoute === guidance?.programId && workspaceReady && programs.some(plan => plan.id === planFromRoute)"
         class="tm-card tm-plan-confirmation"
         aria-label="Deine Planung im Überblick"
       >
@@ -861,21 +919,41 @@
         </p>
       </section>
 
+      <training-calendar
+        v-if="section === 'calendar' && workspaceReady"
+        :programs="programs"
+        :active-id="activeProgramId"
+        :history="history"
+        :versions="calendarVersions"
+        :now="now"
+      />
+
       <plan-workspace
         v-if="section === 'plans' && workspaceReady"
         :key="workspaceGeneration"
         :programs="programs"
+        :profile-equipment="profileEquipment"
+        :profile-loading="profileLoading"
+        :profile-error="profileError"
+        :performance-goals="performanceGoals"
+        :open-goal-on-entry="$route.query.messziel === '1'"
         :active-id="activeProgramId"
         :exercises="exercises"
         :initial-id="planFromRoute"
         :profiles="muscleProfiles"
         :authenticated="workspaceAdmin"
         :training="Boolean(session)"
-        :today="weekday"
         :history="history"
         :session="session"
+        @reload-profile="loadTrainingProfile"
         :now="now"
         :initial-week="blockWeekFromRoute"
+        :initial-panel="typeof $route.query.ansicht === 'string' ? $route.query.ansicht : ''"
+        :initial-unit="typeof $route.query.einheit === 'string' ? $route.query.einheit : ''"
+        @select-panel="selectPlanPanel"
+        @select-plan="selectPlanInRoute"
+        @select-unit="selectPlanInRoute"
+        @goal="saveProgramGoal"
         @create="createProgram"
         @activate="activateProgram"
         @remove="removeProgram"
@@ -1118,7 +1196,7 @@
                 <b-icon
                   aria-hidden="true"
                   icon="play-fill"
-                /> {{ doneToday(unit) ? 'Einheit erneut starten' : 'Einheit starten' }}
+                /> {{ doneToday(unit) ? 'Training erneut starten' : 'Training starten' }}
               </button>
             </article>
           </section>
@@ -1178,10 +1256,13 @@
                 v-for="(exercise, index) in plan.items"
                 :key="exercise.id"
                 :exercise="exercise"
+                :order-group="'free-training'"
+                :position="index"
                 :first="index === 0"
                 :last="index === plan.items.length - 1"
                 @update="Object.assign(exercise, $event)"
                 @move="move(index, $event)"
+                @reorder="move($event, index - $event)"
                 @remove="plan.items.splice(index, 1)"
               />
               <workout-muscle-balance
@@ -1353,12 +1434,6 @@
                   · {{ formatNumber(lastRecordedSet.weight) }} kg
                 </template>
               </p>
-              <p v-if="session.programObjective">
-                <strong>Planziel</strong> · {{ session.programObjective }}
-              </p>
-              <p v-if="currentExercise && exercisePurpose(currentExercise, currentExerciseProfile)">
-                {{ exercisePurpose(currentExercise, currentExerciseProfile) }}
-              </p>
               <p
                 v-if="currentExercise"
                 class="tm-set-target"
@@ -1387,54 +1462,121 @@
                       <p v-if="setupText(currentExerciseProfile)">
                         {{ setupText(currentExerciseProfile) }}
                       </p>
-                      <p v-if="currentExerciseSteps[0]?.instruction">
+                      <p v-if="currentExerciseSteps[0]?.instruction && (!currentTreadmill || currentExerciseSteps[0].instruction !== currentStartCue)">
                         {{ currentExerciseSteps[0].instruction }}
                       </p>
-                      <p v-if="currentStartCue && currentStartCue !== currentExerciseSteps[0]?.instruction">
+                      <p v-if="!currentTreadmill && currentStartCue && currentStartCue !== currentExerciseSteps[0]?.instruction">
                         {{ currentStartCue }}
+                      </p>
+                      <p v-if="!currentExerciseSteps.length && currentExerciseProfile.description">
+                        {{ currentExerciseProfile.description }}
                       </p>
                       <p v-if="currentExerciseProfile.requiredEquipment?.length">
                         Du brauchst {{ currentExerciseProfile.requiredEquipment.join(', ') }}.
                       </p>
                     </div>
                   </section>
-                  <div
-                    v-if="session.guided"
-                    class="tm-guided-current"
+                  <div class="tm-item-actions tm-workout-tools">
+                    <button
+                      type="button"
+                      class="tm-button tm-outline"
+                      @click="$refs.workoutInstructions.showModal()"
+                    >
+                      Ausführung und Hinweise
+                    </button>
+                    <button
+                      type="button"
+                      class="tm-button tm-outline"
+                      @click="$refs.workoutHelpDialog.showModal()"
+                    >
+                      Hilfe bei der Übung
+                    </button>
+                  </div>
+                  <dialog
+                    ref="workoutHelpDialog"
+                    class="tm-card tm-plan-dialog"
+                    aria-label="Hilfe bei der Übung"
                   >
-                    <h3>Das ist jetzt dran</h3>
-                    <p v-if="!showPreparation && currentStartCue">
-                      {{ currentStartCue }}
+                    <h2>Was brauchst du gerade?</h2>
+                    <div class="tm-workout-dialog-actions">
+                      <button
+                        type="button"
+                        class="tm-button tm-secondary"
+                        @click="$refs.workoutHelpDialog.close(); setWorkoutFeedback('unsure')"
+                      >
+                        Ich bin unsicher
+                      </button>
+                      <button
+                        type="button"
+                        class="tm-button tm-secondary"
+                        @click="$refs.workoutHelpDialog.close(); setWorkoutFeedback('hard')"
+                      >
+                        Zu anstrengend
+                      </button>
+                      <button
+                        type="button"
+                        class="tm-button tm-outline"
+                        @click="$refs.workoutHelpDialog.close(); $refs.workoutStopDialog.showModal()"
+                      >
+                        Wegen Beschwerden aufhören
+                      </button>
+                      <button
+                        type="button"
+                        class="tm-button tm-outline"
+                        @click="$refs.workoutHelpDialog.close()"
+                      >
+                        Zurück zum Training
+                      </button>
+                    </div>
+                  </dialog>
+                  <dialog
+                    ref="workoutStopDialog"
+                    class="tm-card tm-plan-dialog"
+                    aria-labelledby="workout-stop-title"
+                    aria-describedby="workout-stop-detail"
+                  >
+                    <h2 id="workout-stop-title">
+                      Training wegen Beschwerden beenden?
+                    </h2>
+                    <p id="workout-stop-detail">
+                      Deine bisher erfassten Übungen bleiben gespeichert. Die noch offenen Übungen bleiben im Protokoll offen.
                     </p>
-                    <p v-if="currentExercise.duration != null">
-                      Starte die Zeit, wenn du mit der Bewegung beginnst. Übernimm die gemessene Zeit nach dem Durchgang.
-                    </p>
-                    <p v-else>
-                      Erfasse deine Wiederholungen, sobald du fertig bist.
-                    </p>
-                  </div>
-                  <div class="tm-item-actions">
-                    <button
-                      type="button"
-                      class="tm-link"
-                      @click="setWorkoutFeedback('unsure')"
-                    >
-                      Ich bin unsicher
-                    </button>
-                    <button
-                      type="button"
-                      class="tm-link"
-                      @click="setWorkoutFeedback('hard')"
-                    >
-                      Zu anstrengend
-                    </button>
-                  </div>
+                    <div class="tm-item-actions">
+                      <button
+                        type="button"
+                        class="tm-button tm-secondary"
+                        @click="$refs.workoutStopDialog.close()"
+                      >
+                        Zurück
+                      </button>
+                      <button
+                        type="button"
+                        class="tm-button tm-primary"
+                        @click="finishForDiscomfort"
+                      >
+                        Ergebnis speichern und beenden
+                      </button>
+                    </div>
+                  </dialog>
                   <div
                     v-if="workoutHelp"
                     class="tm-warning"
                     role="status"
                   >
-                    <p>Die Ausführung ist geöffnet. Du kannst die Hinweise ansehen oder den aktuellen {{ currentExercise.duration == null ? 'Satz' : 'Durchgang' }} überspringen.</p>
+                    <p v-if="session.feedback === 'hard'">
+                      Du kannst hier eine Pause machen, den nächsten Satz mit angepassten Werten erfassen oder die Übung auslassen.
+                    </p>
+                    <button
+                      v-if="session.feedback === 'hard' && !secondsLeft && (currentExercise.duration == null || durationMeasured)"
+                      type="button"
+                      class="tm-button tm-secondary"
+                      @click="adjustPerformed"
+                    >
+                      Erfasste Werte anpassen
+                    </button>
+                    <p v-if="session.feedback !== 'hard'">
+                      Die Ausführung ist geöffnet. Du kannst die Hinweise ansehen oder den aktuellen {{ currentExercise.duration == null ? 'Satz' : 'Durchgang' }} überspringen.
+                    </p>
                     <button
                       v-if="currentEasier"
                       type="button"
@@ -1444,11 +1586,24 @@
                       {{ currentEasier.name }} als leichtere Variante wählen
                     </button>
                   </div>
-                  <details
+                  <dialog
                     ref="workoutInstructions"
-                    class="tm-instructions"
+                    class="tm-card tm-plan-dialog tm-workout-instruction-dialog"
+                    aria-labelledby="workout-instruction-title"
                   >
-                    <summary>Ausführung und Hinweise</summary>
+                    <div class="tm-sectionhead tm-workout-dialog-heading">
+                      <h2 id="workout-instruction-title">
+                        Ausführung und Hinweise
+                      </h2>
+                      <button
+                        type="button"
+                        class="tm-button tm-outline"
+                        autofocus
+                        @click="$refs.workoutInstructions.close()"
+                      >
+                        Zurück zum Training
+                      </button>
+                    </div>
                     <p v-if="!currentExerciseSteps.length">
                       {{ currentExercise.description || 'Für diese Übung ist keine Beschreibung hinterlegt.' }}
                     </p>
@@ -1466,64 +1621,127 @@
                       :optional="currentExerciseProfile?.optionalEquipment"
                       :settings="currentWorkoutDeviceSettings"
                     />
-                  </details>
+                  </dialog>
                 </div>
                 <form
                   class="tm-card tm-workout-entry"
                   aria-label="Durchgang erfassen"
                   @submit.prevent="logSet"
                 >
-                  <p
-                    v-if="currentTreadmill && treadmillPresetIncomplete"
-                    class="tm-warning"
-                  >
-                    Für diese Übung fehlen Startwerte für Tempo oder Steigung. Du kannst die Werte vom Laufband eintragen.
+                  <h3 class="tm-workout-stage">
+                    {{ workoutStage }}
+                  </h3>
+                  <p v-if="currentTreadmill && showPreparation">
+                    {{ currentStartCue }}
                   </p>
+                  <p v-if="!secondsLeft && intervalStartedAt === null && !durationMeasured && currentExercise.duration != null">
+                    Starte die Zeit, sobald du mit der Übung beginnst.
+                  </p>
+                  <p v-else-if="intervalStartedAt !== null">
+                    Übernimm die gemessene Zeit, sobald du den Durchgang beendet hast.
+                  </p>
+                  <p v-else-if="!secondsLeft && durationMeasured">
+                    Prüfe die gemessene Dauer und speichere den Durchgang.
+                  </p>
+                  <details
+                    v-if="currentMeasuredDeviceFields.length"
+                    class="tm-performed"
+                  >
+                    <summary>Geräteeinstellungen für diesen Durchgang</summary>
+                    <p>Übernimm nur die Werte, die du tatsächlich am Gerät eingestellt hast.</p>
+                    <device-measurement-fields
+                      :fields="currentMeasuredDeviceFields"
+                      :values="performed.deviceMeasurements"
+                      @update="performed.deviceMeasurements = $event"
+                    />
+                  </details>
+                  <p v-if="currentExercise.reps != null && [currentExercise.lift, currentExercise.hold, currentExercise.lower].some(value => value != null)">
+                    Pro Wiederholung: {{ currentExercise.lift ?? 0 }} s heben · {{ currentExercise.hold ?? 0 }} s halten · {{ currentExercise.lower ?? 0 }} s senken.
+                  </p>
+                  <p
+                    v-if="intervalStartedAt !== null"
+                    role="timer"
+                    aria-label="Durchgangszeit"
+                  >
+                    Zeit: {{ beginnerWorkout ? beginnerMeasure({ duration: intervalElapsed }) : intervalElapsed + ' s' }} · Ziel: {{ beginnerWorkout ? beginnerMeasure({ duration: targetDuration(currentExercise) }) : targetDuration(currentExercise) + ' s' }}<template v-if="exercisePosition(currentExercise).eachSide">
+                      für beide Seiten
+                    </template>
+                  </p>
+                  <p v-if="intervalStartedAt !== null && exercisePosition(currentExercise).eachSide && intervalElapsed >= currentExercise.duration && intervalElapsed < targetDuration(currentExercise)">
+                    Die Hälfte der Zeit ist erreicht. Wechsle zur anderen Seite.
+                  </p>
+                  <div
+                    v-if="secondsLeft || (currentExercise.duration != null && !durationMeasured)"
+                    class="tm-record-actions"
+                  >
+                    <button
+                      v-if="secondsLeft"
+                      ref="workoutPrimary"
+                      type="button"
+                      class="tm-button tm-primary"
+                      @click="endWorkoutPause"
+                    >
+                      Pause beenden
+                    </button>
+                    <button
+                      v-else-if="intervalStartedAt !== null"
+                      ref="workoutPrimary"
+                      type="button"
+                      class="tm-button tm-primary"
+                      @click="captureInterval"
+                    >
+                      Gemessene Zeit übernehmen
+                    </button>
+                    <button
+                      v-else
+                      ref="workoutPrimary"
+                      type="button"
+                      class="tm-button tm-primary"
+                      @click="startInterval"
+                    >
+                      Zeit starten
+                    </button>
+                  </div>
+                  <details
+                    v-if="currentTreadmill && intervalStartedAt === null && !secondsLeft && !durationMeasured"
+                    class="tm-performed"
+                  >
+                    <summary>Tempo und Steigung vor dem Start</summary>
+                    <treadmill-phases
+                      v-model:phases="treadmillPhases"
+                      :duration="currentExercise.duration"
+                      setup-only
+                    />
+                  </details>
+                  <details
+                    v-if="currentExercise.duration != null && intervalStartedAt === null && !secondsLeft"
+                    class="tm-performed"
+                  >
+                    <summary>Dauer manuell eintragen</summary>
+                    <label>{{ currentTreadmill ? 'Tatsächliche Dauer (Sekunden)' : exercisePosition(currentExercise).eachSide ? 'Dauer für beide Seiten zusammen (s)' : 'Dauer (s)' }}
+                      <input
+                        :value="durationMeasured ? performed.duration : ''"
+                        type="number"
+                        min="1"
+                        max="86400"
+                        @input="enterWorkoutDuration"
+                      >
+                    </label>
+                  </details>
                   <treadmill-phases
-                    v-if="currentTreadmill"
+                    v-if="currentTreadmill && durationMeasured && !secondsLeft"
                     v-model:phases="treadmillPhases"
                     :duration="Number(performed.duration) || currentExercise.duration"
                     :elapsed="intervalElapsed"
                     :invalid="!validTreadmillLog"
                   />
-                  <div
-                    v-if="currentExercise.duration != null"
-                    class="tm-interval"
+                  <details
+                    v-if="!secondsLeft && (currentExercise.duration == null || durationMeasured)"
+                    ref="performedDetails"
+                    class="tm-performed"
                   >
-                    <p
-                      v-if="intervalStartedAt !== null"
-                      role="timer"
-                      aria-label="Durchgangszeit"
-                    >
-                      Zeit: {{ beginnerWorkout ? beginnerMeasure({ duration: intervalElapsed }) : intervalElapsed + ' s' }} · Ziel: {{ beginnerWorkout ? beginnerMeasure({ duration: targetDuration(currentExercise) }) : targetDuration(currentExercise) + ' s' }}<template v-if="exercisePosition(currentExercise).eachSide">
-                        für beide Seiten
-                      </template>
-                    </p>
-                    <p v-if="intervalStartedAt !== null && exercisePosition(currentExercise).eachSide && intervalElapsed >= currentExercise.duration && intervalElapsed < targetDuration(currentExercise)">
-                      Die Hälfte der Zeit ist erreicht. Wechsle zur anderen Seite.
-                    </p>
-                    <label v-if="currentTreadmill && intervalStartedAt === null">Tatsächliche Dauer (Sekunden)
-                      <input
-                        v-model.number="performed.duration"
-                        type="number"
-                        min="1"
-                        max="86400"
-                        required
-                        @input="durationMeasured = true"
-                      >
-                    </label>
-                  </div>
-                  <details class="tm-performed">
-                    <summary>{{ currentTreadmill ? 'Strecke und Anstrengung (optional)' : currentExercise.duration == null ? 'Werte für diesen Satz ändern' : 'Dauer, Strecke und Anstrengung' }}</summary>
+                    <summary>{{ currentTreadmill ? 'Strecke und Anstrengung (optional)' : currentExercise.duration == null ? 'Werte für diesen Satz ändern' : 'Weitere Angaben zum Durchgang' }}</summary>
                     <div class="tm-fields">
-                      <label v-if="currentExercise.duration != null && !currentTreadmill">{{ exercisePosition(currentExercise).eachSide ? 'Dauer für beide Seiten zusammen (s)' : 'Dauer (s)' }}<input
-                        v-model.number="performed.duration"
-                        type="number"
-                        min="1"
-                        max="86400"
-                        required
-                        @input="durationMeasured = true"
-                      ></label>
                       <label v-if="currentExercise.measurement === 'cardio'">Strecke (m), optional
                         <input
                           :value="performed.distance"
@@ -1573,8 +1791,8 @@
                       @update="performed.analysis = $event"
                     />
                   </details>
-                  <label v-if="!secondsLeft">
-                    Wie war die Belastung bei diesem Satz?
+                  <label v-if="!secondsLeft && (currentExercise.duration == null || durationMeasured)">
+                    {{ currentExercise.duration == null ? 'Wie war die Belastung bei diesem Satz?' : 'Wie war die Belastung bei diesem Durchgang?' }}
                     <select
                       :value="performed.analysis?.response ?? ''"
                       @change="performed.analysis = { ...performed.analysis, response: $event.target.value || null }"
@@ -1587,40 +1805,14 @@
                       >{{ label }}</option>
                     </select>
                   </label>
-                  <div class="tm-record-actions">
+                  <div
+                    v-if="!secondsLeft && (currentExercise.duration == null || durationMeasured)"
+                    class="tm-record-actions"
+                  >
                     <div>
-                      <span>Ziel: {{ beginnerWorkout ? beginnerMeasure(currentExercise) : measureText(currentExercise) }}<template v-if="currentExercise.weight"> · {{ formatNumber(currentExercise.weight) }} kg</template></span>
-                      <strong v-if="displayPreparedValue">{{ currentExercise.duration != null && durationMeasured ? 'Gemessen' : 'Wert beim Erfassen' }}: {{ measureText(performed) }}<template v-if="performed.weight"> · {{ formatNumber(performed.weight) }} kg</template></strong>
+                      <strong v-if="displayPreparedValue || (!session.guided && currentExercise.duration == null)">{{ currentExercise.duration != null ? 'Erfasste Dauer' : 'Wert beim Erfassen' }}: {{ measureText(performed) }}<template v-if="performed.weight"> · {{ formatNumber(performed.weight) }} kg</template></strong>
                     </div>
                     <button
-                      v-if="secondsLeft"
-                      ref="workoutPrimary"
-                      type="button"
-                      class="tm-button tm-primary"
-                      @click="endWorkoutPause"
-                    >
-                      Pause beenden
-                    </button>
-                    <button
-                      v-else-if="currentExercise.duration != null && intervalStartedAt !== null"
-                      ref="workoutPrimary"
-                      type="button"
-                      class="tm-button tm-primary"
-                      @click="captureInterval"
-                    >
-                      Gemessene Zeit übernehmen
-                    </button>
-                    <button
-                      v-else-if="currentExercise.duration != null && !durationMeasured"
-                      ref="workoutPrimary"
-                      type="button"
-                      class="tm-button tm-primary"
-                      @click="startInterval"
-                    >
-                      Zeit starten
-                    </button>
-                    <button
-                      v-else
                       ref="workoutPrimary"
                       class="tm-button tm-primary"
                       type="submit"
@@ -1634,158 +1826,223 @@
                   </div>
                 </form>
               </div>
-              <button
-                class="tm-link"
-                type="button"
-                @click="skipSet"
-              >
-                {{ session.guided && currentExercise.sets === 1 ? 'Diese Übung überspringen' : currentExercise.duration != null ? 'Durchgang überspringen' : 'Satz überspringen' }}
-              </button>
             </template>
-            <details
-              v-if="authenticated"
-              class="tm-instructions"
+            <section
+              v-else
+              class="tm-card tm-workout-finish"
+              aria-label="Training abschließen"
             >
-              <summary>Ich möchte eine andere Einheit trainieren</summary>
-              <p>Du kannst die bisherige Einheit abschließen oder verwerfen und anschließend eine andere wählen.</p>
+              <h3>{{ session.skipped.length ? 'Training abschließen' : 'Dein Training ist erfasst' }}</h3>
+              <p>Schließe es ab, um das Ergebnis im Verlauf zu sehen.</p>
+              <div class="tm-item-actions">
+                <button
+                  ref="finishWorkoutButton"
+                  class="tm-button tm-primary"
+                  type="button"
+                  :disabled="!canFinishWorkout"
+                  @click="requestFinish"
+                >
+                  Einheit abschließen
+                </button>
+                <button
+                  v-if="session.guided"
+                  type="button"
+                  class="tm-button tm-outline"
+                  @click="$refs.feedbackDialog.showModal()"
+                >
+                  Rückmeldung zur Einheit
+                </button>
+              </div>
+            </section>
+            <div class="tm-item-actions tm-workout-management">
               <button
                 type="button"
-                class="tm-button tm-secondary"
-                :disabled="!canFinishWorkout"
-                @click="requestFinish"
+                class="tm-button tm-outline"
+                @click="$refs.workoutActions.showModal()"
               >
-                Bisherige Einheit abschließen
+                Training verwalten
               </button>
               <button
                 type="button"
-                class="tm-link"
-                @click="$refs.discardDetails.open = true"
+                class="tm-button tm-outline"
+                @click="$refs.workoutOverview.showModal()"
               >
-                Zum Verwerfen der Einheit
-              </button>
-            </details>
-            <fieldset
-              v-if="session.guided"
-              class="tm-fields"
-            >
-              <legend>Wie lief die Einheit?</legend>
-              <label>Dein Eindruck
-                <select v-model="session.feedback">
-                  <option :value="null">Noch keine Angabe</option>
-                  <option value="good">Ich bin gut zurechtgekommen</option>
-                  <option value="hard">Es war zu anstrengend</option>
-                  <option value="unsure">Ich war bei der Ausführung unsicher</option>
-                </select>
-              </label>
-              <label v-if="session.feedback === 'unsure' || session.feedback === 'hard'">Bei welcher Übung?
-                <select v-model="session.feedbackExercise">
-                  <option :value="null">Die Einheit insgesamt</option>
-                  <option
-                    v-for="exercise in session.items"
-                    :key="exercise.id"
-                    :value="exercise.id"
-                  >{{ exercise.name }}</option>
-                </select>
-              </label>
-            </fieldset>
-            <div class="tm-item-actions">
-              <button
-                v-if="session.skipped.length"
-                class="tm-link"
-                type="button"
-                @click="undoSkip"
-              >
-                Überspringen rückgängig
-              </button>
-              <button
-                v-if="session.logs.length"
-                class="tm-link"
-                type="button"
-                @click="undoSet"
-              >
-                {{ lastRecordedSet.duration != null ? 'Letzten Durchgang zurücknehmen' : 'Letzten Satz zurücknehmen' }}
-              </button>
-              <button
-                ref="finishWorkoutButton"
-                class="tm-button tm-secondary"
-                type="button"
-                :disabled="!canFinishWorkout"
-                @click="requestFinish"
-              >
-                {{ session.guided && !session.logs.length && session.feedback ? 'Beenden und Rückmeldung speichern' : 'Einheit abschließen' }}
+                Übungen dieser Einheit
               </button>
             </div>
-            <div
-              v-if="confirmFinish"
-              class="tm-warning"
-              role="status"
+            <dialog
+              ref="workoutActions"
+              class="tm-card tm-plan-dialog"
+              aria-label="Training verwalten"
             >
+              <h2>Training verwalten</h2>
+              <div class="tm-workout-dialog-actions">
+                <button
+                  v-if="currentExercise && intervalStartedAt === null"
+                  class="tm-button tm-outline"
+                  type="button"
+                  @click="$refs.workoutActions.close(); skipSet()"
+                >
+                  {{ session.guided && currentExercise.sets === 1 ? 'Diese Übung überspringen' : currentExercise.duration != null ? 'Durchgang überspringen' : 'Satz überspringen' }}
+                </button>
+                <button
+                  v-if="session.skipped.length"
+                  class="tm-button tm-outline"
+                  type="button"
+                  @click="$refs.workoutActions.close(); undoSkip()"
+                >
+                  Überspringen rückgängig
+                </button>
+                <button
+                  v-if="session.logs.length"
+                  class="tm-button tm-outline"
+                  type="button"
+                  @click="$refs.workoutActions.close(); undoSet()"
+                >
+                  {{ lastRecordedSet.duration != null ? 'Letzten Durchgang zurücknehmen' : 'Letzten Satz zurücknehmen' }}
+                </button>
+                <button
+                  v-if="session.guided && currentExercise"
+                  type="button"
+                  class="tm-button tm-outline"
+                  @click="$refs.workoutActions.close(); $refs.feedbackDialog.showModal()"
+                >
+                  Rückmeldung zur Einheit
+                </button>
+                <button
+                  v-if="currentExercise && canFinishWorkout"
+                  type="button"
+                  class="tm-button tm-secondary"
+                  @click="$refs.workoutActions.close(); requestFinish()"
+                >
+                  Einheit vorzeitig abschließen
+                </button>
+                <button
+                  type="button"
+                  class="tm-button tm-outline"
+                  @click="$refs.workoutActions.close(); $refs.discardDetails.showModal()"
+                >
+                  Einheit verwerfen
+                </button>
+                <button
+                  type="button"
+                  class="tm-button tm-outline"
+                  @click="$refs.workoutActions.close()"
+                >
+                  Zurück zum Training
+                </button>
+              </div>
+            </dialog>
+            <dialog
+              v-if="session.guided"
+              ref="feedbackDialog"
+              class="tm-card tm-plan-dialog"
+              aria-label="Rückmeldung zur Einheit"
+            >
+              <h2>Rückmeldung zur Einheit</h2>
+              <fieldset class="tm-fields">
+                <label>Dein Eindruck
+                  <select v-model="session.feedback">
+                    <option :value="null">Noch keine Angabe</option>
+                    <option value="good">Ich bin gut zurechtgekommen</option>
+                    <option value="hard">Es war zu anstrengend</option>
+                    <option value="unsure">Ich war bei der Ausführung unsicher</option>
+                  </select>
+                </label>
+                <label v-if="session.feedback === 'unsure' || session.feedback === 'hard'">Bei welcher Übung?
+                  <select v-model="session.feedbackExercise">
+                    <option :value="null">Die Einheit insgesamt</option>
+                    <option
+                      v-for="exercise in session.items"
+                      :key="exercise.id"
+                      :value="exercise.id"
+                    >{{ exercise.name }}</option>
+                  </select>
+                </label>
+              </fieldset>
+              <div class="tm-item-actions">
+                <button
+                  type="button"
+                  class="tm-button tm-secondary"
+                  @click="$refs.feedbackDialog.close()"
+                >
+                  Zurück zum Training
+                </button>
+                <button
+                  v-if="session.feedback"
+                  type="button"
+                  class="tm-button tm-primary"
+                  @click="$refs.feedbackDialog.close(); requestFinish()"
+                >
+                  {{ session.logs.length ? 'Einheit abschließen' : 'Beenden und Rückmeldung speichern' }}
+                </button>
+              </div>
+            </dialog>
+            <dialog
+              v-if="confirmFinish"
+              ref="finishDialog"
+              class="tm-card tm-plan-dialog"
+              aria-label="Training unvollständig speichern"
+              @close="confirmFinish = false"
+            >
+              <h2>Training unvollständig speichern?</h2>
               <p v-if="openSets">
                 {{ unfinishedWorkoutText(openSets, 'offen') }}
               </p>
               <p v-if="session.skipped.length">
                 {{ unfinishedWorkoutText(session.skipped.length, 'übersprungen') }}
               </p>
-              <button
-                type="button"
-                class="tm-button tm-secondary"
-                @click="confirmFinish = false"
-              >
-                Weiter trainieren
-              </button>
-              <button
-                type="button"
-                class="tm-button tm-primary"
-                @click="finishWorkout"
-              >
-                Unvollständig speichern
-              </button>
-            </div>
-            <workout-set-editor
-              v-if="session.logs.length"
-              :label="session.items.every(item => item.duration != null) ? 'Erfasste Durchgänge bearbeiten' : 'Erfasste Sätze bearbeiten'"
-              :logs="session.logs"
-              :catalog="catalog"
-              @update="(index, values) => updateLoggedSet(session, index, values)"
-            />
-            <details
+              <div class="tm-item-actions">
+                <button
+                  type="button"
+                  class="tm-button tm-secondary"
+                  autofocus
+                  @click="$refs.finishDialog.close()"
+                >
+                  Weiter trainieren
+                </button>
+                <button
+                  type="button"
+                  class="tm-button tm-primary"
+                  @click="finishWorkout"
+                >
+                  Unvollständig speichern
+                </button>
+              </div>
+            </dialog>
+            <dialog
               ref="discardDetails"
-              class="tm-instructions"
+              class="tm-card tm-plan-dialog"
+              aria-label="Einheit verwerfen"
             >
-              <summary>Einheit verwerfen</summary>
-              <p>
-                Die Aufzeichnungen dieser Einheit werden gelöscht.<template v-if="authenticated">
-                  Dein Plan bleibt gespeichert.
-                </template>
+              <h2>Einheit verwerfen?</h2>
+              <p v-if="session.logs.length">
+                Dabei werden die Aufzeichnungen dieses Trainings gelöscht.
               </p>
-              <button
-                class="tm-button tm-secondary"
-                type="button"
-                @click="discardWorkout"
-              >
-                Einheit verwerfen
-              </button>
-            </details>
+              <div class="tm-item-actions">
+                <button
+                  type="button"
+                  class="tm-button tm-secondary"
+                  autofocus
+                  @click="$refs.discardDetails.close()"
+                >
+                  Weiter trainieren
+                </button>
+                <button
+                  type="button"
+                  class="tm-button tm-outline"
+                  @click="$refs.discardDetails.close(); discardWorkout()"
+                >
+                  Einheit verwerfen
+                </button>
+              </div>
+            </dialog>
           </section>
-          <section class="tm-workout-overview">
-            <p
-              v-if="volume(session.logs) > 0"
-              class="tm-volume"
-            >
-              <strong>{{ formatNumber(volume(session.logs)) }} kg</strong> bewegtes Gewicht
-            </p>
-            <p
-              v-else-if="session.items.every(item => item.duration != null)"
-              class="tm-volume"
-            >
-              <strong>{{ session.logs.length }}</strong> {{ session.logs.length === 1 ? 'Durchgang erfasst' : 'Durchgänge erfasst' }}
-            </p>
-            <p
-              v-else
-              class="tm-volume"
-            >
-              <strong>{{ repetitions(session.logs) }}</strong> Wiederholungen erfasst
-            </p>
+          <dialog
+            ref="workoutOverview"
+            class="tm-card tm-plan-dialog tm-workout-overview"
+            aria-label="Übungen dieser Einheit"
+          >
             <div class="tm-workout-queue">
               <h2>Übungen dieser Einheit</h2>
               <ol class="tm-unit-preview">
@@ -1799,7 +2056,22 @@
                 </li>
               </ol>
             </div>
-          </section>
+            <workout-set-editor
+              v-if="session.logs.length"
+              :label="session.items.every(item => item.duration != null) ? 'Erfasste Durchgänge bearbeiten' : 'Erfasste Sätze bearbeiten'"
+              :logs="session.logs"
+              :items="session.items"
+              :catalog="catalog"
+              @update="(index, values) => updateLoggedSet(session, index, values)"
+            />
+            <button
+              type="button"
+              class="tm-button tm-secondary"
+              @click="$refs.workoutOverview.close()"
+            >
+              Zurück zum Training
+            </button>
+          </dialog>
         </div>
       </template>
 
@@ -1819,8 +2091,8 @@
           <h2 id="plan-progress-title">
             {{ historyProgram.name }}
           </h2>
-          <p v-if="historyProgram.objective">
-            <strong>Planziel</strong> · {{ historyProgram.objective }}
+          <p v-if="planPurpose(historyProgram)">
+            <strong>Planziel</strong> · {{ planPurpose(historyProgram) }}
           </p>
           <p v-else-if="!historyProgram.archived">
             Für diesen Plan ist noch kein Ziel festgehalten.
@@ -1828,21 +2100,92 @@
           <p v-if="historyProgram.archived">
             Der Plan wurde entfernt. Seine Einheiten und Messungen sind weiterhin im Verlauf.
           </p>
+          <section
+            v-if="planReview"
+            class="tm-plan-result"
+            aria-label="Was jetzt sinnvoll ist"
+          >
+            <template v-if="planReview.measurements">
+              <h3>Deine Messziele</h3>
+              <ul>
+                <li
+                  v-for="measurement in planReview.measurements"
+                  :key="measurement.goalId"
+                >
+                  <strong>{{ measurement.goalName }} · {{ measurement.title }}</strong>
+                  <p>{{ measurement.reason }}</p>
+                  <button
+                    type="button"
+                    class="tm-button tm-outline"
+                    @click="$refs.historyPerformance.openGoalFromReview(measurement.goalId)"
+                  >
+                    Messung und Vergleich ansehen
+                  </button>
+                </li>
+              </ul>
+            </template>
+            <template v-else>
+              <h3>{{ planReview.title }}</h3>
+              <p>{{ planReview.reason }}</p>
+            </template>
+            <button
+              v-if="['stopped', 'partial'].includes(planReview.kind) && latestPlanResult"
+              type="button"
+              class="tm-button tm-outline"
+              @click="openLatestPlanResult"
+            >
+              Gespeicherte Einträge ansehen
+            </button>
+            <app-link
+              v-if="['start', 'missing'].includes(planReview.kind)"
+              class="tm-button tm-outline"
+              :to="{ path: '/kalender', query: { plan: historyProgram.id } }"
+            >
+              Trainingstage im Kalender prüfen
+            </app-link>
+          </section>
           <p>{{ historyProgramEntries.length }} {{ historyProgramEntries.length === 1 ? 'erfasste Einheit' : 'erfasste Einheiten' }} · {{ historyProgramSets }} {{ historyProgramSets === 1 ? 'Aufzeichnung' : 'Aufzeichnungen' }} · {{ historyProgramMeasurements }} {{ historyProgramMeasurements === 1 ? 'Referenzmessung' : 'Referenzmessungen' }}</p>
-          <p v-if="!historyProgramMeasurements && !historyProgram.archived">
-            Die Einheiten zeigen, was du für den Plan getan hast. Um die Entwicklung am Ziel zu prüfen, erfasse eine erste passende Messung.
-          </p>
-          <p v-else-if="historyProgramMeasurements === 1 && !historyProgram.archived">
+          <div
+            v-if="latestPlanResult"
+            class="tm-plan-result"
+          >
+            <h3>Deine letzte Einheit</h3>
+            <p><strong>{{ latestPlanResult.entry.name }}</strong> · {{ dateLabel(latestPlanResult.entry.finishedAt) }}</p>
+            <p v-if="latestPlanResult.scheduled">
+              {{ latestPlanResult.recorded }} von {{ latestPlanResult.scheduled }} geplanten Sätzen oder Durchgängen erfasst.
+            </p>
+            <p v-else>
+              {{ latestPlanResult.entry.logs.length }} Sätze oder Durchgänge erfasst.
+            </p>
+            <p v-if="latestPlanResult.entry.incomplete">
+              Du hast die Einheit teilweise gespeichert. Öffne das Protokoll, um zu sehen, welche Übungen erfasst wurden.
+            </p>
+            <button
+              type="button"
+              class="tm-button tm-outline"
+              @click="openLatestPlanResult"
+            >
+              Letztes Trainingsprotokoll öffnen
+            </button>
+          </div>
+          <p v-if="historyProgramMeasurements === 1 && !historyProgram.archived">
             Ein Ausgangswert ist erfasst. Eine spätere Messung nach denselben Vorgaben schafft die Grundlage für einen Vergleich.
           </p>
           <div class="tm-item-actions">
+            <app-link
+              v-if="!historyProgram.archived && !historyProgramGoals.length && historyProgram.prescriptionGoal"
+              class="tm-button tm-primary"
+              :to="{ path: '/trainingsplaene', query: { plan: historyProgram.id, ansicht: 'goals', messziel: '1' } }"
+            >
+              {{ ['weight-loss', 'weight-gain'].includes(historyProgram.prescriptionGoal) ? 'Gewichtsverlauf einrichten' : 'Messung für dieses Ziel wählen' }}
+            </app-link>
             <button
-              v-if="!historyProgram.archived || historyProgramGoals.length"
+              v-else-if="!historyProgram.archived || historyProgramGoals.length"
               type="button"
               class="tm-button tm-primary"
               @click="$refs.historyPerformance.openFromHistory()"
             >
-              {{ historyProgramMeasurements ? 'Messungen und Entwicklung ansehen' : 'Vergleichsmessung für diesen Plan vorbereiten' }}
+              {{ historyProgramMeasurements ? 'Messungen und Entwicklung ansehen' : historyProgramGoals.length ? 'Erste Messung eintragen' : 'Vergleichsmessung für diesen Plan vorbereiten' }}
             </button>
             <app-link
               v-if="!historyProgram.archived"
@@ -1867,8 +2210,8 @@
           <h2 id="history-next-title">
             {{ historyNext.heading }}
           </h2>
-          <p v-if="activeProgram?.objective || guidanceGoalLabel">
-            Dein Ziel · {{ activeProgram?.objective || guidanceGoalLabel }}
+          <p v-if="planPurpose(activeProgram) || guidanceGoalLabel">
+            Dein Ziel · {{ planPurpose(activeProgram) || guidanceGoalLabel }}
           </p>
           <p>{{ historyNext.description }}</p>
           <p v-if="historyNext.evidence">
@@ -1886,7 +2229,7 @@
               v-else
               class="tm-button tm-primary"
               type="button"
-              @click="$refs.historyPerformance.openFromHistory()"
+              @click="openHistoryNext"
             >
               {{ historyNext.action }}
             </button>
@@ -1906,7 +2249,7 @@
               Leichtere Variante ansehen · {{ postWorkoutAlternative.name }}
             </app-link>
             <app-link
-              v-if="activeProgram?.objective"
+              v-if="planPurpose(activeProgram)"
               class="tm-link"
               :to="{ path: '/verlauf', query: { plan: activeProgram.id } }"
             >
@@ -1921,6 +2264,32 @@
           :now="now"
           :revision="revision"
         />
+        <body-measurement-history
+          v-if="trainingProfile && (trainingProfile.records.length || historyProgram)"
+          :fields="trainingProfile.fields"
+          :records="trainingProfile.records"
+          :baseline-date="historyProgramEntries.length && historyProgram ? localTrainingDate(historyProgramEntries.at(-1).startedAt) : ''"
+        />
+        <p
+          v-else-if="profileLoading"
+          role="status"
+        >
+          Körpermaße werden geladen.
+        </p>
+        <div
+          v-else-if="profileError"
+          class="tm-card"
+          role="alert"
+        >
+          <p>Die Körpermaße konnten nicht geladen werden.</p>
+          <button
+            type="button"
+            class="tm-button tm-outline"
+            @click="loadTrainingProfile"
+          >
+            Erneut laden
+          </button>
+        </div>
         <performance-analysis
           v-if="workspaceReady"
           ref="historyPerformance"
@@ -1928,6 +2297,7 @@
           :saved-goal-ids="savedPerformanceGoalIds"
           :history="historyEntries"
           :plan="historyProgram"
+          :open-setup="$route.query.messziel === '1'"
           :programs="programs"
           :catalog="catalog"
           :now="now"
@@ -2078,7 +2448,9 @@
         </p>
         <article
           v-for="entry in filteredHistory"
+          :id="'training-record-' + entry.startedAt"
           :key="entry.startedAt"
+          tabindex="-1"
           class="tm-card tm-history"
         >
           <p class="tm-date">
@@ -2150,6 +2522,12 @@
                 <template v-if="set.effort">
                   · Anstrengung {{ set.effort }}/10
                 </template>
+                <p
+                  v-for="setting in loggedDeviceMeasurements(entry, set)"
+                  :key="setting"
+                >
+                  {{ setting }}
+                </p>
                 <ol
                   v-if="set.treadmillPhases?.length"
                   aria-label="Tempo und Steigung im Zeitverlauf"
@@ -2158,7 +2536,7 @@
                     v-for="(phase, phaseIndex) in set.treadmillPhases"
                     :key="phase.at"
                   >
-                    Ab {{ phase.at }} s bis {{ set.treadmillPhases[phaseIndex + 1]?.at ?? set.duration }} s · {{ formatNumber(phase.speed) }} km/h<span v-if="phase.incline != null"> · {{ formatNumber(phase.incline) }} % Steigung</span>
+                    Ab {{ phase.at }} s bis {{ set.treadmillPhases[phaseIndex + 1]?.at ?? set.duration }} s<span v-if="phase.speed != null"> · {{ formatNumber(phase.speed) }} km/h</span><span v-if="phase.incline != null"> · {{ formatNumber(phase.incline) }} % Steigung</span>
                   </li>
                 </ol>
               </li>
@@ -2167,6 +2545,7 @@
           <workout-set-editor
             label="Satzprotokoll korrigieren"
             :logs="entry.logs"
+            :items="entry.items"
             :catalog="catalog"
             @update="(index, values) => updateLoggedSet(entry, index, values)"
           />
@@ -2177,7 +2556,12 @@
 </template>
 
 <script>
+import DeviceMeasurementFields from '../components/DeviceMeasurementFields.vue';
+import { configurableDeviceSettings, deviceMeasurementLabels } from '../shared/deviceMeasurements';
+import TrainingProfile from '../controllers/trainingProfile';
+import BodyMeasurementHistory from '../components/BodyMeasurementHistory.vue';
 import trainingHero from '../../images/training-hero.webp';
+import TrainingCalendar from '../components/TrainingCalendar.vue';
 import PlanWorkspace from '../components/PlanWorkspace.vue';
 import ExercisePrescription from '../components/ExercisePrescription.vue';
 import WorkoutSetEditor from '../components/WorkoutSetEditor.vue';
@@ -2199,14 +2583,15 @@ import ExerciseMuscleLoads from '../components/ExerciseMuscleLoads.vue';
 import WorkoutMuscleBalance from '../components/WorkoutMuscleBalance.vue';
 import { exercisePreview, exerciseSteps } from '../shared/exerciseMedia';
 import { entriesForProgram, exercisePurpose, exerciseReplacements } from '../shared/planProgress';
-import { isProgramReady, newProgram, planItem, validPrescription, validRecordedRest } from '../shared/workoutPlans';
+import { isProgramReady, newProgram, planGoalOptions, planItem, trainingUnitExerciseScope, unitTrainingArea, validPrescription, validRecordedRest } from '../shared/workoutPlans';
+import { planReviewStep } from '../shared/beginnerPlanReview';
 import { goalProgress, filterTrainingHistory, repetitions, trainingWeek, trainingWeeks } from '../shared/trainingProgress';
 import ExerciseEquipment from '../components/ExerciseEquipment.vue';
 import { equipmentAlternatives } from '../shared/exerciseEquipment';
 import ExerciseFilter from '../components/ExerciseFilter.vue';
 import { compareWorkspace, describePlanChanges, mergeWorkspace } from '../shared/workspaceMerge';
 import BeginnerGuide from '../components/BeginnerGuide.vue';
-import { beginnerGoals, beginnerSession, easierExercise, guideGoalName, matchesGuideResult, nextPractice } from '../shared/beginnerGuidance';
+import { beginnerGoals, beginnerSession, easierExercise, guideFocus, guideGoalName, matchesGuideResult, nextPractice } from '../shared/beginnerGuidance';
 import { beginnerMeasure, exercisePosition, setupText } from '../shared/exercisePresentation';
 import { exerciseFilterOptions, matchesExercise, matchesExerciseGoal } from '../shared/exerciseSearch';
 
@@ -2230,7 +2615,10 @@ function initialWorkspace() {
 
 export default {
   name: 'HomeView',
-  components: { TrainingLoadEvidence, TreadmillPhases, BeginnerGuide, ExerciseEquipment, ExerciseFilter, PlanWorkspace, ExercisePrescription, ExerciseProgress, PerformanceAnalysis, TrainingComparison, TrainingMeasurementFields, TrainingBlockProgress, WorkoutSetEditor, ExerciseSteps, ExerciseMuscleLoads, WorkoutMuscleBalance },
+  components: {
+    BodyMeasurementHistory,
+    DeviceMeasurementFields,
+    TrainingCalendar, TrainingLoadEvidence, TreadmillPhases, BeginnerGuide, ExerciseEquipment, ExerciseFilter, PlanWorkspace, ExercisePrescription, ExerciseProgress, PerformanceAnalysis, TrainingComparison, TrainingMeasurementFields, TrainingBlockProgress, WorkoutSetEditor, ExerciseSteps, ExerciseMuscleLoads, WorkoutMuscleBalance },
   async beforeRouteLeave(to, from, next) {
     if (!this.authenticated && this.guestWorkoutPending) await this.guestWorkoutPending;
     if (this.hasUnsavedChanges && !this.storageConflict) await this.persist(true);
@@ -2289,9 +2677,14 @@ export default {
       selectedSavedPlan: '',
       query: typeof this.$route.query.suche === 'string' ? this.$route.query.suche : '',
       area: '',
+      trainingProfile: null,
+      workspaceAccountId: null,
+      profileLoading: false,
+      profileError: false,
+      profileRequest: 0,
       equipment: '',
       style: '',
-      lastLibraryAddition: null,
+      libraryAllExercises: false, lastLibraryAddition: null,
       workoutHelp: false,
       demoResult: null,
       guestResultDismissed: false,
@@ -2314,7 +2707,7 @@ export default {
   computed: {
     section() { return this.$route.meta.workspace; },
     heading() {
-      return { overview: 'Deine Trainingsübersicht', guide: 'Begleitet ins Training', library: 'Übungsbibliothek', workout: 'Dein Training', plans: 'Trainingspläne', history: 'Trainingsverlauf' }[this.section];
+      return { overview: 'Deine Trainingsübersicht', guide: 'Begleitet ins Training', library: 'Übungsbibliothek', workout: 'Dein Training', plans: 'Trainingspläne', calendar: 'Trainingskalender', history: 'Trainingsverlauf' }[this.section];
     },
     authenticated() { return this.$store.getters['security/isAuthenticated']; },
     instructionProgram() {
@@ -2324,6 +2717,10 @@ export default {
     blockWeekFromRoute() {
       const week = this.$route.query.woche;
       return typeof week === 'string' && /^\d+$/.test(week) ? Number(week) - 1 : null;
+    },
+    profileEquipment() {
+      const profile = this.trainingProfile;
+      return profile ? profile.devices.filter(device => profile.equipment.includes(device.id)).map(device => device.name) : [];
     },
     hasUnsavedChanges() { return this.workspaceReady && JSON.stringify(this.currentDocument()) !== this.savedDocument; },
     changedGroups() {
@@ -2362,6 +2759,8 @@ export default {
       if (!this.historyEntries.length || this.performanceGoals.length) return null;
       return {
         weight: { id: 'weight', label: 'Optional: Körpergewicht beobachten' },
+        'weight-loss': { id: 'weight-loss', label: 'Optional: Gewichtsabnahme beobachten' },
+        'weight-gain': { id: 'weight-gain', label: 'Optional: Gewichtszunahme beobachten' },
         mobility: { id: 'mobility', label: 'Optional: Bewegungsreichweite festhalten' },
         stretch: { id: 'stretch', label: 'Optional: Dehnübung dokumentieren' }
       }[this.guidance?.goal];
@@ -2371,6 +2770,9 @@ export default {
         return { heading: 'Deine Einheit läuft', description: 'Setze bei der aktuellen Übung fort. Dort findest du die Anleitung und kannst den nächsten Satz erfassen.', route: '/training', action: 'Laufende Einheit öffnen' };
       }
       const result = this.lastGuidedWorkout;
+      if (result?.feedback === 'stopped') {
+        return { heading: 'Training wegen Beschwerden beendet', description: 'Öffne das gespeicherte Protokoll. Der Trainingsvorschlag wird aus diesem Abbruch nicht gesteigert.', action: 'Zum Trainingsprotokoll', record: result };
+      }
       if (result) {
         const responses = {
           practice: ['Übung zuerst in Ruhe ansehen', 'Du hast gemeldet, dass du bei der Ausführung unsicher warst. Schau dir die Anleitung an und wähle bei Bedarf die leichtere Variante.'],
@@ -2507,6 +2909,7 @@ export default {
       return null;
     },
     todayLabel() { return this.dateLabel(this.now); },
+    planGoalLabels() { return Object.fromEntries(planGoalOptions(this.exercises)); },
     exercises() { return this.catalog.filter(exercise => exercise.selectable !== false); },
     muscleProfiles() {
       return Object.fromEntries(this.catalog.map(exercise => [exercise.id, exercise]));
@@ -2538,14 +2941,20 @@ export default {
       return this.programs.flatMap(program => {
         const toPlan = { path: '/trainingsplaene', query: { plan: program.id } };
         const template = program.units.map(unit => ({
-          id: unit.id, label: (program.name === unit.name ? unit.name : program.name + ' – ' + unit.name) + (program.block ? ' · Vorlage' : ''), unit, returnTo: toPlan
+          id: unit.id, label: (program.name === unit.name ? unit.name : program.name + ' – ' + unit.name) + (program.block ? ' · Vorlage' : ''), unit, area: unitTrainingArea(unit, program.type), prescriptionGoal: program.prescriptionGoal, returnTo: { ...toPlan, query: { ...toPlan.query, einheit: unit.id } }
         }));
         const weeks = program.block?.weeks.flatMap((week, index) => week.units.map(unit => ({
-          id: blockUnitTarget(program.id, index, unit.id), label: program.name + ' – Woche ' + (index + 1) + ' – ' + unit.name, unit,
-          returnTo: { ...toPlan, query: { ...toPlan.query, woche: String(index + 1) } }
+          id: blockUnitTarget(program.id, index, unit.id), label: program.name + ' – Woche ' + (index + 1) + ' – ' + unit.name, unit, area: unitTrainingArea(unit, program.type), prescriptionGoal: program.prescriptionGoal,
+          returnTo: { ...toPlan, query: { ...toPlan.query, woche: String(index + 1), einheit: unit.id, ansicht: 'block' } }
         }))) ?? [];
         return [...weeks, ...template];
       });
+    },
+    libraryPlanTarget() { return this.planTargets.find(target => target.id === this.exerciseTarget); },
+    libraryGoalLabel() { return this.planGoalLabels[this.libraryPlanTarget?.prescriptionGoal]; },
+    libraryScope() {
+      const target = this.libraryPlanTarget;
+      return target ? trainingUnitExerciseScope(this.exercises, target.area, target.prescriptionGoal) : null;
     },
     exerciseTarget() {
       const requested = this.$route.query.unit ?? '';
@@ -2563,7 +2972,8 @@ export default {
     },
     filteredExercises() {
       const today = new Set(this.todayUnits.flatMap(unit => unit.items.map(item => item.id)));
-      return this.exercises.filter(exercise => matchesExercise(exercise, this)
+      const source = this.libraryScope && !this.libraryAllExercises ? this.libraryScope.exercises : this.exercises;
+      return source.filter(exercise => matchesExercise(exercise, this)
         && this.selectedGoals.every(goal => goal === 'today' ? today.has(exercise.id) : matchesExerciseGoal(exercise, goal)));
     },
     equipmentChoices() {
@@ -2586,7 +2996,10 @@ export default {
     },
     currentExercise() { return this.currentStep?.exercise ?? null; },
     currentExerciseProfile() {
-      return this.muscleProfiles[this.currentExercise?.id] ?? this.currentExercise;
+      const profile = this.muscleProfiles[this.currentExercise?.id];
+      return profile && this.currentExercise?.deviceSettings?.length
+        ? { ...profile, deviceSettings: this.currentExercise.deviceSettings }
+        : profile ?? this.currentExercise;
     },
     currentComparisonGroup() { return comparisonGroup(this.currentExerciseProfile, this.currentExercise); },
     currentMeasurementKind() {
@@ -2595,7 +3008,7 @@ export default {
     },
     beginnerWorkout() { return Boolean(this.session?.guided) || !this.authenticated; },
     showPreparation() {
-      return this.currentSetNumber === 1 && this.beginnerWorkout && this.intervalStartedAt === null && !this.durationMeasured;
+      return this.currentSetNumber === 1 && this.intervalStartedAt === null && !this.durationMeasured;
     },
     lastRecordedSet() { return this.session?.logs.at(-1); },
     displayPreparedValue() {
@@ -2606,9 +3019,11 @@ export default {
       if (!this.currentExercise) return [];
       return this.currentExerciseProfile.steps ?? exerciseSteps(this.currentExercise);
     },
-    treadmillPresetIncomplete() {
-      const { speed, incline } = treadmillStart(this.currentExerciseProfile);
-      return speed == null || incline == null;
+    workoutStage() {
+      if (this.secondsLeft) return 'Pause';
+      if (this.intervalStartedAt !== null) return 'Durchgang läuft';
+      if (this.currentExercise.duration != null) return this.durationMeasured ? 'Durchgang auswerten' : 'Durchgang starten';
+      return 'Satz erfassen';
     },
     currentTreadmill() { return this.currentExercise?.duration != null && isTreadmill(this.currentExerciseProfile); },
     currentEasier() {
@@ -2624,6 +3039,9 @@ export default {
       const settings = this.currentExerciseProfile?.deviceSettings ?? [];
       return this.currentTreadmill ? settings.filter(option => option.device !== 'Laufband' ||
         !['Geschwindigkeit (km/h)', 'Steigung (%)'].includes(option.name)) : settings;
+    },
+    currentMeasuredDeviceFields() {
+      return configurableDeviceSettings({ deviceSettings: this.currentWorkoutDeviceSettings });
     },
     recordedTreadmillPhases() {
       if (!this.currentTreadmill) return [];
@@ -2682,6 +3100,18 @@ export default {
     },
     historyWeekProgram() { return this.historyProgram ? (this.historyProgram.archived ? null : this.historyProgram) : this.activeProgram; },
     historyProgramEntries() { return entriesForProgram(this.historyEntries, this.historyProgram?.id); },
+    planReview() {
+      if (!this.historyProgram || this.historyProgram.archived) return null;
+      return planReviewStep({ plan: this.historyProgram, entries: this.historyProgramEntries,
+        goals: this.historyProgramGoals, schedule: this.weekSchedule, now: this.now });
+    },
+    latestPlanResult() {
+      const entry = this.historyProgramEntries[0];
+      if (!entry || !this.historyProgram) return null;
+      const slots = plannedWorkoutSets({ items: entry.plannedItems ?? entry.items });
+      const recorded = new Set(entry.logs.map(log => log.slot));
+      return { entry, scheduled: slots.length, recorded: slots.filter(slot => recorded.has(slot.id)).length };
+    },
     historyProgramSets() { return this.historyProgramEntries.reduce((total, entry) => total + entry.logs.length, 0); },
     savedPerformanceGoalIds() {
       return (JSON.parse(this.savedDocument || '{}').performanceGoals ?? []).map(goal => goal.id);
@@ -2762,6 +3192,7 @@ export default {
       this.readLibraryFilters(parameters);
     },
     section(section) {
+      if (this.authenticated && ['plans', 'history'].includes(section)) this.loadTrainingProfile();
       if (section !== 'library') this.lastLibraryAddition = null;
       if (section !== 'guide') this.guidanceIncrease = null;
       if (section === 'workout') this.guestResultDismissed = false;
@@ -2778,9 +3209,11 @@ export default {
     this.clock = setInterval(() => { this.now = Date.now(); }, 1000);
     this.reloadWorkspace();
     window.addEventListener('beforeunload', this.warnBeforeUnload);
+    window.addEventListener('focus', this.refreshTrainingProfile);
   },
   beforeUnmount() {
     window.removeEventListener('beforeunload', this.warnBeforeUnload);
+    window.removeEventListener('focus', this.refreshTrainingProfile);
     clearInterval(this.clock);
     clearTimeout(this.saveTimer);
     this.persist(true);
@@ -2885,6 +3318,24 @@ export default {
       if (!this.workspaceReady || !this.authenticated || this.storageConflict) return;
       this.calendarVersions = recordRecurringCalendar(this.calendarVersions, this.activeProgram, localTrainingDate(this.now));
     },
+    localTrainingDate,
+    refreshTrainingProfile() {
+      if (this.authenticated && ['plans', 'history'].includes(this.section) && !this.profileLoading) this.loadTrainingProfile();
+    },
+    async loadTrainingProfile() {
+      if (!this.workspaceAccountId) return;
+      const request = ++this.profileRequest;
+      this.profileLoading = true;
+      this.profileError = false;
+      try {
+        const { data } = await TrainingProfile.load();
+        if (request === this.profileRequest) this.trainingProfile = data;
+      } catch {
+        if (request === this.profileRequest) this.profileError = true;
+      } finally {
+        if (request === this.profileRequest) this.profileLoading = false;
+      }
+    },
     currentDocument() {
       return Object.fromEntries(Object.keys(initialWorkspace()).filter(key => key !== 'guidance' || this.guidance !== null).map(key => [key, this[key]]));
     },
@@ -2897,6 +3348,10 @@ export default {
       const generation = ++this.workspaceGeneration;
       clearTimeout(this.saveTimer);
       this.workspaceReady = false;
+      this.trainingProfile = null;
+      this.workspaceAccountId = null;
+      this.profileLoading = this.profileError = false;
+      this.profileRequest++;
       this.catalogLoading = false;
       this.storageError = '';
       this.storageConflict = false;
@@ -2931,10 +3386,12 @@ export default {
         if (generation !== this.workspaceGeneration) return;
         this.revision = data.revision;
         this.workspaceAdmin = Boolean(data.account?.admin);
+        this.workspaceAccountId = data.account?.id ?? null;
         Object.assign(this, initialWorkspace(), data.document);
         this.savedDocument = JSON.stringify(this.currentDocument());
         this.resetPerformed();
         this.workspaceReady = true;
+        if (['plans', 'history'].includes(this.section)) this.loadTrainingProfile();
         if (this.guidedProgram && this.guidedProgram.objective === undefined) {
           this.guidedProgram.objective = guideGoalName(this.guidance);
           this.queueSave();
@@ -3066,10 +3523,27 @@ export default {
       }
     },
     changeExerciseTarget(id) {
+      this.libraryAllExercises = false;
       const query = { ...this.$route.query };
       if (id) query.unit = id;
       else delete query.unit;
       this.$router.replace({ path: this.$route.path, query });
+    },
+    openHistoryNext() {
+      if (this.historyNext.record) this.focusTrainingRecord(this.historyNext.record);
+      else this.$refs.historyPerformance.openFromHistory();
+    },
+    openLatestPlanResult() {
+      this.focusTrainingRecord(this.latestPlanResult.entry);
+    },
+    focusTrainingRecord(entry) {
+      const id = 'training-record-' + entry.startedAt;
+      this.historyQuery = '';
+      this.historyDays = 0;
+      this.$nextTick(() => document.getElementById(id)?.focus());
+    },
+    planPurpose(program) {
+      return (program && this.planGoalLabels[program.prescriptionGoal]) || program?.objective;
     },
     targetItems() {
       return this.planTargets.find(target => target.id === this.exerciseTarget)?.unit.items ?? this.plan.items;
@@ -3079,8 +3553,9 @@ export default {
     },
     addToTarget(exercise) {
       if (this.inTarget(exercise.id)) return;
-      this.targetItems().push(planItem(exercise));
-      this.lastLibraryAddition = { name: exercise.name, target: this.planTargets.find(target => target.id === this.exerciseTarget) };
+      const target = this.planTargets.find(entry => entry.id === this.exerciseTarget);
+      this.targetItems().push(planItem(exercise, target?.prescriptionGoal ?? undefined));
+      this.lastLibraryAddition = { name: exercise.name, target };
     },
     inPlan(id) { return this.plan.items.some(item => item.id === id); },
     addExercise(exercise) {
@@ -3117,7 +3592,7 @@ export default {
     restoreGuideAnswers() {
       const { ziel, minuten, erfahrung, geraet, ort, wechsel } = this.$route.query;
       const minutes = Number(minuten);
-      if (!beginnerGoals.some(goal => goal.id === ziel) || ![5, 10, 15].includes(minutes)) return;
+      if (!beginnerGoals.some(goal => goal.id === ziel) || ![5, 10, 15, 20, 30, 45, 60].includes(minutes)) return;
       let custom = null;
       if (ziel === 'custom') {
         try {
@@ -3147,7 +3622,11 @@ export default {
       }
       let name = unit.name;
       for (let suffix = 2; this.programs.some(program => program.name === name); suffix++) name = unit.name + ' (' + suffix + ')';
-      const program = { ...newProgram(name, 'standard', unit.items), objective: guideGoalName(this.guidance) };
+      const goal = guideFocus(this.guidance);
+      const program = {
+        ...newProgram(name, 'standard', unit.items), objective: guideGoalName(this.guidance),
+        ...(this.exercises.some(exercise => exercise.prescriptions?.[goal]) ? { prescriptionGoal: goal } : {})
+      };
       program.units[0].days = [...days];
       this.createProgram(program);
       if (!createAnother) this.guidance = { ...this.guidance, programId: program.id };
@@ -3190,6 +3669,7 @@ export default {
       if (exercise?.sets > 1) exercise.sets--;
     },
     move(index, offset) {
+      if (!this.plan.items[index] || !this.plan.items[index + offset]) return;
       const [exercise] = this.plan.items.splice(index, 1);
       this.plan.items.splice(index + offset, 0, exercise);
     },
@@ -3202,6 +3682,32 @@ export default {
       }
       this.createProgram(program);
       this.$router.push({ path: '/trainingsplaene', query: { plan: program.id } });
+    },
+    selectPlanPanel(panel) {
+      if (this.$route.query.ansicht === panel) return;
+      this.$router.replace({ query: { ...this.$route.query, ansicht: panel } });
+    },
+    selectPlanInRoute(plan, unit = null) {
+      const query = { ...this.$route.query };
+      if (plan === query.plan && (unit ?? undefined) === query.einheit) return;
+      if (plan !== query.plan) {
+        delete query.woche;
+        delete query.ansicht;
+      }
+      if (plan) query.plan = plan;
+      else delete query.plan;
+      if (unit) {
+        query.einheit = unit;
+        query.ansicht = 'week';
+      }
+      else delete query.einheit;
+      this.$router.replace({ query });
+    },
+    saveProgramGoal(goal) {
+      const existing = this.performanceGoals.some(entry => entry.id === goal.id);
+      this.performanceGoals = existing
+        ? this.performanceGoals.map(entry => entry.id === goal.id ? goal : entry)
+        : [...this.performanceGoals, goal];
     },
     createProgram(program) {
       this.programs.push(program);
@@ -3259,7 +3765,7 @@ export default {
           feedback: null, feedbackExercise: null }
         : {};
       const block = program.block ? { blockStart: program.block.start, blockName: program.name, scheduledFor: date } : {};
-      if (!this.startWorkout(unit, { programId: program.id, programName: program.name, programObjective: program.objective, unitId: unit.id, plannedItems: plannedBlockItems(unit.items), ...guidance, ...block })) return;
+      if (!this.startWorkout(unit, { programId: program.id, programName: program.name, programObjective: this.planPurpose(program), unitId: unit.id, plannedItems: plannedBlockItems(unit.items), ...guidance, ...block })) return;
       if (this.section !== 'workout') this.$router.push('/training');
     },
     startDemo() {
@@ -3354,7 +3860,10 @@ export default {
     },
     startWorkout(unit = this.plan, source = {}, guest = false) {
       if ((!this.workspaceReady && !guest) || this.session || !this.canStart(unit)) return false;
-      this.session = { ...JSON.parse(JSON.stringify(unit)), ...source, startedAt: Date.now(), logs: [], skipped: [], restUntil: null };
+      const snapshot = { ...unit, items: unit.items.map(item => ({
+        ...item, deviceSettings: this.muscleProfiles[item.id]?.deviceSettings ?? item.deviceSettings ?? []
+      })) };
+      this.session = { ...JSON.parse(JSON.stringify(snapshot)), ...source, startedAt: Date.now(), logs: [], skipped: [], restUntil: null };
       this.resetPerformed();
       return true;
     },
@@ -3363,11 +3872,17 @@ export default {
       this.session.feedback = kind;
       this.session.feedbackExercise = this.currentExercise.id;
       this.workoutHelp = true;
-      if (this.$refs.workoutInstructions) this.$refs.workoutInstructions.open = true;
+      if (kind === 'unsure') this.$refs.workoutInstructions?.showModal();
+    },
+    adjustPerformed() {
+      const fields = this.$refs.performedDetails;
+      if (!fields) return;
+      fields.open = true;
+      fields.querySelector('input, select')?.focus();
     },
     replaceCurrentExercise() {
       if (!this.currentEasier) return;
-      const item = planItem(this.currentEasier);
+      const item = planItem(this.currentEasier, this.programs.find(program => program.id === this.session.programId)?.prescriptionGoal ?? undefined);
       item.sets = this.currentExercise.sets;
       if (item.reps != null && this.currentExercise.reps != null) item.reps = Math.min(item.reps, this.currentExercise.reps);
       this.session.items.splice(this.currentStep.exerciseIndex, 1, item);
@@ -3381,7 +3896,10 @@ export default {
       this.performed = defaultsForSet(this.session, this.currentStep);
       if (this.currentTreadmill) this.performed.duration = '';
       this.durationMeasured = false;
-      this.treadmillPhases = [{ at: 0, ...treadmillStart(this.currentExerciseProfile) }];
+      const targets = this.currentExercise?.deviceTargets ?? {};
+      this.performed.deviceMeasurements = Object.fromEntries(this.currentMeasuredDeviceFields
+        .filter(field => targets[field.id] != null).map(field => [field.id, targets[field.id]]));
+      this.treadmillPhases = [{ at: 0, ...treadmillStart(this.currentExerciseProfile, targets) }];
     },
     focusWorkoutAction() {
       this.$nextTick(() => {
@@ -3404,6 +3922,10 @@ export default {
         if (seconds >= 0 && seconds <= 86400) this.performed.analysis = { ...this.performed.analysis, restBefore: seconds };
       }
       this.focusWorkoutAction();
+    },
+    enterWorkoutDuration(event) {
+      this.performed.duration = event.target.valueAsNumber || '';
+      this.durationMeasured = this.performed.duration !== '';
     },
     captureInterval() {
       this.now = Date.now();
@@ -3452,14 +3974,18 @@ export default {
     undoSet() {
       if (!this.session.logs.length) return;
       this.previousTimedInterval = null;
-      const { reps, weight, effort, duration, distance, treadmillPhases, analysis } = this.session.logs.pop();
+      const { reps, weight, effort, duration, distance, treadmillPhases, analysis, deviceMeasurements } = this.session.logs.pop();
       this.resetPerformed();
       if (treadmillPhases) this.treadmillPhases = treadmillPhases;
       if (duration != null) this.durationMeasured = true;
-      this.performed = { reps, weight, effort, analysis, ...(duration == null ? {} : { duration, distance: distance ?? null }) };
+      this.performed = { reps, weight, effort, analysis, deviceMeasurements: deviceMeasurements ?? {}, ...(duration == null ? {} : { duration, distance: distance ?? null }) };
       this.intervalStartedAt = null;
       this.session.restUntil = null;
       this.confirmFinish = false;
+    },
+    loggedDeviceMeasurements(entry, set) {
+      const exercise = entry.items[Number(set.slot?.split(':')[0])];
+      return deviceMeasurementLabels(exercise?.deviceSettings ? exercise : this.muscleProfiles[exercise?.id], set.deviceMeasurements);
     },
     updateLoggedSet(entry, index, values) {
       if (!entry.logs[index] || !validTreadmillPhases(values.treadmillPhases ?? entry.logs[index].treadmillPhases ?? [], values.duration)) return;
@@ -3475,17 +4001,28 @@ export default {
     requestFinish() {
       if (!this.canFinishWorkout) return;
       const savesFeedbackOnly = this.session.guided && !this.session.logs.length && this.session.feedback;
-      if (!savesFeedbackOnly && this.session.logs.length < this.targetSets) this.confirmFinish = true;
-      else this.finishWorkout();
+      if (!savesFeedbackOnly && this.session.logs.length < this.targetSets) {
+        this.confirmFinish = true;
+        this.$nextTick(() => this.$refs.finishDialog?.showModal());
+      } else {
+        this.finishWorkout();
+      }
     },
     discardWorkout() {
       this.session = null;
       this.intervalStartedAt = null;
       this.confirmFinish = false;
     },
+    finishForDiscomfort() {
+      this.$refs.workoutStopDialog.close();
+      this.session.feedback = 'stopped';
+      this.session.feedbackExercise = this.currentExercise?.id ?? null;
+      this.intervalStartedAt = null;
+      this.finishWorkout();
+    },
     finishWorkout() {
-      if (!this.canFinishWorkout) return;
-      const result = { ...this.session, incomplete: this.session.logs.length < this.targetSets, finishedAt: Date.now() };
+      if (!this.canFinishWorkout && this.session?.feedback !== 'stopped') return;
+      const result = { ...this.session, incomplete: this.session.feedback === 'stopped' || this.session.logs.length < this.targetSets, finishedAt: Date.now() };
       if (!this.authenticated) {
         this.demoResult = result;
         this.guestResultDismissed = false;
@@ -3503,7 +4040,8 @@ export default {
       return {
         good: 'Bei deinem letzten begleiteten Training bist du gut zurechtgekommen.',
         hard: 'Dein letztes begleitetes Training war zu anstrengend.',
-        unsure: 'Bei deinem letzten begleiteten Training warst du bei der Ausführung unsicher.'
+        unsure: 'Bei deinem letzten begleiteten Training warst du bei der Ausführung unsicher.',
+        stopped: 'Du hast dieses Training wegen Beschwerden beendet.'
       }[value];
     },
     beginnerMeasure,

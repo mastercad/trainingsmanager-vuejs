@@ -1,0 +1,2650 @@
+{
+  "devices": [
+    {
+      "name": "Stabiler Stuhl",
+      "seo_link": "stabiler-stuhl",
+      "replacement_device": null,
+      "preview_picture_path": ""
+    },
+    {
+      "name": "Schwimmbecken",
+      "seo_link": "schwimmbecken",
+      "replacement_device": null,
+      "preview_picture_path": ""
+    },
+    {
+      "name": "Fahrrad",
+      "seo_link": "fahrrad",
+      "replacement_device": null,
+      "preview_picture_path": ""
+    }
+  ],
+  "exercises": [
+    {
+      "name": "Seitliche Rippendehnung im Stand",
+      "seo_link": "rippen-seitdehnung-im-stand",
+      "description": "Stehe mit hüftbreiten Füßen. Führe einen Arm nach oben und neige dich zur Gegenseite, bis sich die Rippen auf der angehobenen Seite leicht weiten. Richte dich langsam auf und wechsle die Seite.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        }
+      }
+    },
+    {
+      "name": "Seitliche Rippendehnung in Seitenlage",
+      "seo_link": "rippendehnung-seitlage",
+      "description": "Lege dich seitlich hin und winkle die Beine an. Strecke den oberen Arm in Verlängerung des Körpers aus. Lasse die unteren Rippen beim Ausatmen locker und atme in der Position ruhig weiter.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "floor",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        }
+      }
+    },
+    {
+      "name": "Seitliche Rippendehnung im Sitzen",
+      "seo_link": "rippen-seitdehnung-im-sitzen",
+      "description": "Setze dich aufrecht auf einen stabilen Stuhl. Halte mit einer Hand den Sitz. Führe den anderen Arm über den Kopf und neige dich leicht zur festgehaltenen Seite. Löse langsam.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "seated",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        }
+      }
+    },
+    {
+      "name": "Brustdehnung am Türrahmen",
+      "seo_link": "brustdehnung-am-tuerrahmen",
+      "description": "Lege den Unterarm an einen festen Türrahmen. Mache mit dem gleichseitigen Fuß einen kleinen Schritt vor und drehe den Brustkorb etwas vom Arm weg. Halte die Schulter entspannt.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/sitting-exercises/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/sitting-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Schulterdehnung quer vor der Brust",
+      "seo_link": "schulterdehnung-quer-vor-der-brust",
+      "description": "Führe einen Arm vor dem Brustkorb quer zur Gegenseite. Stütze den Oberarm mit der anderen Hand und halte die Schulter tief.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/practice/health-and-wellness/ada_ergo_stretches.pdf"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/practice/health-and-wellness/ada_ergo_stretches.pdf"
+        }
+      }
+    },
+    {
+      "name": "Brustöffner im Sitzen",
+      "seo_link": "brustoeffner-im-sitzen",
+      "description": "Setze dich auf die vordere Hälfte eines stabilen Stuhls. Führe die Hände locker seitlich nach hinten und richte das Brustbein auf. Lass den unteren Rücken ruhig.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "seated",
+      "target_per_side": 0,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/sitting-exercises/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/sitting-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Seitliche Nackendehnung",
+      "seo_link": "nacken-seitdehnung-im-stand",
+      "description": "Lass die Schultern locker. Neige den Kopf mit Blick nach vorn zur Seite, bis du ein leichtes Ziehen auf der Gegenseite spürst. Richte den Kopf wieder auf.",
+      "special_features": "Die Kopfneigung entsteht ohne Zug mit der Hand.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Trizepsdehnung über Kopf",
+      "seo_link": "trizepsdehnung-ueber-kopf",
+      "description": "Führe einen Arm nach oben und beuge den Ellenbogen, sodass sich die Hand zum oberen Rücken bewegt. Stütze den Oberarm locker mit der anderen Hand. Halte den Rippenbogen ruhig.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Unterarmbeuger dehnen",
+      "seo_link": "unterarmbeuger-dehnen-im-stand",
+      "description": "Strecke einen Arm nach vorn und drehe die Handfläche nach oben. Führe die Finger mit der anderen Hand sanft nach unten. Halte den Ellenbogen locker.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Seitlichen Rücken an der Wand dehnen",
+      "seo_link": "latissimus-dehnen-an-der-wand",
+      "description": "Lege eine Hand an eine freie Wand. Schiebe das Becken etwas von der Wand weg und neige den Oberkörper unter dem Arm zur Wand. Spüre die Dehnung seitlich am Rücken.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Vorderen Oberschenkel im Stand dehnen",
+      "seo_link": "oberschenkelvorderseite-dehnen-im-stand",
+      "description": "Halte dich mit einer Hand an der Wand fest. Beuge ein Knie, halte den Fuß oder Knöchel und führe die Knie nebeneinander. Richte das Becken auf.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/"
+        }
+      }
+    },
+    {
+      "name": "Beinrückseite in Rückenlage dehnen",
+      "seo_link": "beinrueckseite-dehnen-in-rueckenlage",
+      "description": "Lege dich auf den Rücken und stelle einen Fuß auf. Fasse den anderen Oberschenkel von hinten und hebe das Bein. Strecke das Knie ein Stück, bis die Beinrückseite leicht zieht.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "floor",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/"
+        }
+      }
+    },
+    {
+      "name": "Beinrückseite mit Fersenauflage dehnen",
+      "seo_link": "beinrueckseite-dehnen-mit-fersenauflage",
+      "description": "Setze dich auf die Kante eines stabilen Stuhls. Stelle eine Ferse vor dir auf, während der andere Fuß flach auf dem Boden steht. Neige den Oberkörper mit langem Rücken leicht nach vorn.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "seated",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Tiefe Wade an der Wand dehnen",
+      "seo_link": "wade-soleus-dehnen-an-der-wand",
+      "description": "Stütze dich an der Wand ab und stelle einen Fuß nach hinten. Beuge beide Knie etwas, während die hintere Ferse am Boden bleibt. Löse und wechsle die Seite.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Innenseite des Oberschenkels im Stand dehnen",
+      "seo_link": "adduktorendehnung-im-seitlichen-ausfallschritt",
+      "description": "Stelle die Füße weit auseinander. Verlagere das Gewicht langsam auf ein Bein und beuge dessen Knie. Das andere Bein bleibt lang. Komme in die Mitte zurück.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Gesäßdehnung in Rückenlage",
+      "seo_link": "gesaessdehnung-figur-vier",
+      "description": "Lege dich auf den Rücken. Lege einen Knöchel auf den anderen Oberschenkel. Ziehe das untere Bein langsam heran, bis du die Position bequem im Gesäß spürst.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "floor",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Hüftbeuger im Schrittstand dehnen",
+      "seo_link": "hueftbeuger-dehnen-im-schrittstand",
+      "description": "Mache einen kleinen Schritt nach vorn und beuge beide Knie leicht. Richte das Becken auf und verlagere es wenig nach vorn. Halte den Oberkörper aufrecht.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Brustkorböffnung in Rückenlage",
+      "seo_link": "brustkorboeffnung-mit-armen-in-rueckenlage",
+      "description": "Lege dich mit aufgestellten Füßen auf den Rücken. Öffne beide Arme seitlich und lass die Unterarme sinken, soweit es für deine Schultern angenehm ist. Spüre, wie sich der Brustkorb beim ruhigen Einatmen weitet.",
+      "special_features": "Bis zu einer leichten Dehnung gehen und ruhig weiteratmen.",
+      "beginner_goal": "stretch",
+      "setup_position": "floor",
+      "target_per_side": 0,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        },
+        "stretch": {
+          "label": "Dehnen",
+          "duration": 20,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        }
+      }
+    },
+    {
+      "name": "Rippenatmung mit Handkontakt",
+      "seo_link": "rippenatmung-mit-handkontakt",
+      "description": "Lege die Hände locker an die unteren Rippen. Spüre im Stehen, wie sich die Rippen beim Einatmen etwas weiten. Lass die Hände beim Ausatmen der Bewegung folgen.",
+      "special_features": "Atme in deinem eigenen Rhythmus. Tiefe oder Dauer des Atemzugs bleiben frei.",
+      "beginner_goal": "mobility",
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Beweglicher werden",
+          "duration": 60,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/controlled-breathing-exercise/"
+        },
+        "mobility": {
+          "label": "Beweglicher werden",
+          "duration": 60,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/controlled-breathing-exercise/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 60,
+          "sets": 1,
+          "rest": 15,
+          "source": "https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/controlled-breathing-exercise/"
+        }
+      }
+    },
+    {
+      "name": "Brustkorb im Sitzen drehen",
+      "seo_link": "brustkorbdrehung-im-sitzen",
+      "description": "Setze dich aufrecht auf einen stabilen Stuhl und kreuze die Hände locker vor der Brust. Drehe den Brustkorb zur Seite, während das Becken nach vorn zeigt. Kehre langsam zur Mitte zurück.",
+      "special_features": "Klein beginnen und nur so weit bewegen, wie es sich angenehm anfühlt.",
+      "beginner_goal": "mobility",
+      "setup_position": "seated",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        },
+        "mobility": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 30,
+          "sets": 1,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        }
+      }
+    },
+    {
+      "name": "Brustkorb in Seitenlage öffnen",
+      "seo_link": "brustkorbdrehung-in-seitenlage",
+      "description": "Lege dich seitlich hin, Knie und Hüften angewinkelt. Strecke beide Arme vor dir aus. Führe den oberen Arm in einem Bogen nach hinten und zurück, während die Knie aufeinander liegen.",
+      "special_features": "Klein beginnen und nur so weit bewegen, wie es sich angenehm anfühlt.",
+      "beginner_goal": "mobility",
+      "setup_position": "floor",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        },
+        "mobility": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 30,
+          "sets": 1,
+          "rest": 15,
+          "source": "https://www.royaldevon.nhs.uk/media/rnzfkr2p/thoracic-range-of-movement-exercises-985-v1.pdf"
+        }
+      }
+    },
+    {
+      "name": "Schulterblätter an der Wand bewegen",
+      "seo_link": "schulterblattgleiten-an-der-wand",
+      "description": "Stelle dich vor eine Wand. Lege die Unterarme an und schiebe sie langsam nach oben. Führe sie ebenso langsam nach unten zurück.",
+      "special_features": "Klein beginnen und nur so weit bewegen, wie es sich angenehm anfühlt.",
+      "beginner_goal": "mobility",
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "mobility": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 30,
+          "sets": 1,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Hüfte in Rückenlage drehen",
+      "seo_link": "hueftrotation-in-rueckenlage",
+      "description": "Lege dich mit aufgestellten Füßen auf den Rücken. Lass die Knie zusammen ein Stück zur Seite sinken. Führe sie zurück zur Mitte und wechsle die Richtung.",
+      "special_features": "Klein beginnen und nur so weit bewegen, wie es sich angenehm anfühlt.",
+      "beginner_goal": "mobility",
+      "setup_position": "floor",
+      "target_per_side": 0,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "mobility": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 30,
+          "sets": 1,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Knie zur Wand führen",
+      "seo_link": "sprunggelenk-kniestoss-zur-wand",
+      "description": "Stelle einen Fuß vor eine Wand. Führe das Knie langsam in Richtung Wand. Die Ferse bleibt vollständig am Boden. Wechsle nach den Wiederholungen die Seite.",
+      "special_features": "Klein beginnen und nur so weit bewegen, wie es sich angenehm anfühlt.",
+      "beginner_goal": "mobility",
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "mobility": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 30,
+          "sets": 1,
+          "rest": 15,
+          "source": "https://pubmed.ncbi.nlm.nih.gov/21694556/"
+        }
+      }
+    },
+    {
+      "name": "Handgelenke kreisen",
+      "seo_link": "handgelenk-kreisen-ohne-last",
+      "description": "Halte die Unterarme vor dem Körper und kreise die Hände langsam. Wechsle zwischendurch die Richtung. Finger und Schultern bleiben locker.",
+      "special_features": "Klein beginnen und nur so weit bewegen, wie es sich angenehm anfühlt.",
+      "beginner_goal": "mobility",
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "mobility": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 30,
+          "sets": 1,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Kopf kontrolliert zur Seite drehen",
+      "seo_link": "nacken-aktiv-drehen",
+      "description": "Stehe aufrecht und lass die Schultern sinken. Drehe den Kopf langsam nach links, zurück zur Mitte und nach rechts. Halte das Kinn etwa auf gleicher Höhe.",
+      "special_features": "Klein beginnen und nur so weit bewegen, wie es sich angenehm anfühlt.",
+      "beginner_goal": "mobility",
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "mobility",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "mobility": {
+          "label": "Beweglicher werden",
+          "duration": 30,
+          "sets": 2,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 30,
+          "sets": 1,
+          "rest": 15,
+          "source": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Tanzen ohne Sprünge",
+      "seo_link": "tanzen-ohne-spruenge",
+      "description": "Bewege dich zu gleichmäßiger Musik. Wechsle Seitwärtsschritte mit Gehen auf der Stelle. Lass beim Schrittwechsel immer einen Fuß am Boden.",
+      "special_features": "Wähle eine Intensität, bei der du noch in ganzen Sätzen sprechen kannst. Wähle eine kürzere Dauer, wenn du diese Aktivität erst kennenlernst.",
+      "beginner_goal": "endurance",
+      "setup_position": "flexible",
+      "target_per_side": 0,
+      "movement_pattern": null,
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Ausdauer verbessern",
+          "duration": 1800,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        },
+        "endurance": {
+          "label": "Ausdauer verbessern",
+          "duration": 1800,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        },
+        "activity": {
+          "label": "Regelmäßig bewegen",
+          "duration": 900,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        }
+      }
+    },
+    {
+      "name": "Zügiges Gehen auf der Stelle",
+      "seo_link": "ausdauergehen-auf-der-stelle",
+      "description": "Gehe mit natürlichem Armschwung auf der Stelle. Beginne locker und steigere dein Tempo erst, wenn die Schritte sicher bleiben.",
+      "special_features": "Wähle eine Intensität, bei der du noch in ganzen Sätzen sprechen kannst. Wähle eine kürzere Dauer, wenn du diese Aktivität erst kennenlernst.",
+      "beginner_goal": "endurance",
+      "setup_position": "flexible",
+      "target_per_side": 0,
+      "movement_pattern": null,
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Ausdauer verbessern",
+          "duration": 1800,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        },
+        "endurance": {
+          "label": "Ausdauer verbessern",
+          "duration": 1800,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        },
+        "activity": {
+          "label": "Regelmäßig bewegen",
+          "duration": 900,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        }
+      }
+    },
+    {
+      "name": "Lockeres Bahnen schwimmen",
+      "seo_link": "lockeres-bahnen-schwimmen",
+      "description": "Schwimme in einer vertrauten Schwimmart auf einer freien Bahn. Halte das Tempo gleichmäßig. Erfasse Pausen am Beckenrand getrennt.",
+      "special_features": "Wähle eine Intensität, bei der du noch in ganzen Sätzen sprechen kannst. Wähle eine kürzere Dauer, wenn du diese Aktivität erst kennenlernst.",
+      "beginner_goal": "endurance",
+      "setup_position": "flexible",
+      "target_per_side": 0,
+      "movement_pattern": null,
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Ausdauer verbessern",
+          "duration": 1800,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        },
+        "endurance": {
+          "label": "Ausdauer verbessern",
+          "duration": 1800,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        },
+        "activity": {
+          "label": "Regelmäßig bewegen",
+          "duration": 900,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        }
+      }
+    },
+    {
+      "name": "Gleichmäßig Rad fahren im Freien",
+      "seo_link": "gleichmaessig-radfahren-draussen",
+      "description": "Wähle eine bekannte Strecke, auf der du ruhig und gleichmäßig treten kannst. Schalte bei Anstiegen in einen leichteren Gang. Erfasse Strecke und Dauer nach der Fahrt.",
+      "special_features": "Wähle eine Intensität, bei der du noch in ganzen Sätzen sprechen kannst. Wähle eine kürzere Dauer, wenn du diese Aktivität erst kennenlernst.",
+      "beginner_goal": "endurance",
+      "setup_position": "flexible",
+      "target_per_side": 0,
+      "movement_pattern": null,
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Ausdauer verbessern",
+          "duration": 1800,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        },
+        "endurance": {
+          "label": "Ausdauer verbessern",
+          "duration": 1800,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        },
+        "activity": {
+          "label": "Regelmäßig bewegen",
+          "duration": 900,
+          "sets": 1,
+          "rest": 0,
+          "source": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+          "minimumDuration": 900
+        }
+      }
+    },
+    {
+      "name": "Aufstehen vom Stuhl",
+      "seo_link": "stuhlaufstehen",
+      "description": "Setze dich auf einen stabilen Stuhl. Stelle die Füße unter die Knie, neige den Oberkörper leicht nach vorn und stehe auf. Setze dich kontrolliert wieder hin.",
+      "special_features": "Wähle eine Belastung, bei der die letzten Wiederholungen kontrolliert bleiben.",
+      "beginner_goal": "strength",
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "knee-dominant",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 6,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 6,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "strength": {
+          "label": "Kraft aufbauen",
+          "reps": 8,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "hypertrophy": {
+          "label": "Muskelaufbau",
+          "reps": 12,
+          "sets": 3,
+          "rest": 90,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "muscular-endurance": {
+          "label": "Kraftausdauer",
+          "reps": 15,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        }
+      }
+    },
+    {
+      "name": "Wadenheben im Stand",
+      "seo_link": "wadenheben-im-stand",
+      "description": "Stehe aufrecht neben einer Wand. Hebe beide Fersen gleichmäßig an und senke sie langsam. Nutze die Wand bei Bedarf als leichte Stütze.",
+      "special_features": "Wähle eine Belastung, bei der die letzten Wiederholungen kontrolliert bleiben.",
+      "beginner_goal": "strength",
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "ankle-plantar",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 6,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 6,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "strength": {
+          "label": "Kraft aufbauen",
+          "reps": 8,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "hypertrophy": {
+          "label": "Muskelaufbau",
+          "reps": 12,
+          "sets": 3,
+          "rest": 90,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "muscular-endurance": {
+          "label": "Kraftausdauer",
+          "reps": 15,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        }
+      }
+    },
+    {
+      "name": "Wandliegestütz mit enger Handstellung",
+      "seo_link": "wandliegestuetz-mit-enger-handstellung",
+      "description": "Stütze die Hände etwa schulterbreit an die Wand. Beuge die Ellenbogen nah am Körper, führe den Oberkörper zur Wand und drücke ihn wieder weg.",
+      "special_features": "Wähle eine Belastung, bei der die letzten Wiederholungen kontrolliert bleiben.",
+      "beginner_goal": "strength",
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "horizontal-push",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 6,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 6,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "strength": {
+          "label": "Kraft aufbauen",
+          "reps": 8,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "hypertrophy": {
+          "label": "Muskelaufbau",
+          "reps": 12,
+          "sets": 3,
+          "rest": 90,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "muscular-endurance": {
+          "label": "Kraftausdauer",
+          "reps": 15,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        }
+      }
+    },
+    {
+      "name": "Kurzhantel-Kniebeuge zum Stuhl",
+      "seo_link": "kurzhantel-box-kniebeuge",
+      "description": "Halte eine Kurzhantel dicht vor der Brust. Setze die Hüfte nach hinten, bis du den stabilen Sitz leicht berührst. Stehe aus den Beinen wieder auf.",
+      "special_features": "Wähle eine Belastung, bei der die letzten Wiederholungen kontrolliert bleiben.",
+      "beginner_goal": "strength",
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "knee-dominant",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 6,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 6,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "strength": {
+          "label": "Kraft aufbauen",
+          "reps": 8,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "hypertrophy": {
+          "label": "Muskelaufbau",
+          "reps": 12,
+          "sets": 3,
+          "rest": 90,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        },
+        "muscular-endurance": {
+          "label": "Kraftausdauer",
+          "reps": 15,
+          "sets": 2,
+          "rest": 60,
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"
+        }
+      }
+    },
+    {
+      "name": "Fersen-Zehen-Stand an der Wand",
+      "seo_link": "tandemstand-an-der-wand",
+      "description": "Stelle dich neben eine Wand. Setze einen Fuß unmittelbar vor den anderen und halte den Blick nach vorn. Danach kommt der andere Fuß nach vorn.",
+      "special_features": "Übe auf freiem, ebenem Boden. Nutze eine feste Stütze, wenn du mehr Halt brauchst.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "balance",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Gleichgewicht verbessern",
+          "duration": 20,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        },
+        "balance": {
+          "label": "Gleichgewicht verbessern",
+          "duration": 20,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 15,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Fersen-Zehen-Gang",
+      "seo_link": "fersen-zehen-gang",
+      "description": "Gehe langsam neben einer Wand. Setze die Ferse jedes Mal kurz vor die Zehen des anderen Fußes. Halte den Oberkörper aufrecht und schaue nach vorn.",
+      "special_features": "Übe auf freiem, ebenem Boden. Nutze eine feste Stütze, wenn du mehr Halt brauchst.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "balance",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Gleichgewicht verbessern",
+          "duration": 20,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        },
+        "balance": {
+          "label": "Gleichgewicht verbessern",
+          "duration": 20,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 15,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Einbeinstand mit Wandkontakt",
+      "seo_link": "einbeinstand-mit-wandkontakt",
+      "description": "Stelle dich neben eine Wand und stütze bei Bedarf die Fingerspitzen ab. Hebe einen Fuß leicht an und halte das Knie des Standbeins locker. Wechsle dann das Bein.",
+      "special_features": "Übe auf freiem, ebenem Boden. Nutze eine feste Stütze, wenn du mehr Halt brauchst.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "balance",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Gleichgewicht verbessern",
+          "duration": 20,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        },
+        "balance": {
+          "label": "Gleichgewicht verbessern",
+          "duration": 20,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 15,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Seitwärtsschritte mit Standpause",
+      "seo_link": "seitwaertsschritte-mit-standpause",
+      "description": "Mache neben einer Wand einen kleinen Seitwärtsschritt und ziehe das zweite Bein heran. Halte vor dem nächsten Schritt kurz an. Wechsle nach einigen Schritten die Richtung.",
+      "special_features": "Übe auf freiem, ebenem Boden. Nutze eine feste Stütze, wenn du mehr Halt brauchst.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "balance",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Gleichgewicht verbessern",
+          "duration": 20,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        },
+        "balance": {
+          "label": "Gleichgewicht verbessern",
+          "duration": 20,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "duration": 15,
+          "sets": 2,
+          "rest": 30,
+          "source": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+        }
+      }
+    },
+    {
+      "name": "Vertikalsprünge mit kontrollierter Landung",
+      "seo_link": "kleine-vertikalspruenge-mit-stabiler-landung",
+      "description": "Beuge Knie und Hüfte leicht und springe senkrecht ab. Lande auf beiden Füßen, fange die Landung weich ab und richte dich vor dem nächsten Sprung wieder auf.",
+      "special_features": "Beginne mit einer niedrigen Anforderung. Beende den Durchgang, wenn die Landung oder Ballkontrolle unsauber wird.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "knee-dominant",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "power": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 3,
+          "sets": 2,
+          "rest": 90,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        }
+      }
+    },
+    {
+      "name": "Kurze Standweitsprünge",
+      "seo_link": "kurze-stands-weitspruenge",
+      "description": "Stelle dich hüftbreit hin. Beuge die Knie leicht, schwinge die Arme nach vorn und springe eine kurze Strecke nach vorn. Lande auf beiden Füßen und richte dich erst nach einer stabilen Landung wieder auf.",
+      "special_features": "Beginne mit einer niedrigen Anforderung. Beende den Durchgang, wenn die Landung oder Ballkontrolle unsauber wird.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "knee-dominant",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "power": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 3,
+          "sets": 2,
+          "rest": 90,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        }
+      }
+    },
+    {
+      "name": "Seitliche Sprünge mit kontrollierter Landung",
+      "seo_link": "seitliche-spruenge-mit-stabiler-landung",
+      "description": "Stehe mit leicht gebeugten Knien. Springe seitlich über eine gedachte Linie und lande auf beiden Füßen. Halte die Landung kurz stabil, bevor du zurückspringst.",
+      "special_features": "Beginne mit einer niedrigen Anforderung. Beende den Durchgang, wenn die Landung oder Ballkontrolle unsauber wird.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "hip-abduction",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "power": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 3,
+          "sets": 2,
+          "rest": 90,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        }
+      }
+    },
+    {
+      "name": "Medizinball-Brustpass gegen die Wand",
+      "seo_link": "medizinball-brustpass-gegen-wand",
+      "description": "Stelle dich vor eine geeignete Wand. Halte den Ball auf Brusthöhe, wirf ihn mit beiden Händen gerade nach vorn und nimm den Ball nach dem Rückprall kontrolliert wieder auf.",
+      "special_features": "Beginne mit einer niedrigen Anforderung. Beende den Durchgang, wenn die Landung oder Ballkontrolle unsauber wird.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "horizontal-push",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "power": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 3,
+          "sets": 2,
+          "rest": 90,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        }
+      }
+    },
+    {
+      "name": "Medizinball-Seitwurf im Stand",
+      "seo_link": "medizinball-seitwurf-aus-dem-stand",
+      "description": "Stelle dich seitlich zu einer geeigneten Wand. Halte den Ball vor dem Körper und drehe Hüften und Oberkörper beim Wurf zur Wand. Lass die Füße mitdrehen und wechsle nach dem Satz die Seite.",
+      "special_features": "Beginne mit einer niedrigen Anforderung. Beende den Durchgang, wenn die Landung oder Ballkontrolle unsauber wird.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 1,
+      "movement_pattern": "trunk-rotate",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "power": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 3,
+          "sets": 2,
+          "rest": 90,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        }
+      }
+    },
+    {
+      "name": "Diagonaler Medizinballwurf im Halbkniestand",
+      "seo_link": "medizinball-diagonalwurf-aus-dem-halbknien",
+      "description": "Knie auf einer weichen Unterlage seitlich zu einer geeigneten Wand. Beginne mit dem Ball seitlich auf Hüfthöhe und wirf ihn diagonal nach vorn. Richte dich vor dem nächsten Wurf wieder aus.",
+      "special_features": "Beginne mit einer niedrigen Anforderung. Beende den Durchgang, wenn die Landung oder Ballkontrolle unsauber wird.",
+      "beginner_goal": null,
+      "setup_position": "floor",
+      "target_per_side": 1,
+      "movement_pattern": "trunk-rotate",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "power": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 3,
+          "sets": 2,
+          "rest": 90,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        }
+      }
+    },
+    {
+      "name": "Slam Ball vor dem Körper",
+      "seo_link": "slam-ball-vor-dem-koerper",
+      "description": "Stehe mit hüftbreiten Füßen und hebe einen geeigneten Slam Ball über den Kopf. Führe ihn kraftvoll nach unten und lass ihn vor den Füßen auf den freien Boden fallen. Nimm ihn aus einer stabilen Kniebeuge wieder auf.",
+      "special_features": "Beginne mit einer niedrigen Anforderung. Beende den Durchgang, wenn die Landung oder Ballkontrolle unsauber wird.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "trunk-flex",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "power": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 3,
+          "sets": 2,
+          "rest": 90,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        }
+      }
+    },
+    {
+      "name": "Medizinballstoß aus der Kniebeuge",
+      "seo_link": "medizinball-stoss-aus-der-kniebeuge",
+      "description": "Halte einen leichten Medizinball auf Brusthöhe. Gehe in eine kurze Kniebeuge und strecke Hüften und Knie zügig. Stoße den Ball kontrolliert vorwärts gegen eine dafür geeignete Wand.",
+      "special_features": "Beginne mit einer niedrigen Anforderung. Beende den Durchgang, wenn die Landung oder Ballkontrolle unsauber wird.",
+      "beginner_goal": null,
+      "setup_position": "standing",
+      "target_per_side": 0,
+      "movement_pattern": "diagonal-push",
+      "easier_variant_id": null,
+      "catalog_selectable": 1,
+      "preview_picture_path": "",
+      "prescriptions": {
+        "default": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "power": {
+          "label": "Schnellkraft trainieren",
+          "reps": 4,
+          "sets": 3,
+          "rest": 120,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        },
+        "technique": {
+          "label": "Kontrollierte Ausführung",
+          "reps": 3,
+          "sets": 2,
+          "rest": 90,
+          "source": "https://www.nsca.com/contentassets/116c55d64e1343d2b264e05aaf158a91/basics_of_strength_and_conditioning_manual.pdf"
+        }
+      }
+    }
+  ],
+  "device_x_device_group": [
+    {
+      "device": "stabiler-stuhl",
+      "device_group": "baenke-und-ablagen"
+    },
+    {
+      "device": "schwimmbecken",
+      "device_group": "ausdauergeraete"
+    },
+    {
+      "device": "fahrrad",
+      "device_group": "ausdauergeraete"
+    }
+  ],
+  "exercise_x_device": [
+    {
+      "device": "stabiler-stuhl",
+      "exercise": "rippen-seitdehnung-im-sitzen",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "stabiler-stuhl",
+      "exercise": "brustoeffner-im-sitzen",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "stabiler-stuhl",
+      "exercise": "beinrueckseite-dehnen-mit-fersenauflage",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "stabiler-stuhl",
+      "exercise": "brustkorbdrehung-im-sitzen",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "schwimmbecken",
+      "exercise": "lockeres-bahnen-schwimmen",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "fahrrad",
+      "exercise": "gleichmaessig-radfahren-draussen",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "stabiler-stuhl",
+      "exercise": "stuhlaufstehen",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "kurzhantel",
+      "exercise": "kurzhantel-box-kniebeuge",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "stabiler-stuhl",
+      "exercise": "kurzhantel-box-kniebeuge",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "medizinball",
+      "exercise": "medizinball-brustpass-gegen-wand",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "medizinball",
+      "exercise": "medizinball-seitwurf-aus-dem-stand",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "medizinball",
+      "exercise": "medizinball-diagonalwurf-aus-dem-halbknien",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "slam-ball",
+      "exercise": "slam-ball-vor-dem-koerper",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "medizinball",
+      "exercise": "medizinball-stoss-aus-der-kniebeuge",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    },
+    {
+      "device": "trainingsmatte",
+      "exercise": "medizinball-diagonalwurf-aus-dem-halbknien",
+      "optional_equipment": 0,
+      "alternative_equipment": 0
+    }
+  ],
+  "exercise_x_exercise_type": [
+    {
+      "exercise": "rippen-seitdehnung-im-stand",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "rippen-seitdehnung-im-stand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "rippen-seitdehnung-im-stand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "rippendehnung-seitlage",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "rippendehnung-seitlage",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "rippendehnung-seitlage",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "rippen-seitdehnung-im-sitzen",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "rippen-seitdehnung-im-sitzen",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "brustdehnung-am-tuerrahmen",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "brustdehnung-am-tuerrahmen",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "brustdehnung-am-tuerrahmen",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "schulterdehnung-quer-vor-der-brust",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "schulterdehnung-quer-vor-der-brust",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "schulterdehnung-quer-vor-der-brust",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "brustoeffner-im-sitzen",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "brustoeffner-im-sitzen",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "nacken-seitdehnung-im-stand",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "nacken-seitdehnung-im-stand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "nacken-seitdehnung-im-stand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "trizepsdehnung-ueber-kopf",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "trizepsdehnung-ueber-kopf",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "trizepsdehnung-ueber-kopf",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "unterarmbeuger-dehnen-im-stand",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "unterarmbeuger-dehnen-im-stand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "unterarmbeuger-dehnen-im-stand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "latissimus-dehnen-an-der-wand",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "latissimus-dehnen-an-der-wand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "latissimus-dehnen-an-der-wand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "oberschenkelvorderseite-dehnen-im-stand",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "oberschenkelvorderseite-dehnen-im-stand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "oberschenkelvorderseite-dehnen-im-stand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-in-rueckenlage",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-in-rueckenlage",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-in-rueckenlage",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-mit-fersenauflage",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-mit-fersenauflage",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "wade-soleus-dehnen-an-der-wand",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "wade-soleus-dehnen-an-der-wand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "wade-soleus-dehnen-an-der-wand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "adduktorendehnung-im-seitlichen-ausfallschritt",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "adduktorendehnung-im-seitlichen-ausfallschritt",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "adduktorendehnung-im-seitlichen-ausfallschritt",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "gesaessdehnung-figur-vier",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "gesaessdehnung-figur-vier",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "gesaessdehnung-figur-vier",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "hueftbeuger-dehnen-im-schrittstand",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "hueftbeuger-dehnen-im-schrittstand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "hueftbeuger-dehnen-im-schrittstand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "brustkorboeffnung-mit-armen-in-rueckenlage",
+      "exercise_type": "Dehnen"
+    },
+    {
+      "exercise": "brustkorboeffnung-mit-armen-in-rueckenlage",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "brustkorboeffnung-mit-armen-in-rueckenlage",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "rippenatmung-mit-handkontakt",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "rippenatmung-mit-handkontakt",
+      "exercise_type": "Atmung"
+    },
+    {
+      "exercise": "rippenatmung-mit-handkontakt",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "brustkorbdrehung-im-sitzen",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "brustkorbdrehung-in-seitenlage",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "brustkorbdrehung-in-seitenlage",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "schulterblattgleiten-an-der-wand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "schulterblattgleiten-an-der-wand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "hueftrotation-in-rueckenlage",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "hueftrotation-in-rueckenlage",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "sprunggelenk-kniestoss-zur-wand",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "sprunggelenk-kniestoss-zur-wand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "handgelenk-kreisen-ohne-last",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "handgelenk-kreisen-ohne-last",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "nacken-aktiv-drehen",
+      "exercise_type": "Mobilität"
+    },
+    {
+      "exercise": "nacken-aktiv-drehen",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "tanzen-ohne-spruenge",
+      "exercise_type": "Ausdauer"
+    },
+    {
+      "exercise": "tanzen-ohne-spruenge",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "ausdauergehen-auf-der-stelle",
+      "exercise_type": "Ausdauer"
+    },
+    {
+      "exercise": "ausdauergehen-auf-der-stelle",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "lockeres-bahnen-schwimmen",
+      "exercise_type": "Ausdauer"
+    },
+    {
+      "exercise": "gleichmaessig-radfahren-draussen",
+      "exercise_type": "Ausdauer"
+    },
+    {
+      "exercise": "stuhlaufstehen",
+      "exercise_type": "Krafttraining"
+    },
+    {
+      "exercise": "wadenheben-im-stand",
+      "exercise_type": "Krafttraining"
+    },
+    {
+      "exercise": "wadenheben-im-stand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "wandliegestuetz-mit-enger-handstellung",
+      "exercise_type": "Krafttraining"
+    },
+    {
+      "exercise": "wandliegestuetz-mit-enger-handstellung",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "kurzhantel-box-kniebeuge",
+      "exercise_type": "Krafttraining"
+    },
+    {
+      "exercise": "tandemstand-an-der-wand",
+      "exercise_type": "Gleichgewicht"
+    },
+    {
+      "exercise": "tandemstand-an-der-wand",
+      "exercise_type": "Koordination"
+    },
+    {
+      "exercise": "tandemstand-an-der-wand",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "fersen-zehen-gang",
+      "exercise_type": "Gleichgewicht"
+    },
+    {
+      "exercise": "fersen-zehen-gang",
+      "exercise_type": "Koordination"
+    },
+    {
+      "exercise": "fersen-zehen-gang",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "einbeinstand-mit-wandkontakt",
+      "exercise_type": "Gleichgewicht"
+    },
+    {
+      "exercise": "einbeinstand-mit-wandkontakt",
+      "exercise_type": "Koordination"
+    },
+    {
+      "exercise": "einbeinstand-mit-wandkontakt",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "seitwaertsschritte-mit-standpause",
+      "exercise_type": "Gleichgewicht"
+    },
+    {
+      "exercise": "seitwaertsschritte-mit-standpause",
+      "exercise_type": "Koordination"
+    },
+    {
+      "exercise": "seitwaertsschritte-mit-standpause",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "kleine-vertikalspruenge-mit-stabiler-landung",
+      "exercise_type": "Plyometrie"
+    },
+    {
+      "exercise": "kleine-vertikalspruenge-mit-stabiler-landung",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "kurze-stands-weitspruenge",
+      "exercise_type": "Plyometrie"
+    },
+    {
+      "exercise": "kurze-stands-weitspruenge",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "seitliche-spruenge-mit-stabiler-landung",
+      "exercise_type": "Plyometrie"
+    },
+    {
+      "exercise": "seitliche-spruenge-mit-stabiler-landung",
+      "exercise_type": "Eigengewicht"
+    },
+    {
+      "exercise": "medizinball-brustpass-gegen-wand",
+      "exercise_type": "Plyometrie"
+    },
+    {
+      "exercise": "medizinball-seitwurf-aus-dem-stand",
+      "exercise_type": "Plyometrie"
+    },
+    {
+      "exercise": "medizinball-diagonalwurf-aus-dem-halbknien",
+      "exercise_type": "Plyometrie"
+    },
+    {
+      "exercise": "slam-ball-vor-dem-koerper",
+      "exercise_type": "Plyometrie"
+    },
+    {
+      "exercise": "medizinball-stoss-aus-der-kniebeuge",
+      "exercise_type": "Plyometrie"
+    }
+  ],
+  "exercise_x_muscle": [
+    {
+      "exercise": "rippen-seitdehnung-im-stand",
+      "muscle": "intercostales-externi",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "rippen-seitdehnung-im-stand",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "rippendehnung-seitlage",
+      "muscle": "intercostales-externi",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "rippendehnung-seitlage",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "rippen-seitdehnung-im-sitzen",
+      "muscle": "intercostales-externi",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "rippen-seitdehnung-im-sitzen",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustdehnung-am-tuerrahmen",
+      "muscle": "pectoralis-major",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustdehnung-am-tuerrahmen",
+      "muscle": "deltoideus-pars-clavicularis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "schulterdehnung-quer-vor-der-brust",
+      "muscle": "deltoideus-pars-spinalis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "schulterdehnung-quer-vor-der-brust",
+      "muscle": "infraspinatus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustoeffner-im-sitzen",
+      "muscle": "pectoralis-major",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustoeffner-im-sitzen",
+      "muscle": "deltoideus-pars-clavicularis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "nacken-seitdehnung-im-stand",
+      "muscle": "sternocleidomastoideus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "nacken-seitdehnung-im-stand",
+      "muscle": "trapezius-pars-descendens",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "trizepsdehnung-ueber-kopf",
+      "muscle": "triceps-brachii-caput-longum",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "unterarmbeuger-dehnen-im-stand",
+      "muscle": "flexor-carpi-radialis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "unterarmbeuger-dehnen-im-stand",
+      "muscle": "flexor-carpi-ulnaris",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "latissimus-dehnen-an-der-wand",
+      "muscle": "latissimus-dorsi",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "latissimus-dehnen-an-der-wand",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "oberschenkelvorderseite-dehnen-im-stand",
+      "muscle": "rectus-femoris",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-in-rueckenlage",
+      "muscle": "semitendinosus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-in-rueckenlage",
+      "muscle": "biceps-femoris-caput-longum",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-mit-fersenauflage",
+      "muscle": "semitendinosus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "beinrueckseite-dehnen-mit-fersenauflage",
+      "muscle": "biceps-femoris-caput-longum",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "wade-soleus-dehnen-an-der-wand",
+      "muscle": "soleus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "adduktorendehnung-im-seitlichen-ausfallschritt",
+      "muscle": "adductor-longus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "adduktorendehnung-im-seitlichen-ausfallschritt",
+      "muscle": "adductor-magnus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "gesaessdehnung-figur-vier",
+      "muscle": "piriformis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "gesaessdehnung-figur-vier",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "hueftbeuger-dehnen-im-schrittstand",
+      "muscle": "psoas-major",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "hueftbeuger-dehnen-im-schrittstand",
+      "muscle": "iliacus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustkorboeffnung-mit-armen-in-rueckenlage",
+      "muscle": "pectoralis-major",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustkorboeffnung-mit-armen-in-rueckenlage",
+      "muscle": "intercostales-externi",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "rippenatmung-mit-handkontakt",
+      "muscle": "diaphragma",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "rippenatmung-mit-handkontakt",
+      "muscle": "intercostales-externi",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustkorbdrehung-im-sitzen",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustkorbdrehung-im-sitzen",
+      "muscle": "intercostales-externi",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustkorbdrehung-in-seitenlage",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustkorbdrehung-in-seitenlage",
+      "muscle": "intercostales-externi",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "brustkorbdrehung-in-seitenlage",
+      "muscle": "deltoideus-pars-spinalis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "schulterblattgleiten-an-der-wand",
+      "muscle": "serratus-anterior",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "schulterblattgleiten-an-der-wand",
+      "muscle": "trapezius-pars-ascendens",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "schulterblattgleiten-an-der-wand",
+      "muscle": "deltoideus-pars-clavicularis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "hueftrotation-in-rueckenlage",
+      "muscle": "piriformis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "hueftrotation-in-rueckenlage",
+      "muscle": "gluteus-medius",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "hueftrotation-in-rueckenlage",
+      "muscle": "obliquus-internus-abdominis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "sprunggelenk-kniestoss-zur-wand",
+      "muscle": "soleus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "sprunggelenk-kniestoss-zur-wand",
+      "muscle": "tibialis-anterior",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "handgelenk-kreisen-ohne-last",
+      "muscle": "flexor-carpi-radialis",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "nacken-aktiv-drehen",
+      "muscle": "sternocleidomastoideus",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "tanzen-ohne-spruenge",
+      "muscle": "gluteus-medius",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "tanzen-ohne-spruenge",
+      "muscle": "gastrocnemius-caput-mediale",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "tanzen-ohne-spruenge",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "ausdauergehen-auf-der-stelle",
+      "muscle": "gluteus-medius",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "ausdauergehen-auf-der-stelle",
+      "muscle": "gastrocnemius-caput-mediale",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "ausdauergehen-auf-der-stelle",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "lockeres-bahnen-schwimmen",
+      "muscle": "latissimus-dorsi",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "lockeres-bahnen-schwimmen",
+      "muscle": "deltoideus-pars-clavicularis",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "lockeres-bahnen-schwimmen",
+      "muscle": "triceps-brachii-caput-longum",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "lockeres-bahnen-schwimmen",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "gleichmaessig-radfahren-draussen",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "gleichmaessig-radfahren-draussen",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "gleichmaessig-radfahren-draussen",
+      "muscle": "soleus",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "stuhlaufstehen",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "stuhlaufstehen",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "wadenheben-im-stand",
+      "muscle": "gastrocnemius-caput-mediale",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "wadenheben-im-stand",
+      "muscle": "soleus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "wandliegestuetz-mit-enger-handstellung",
+      "muscle": "triceps-brachii-caput-longum",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "wandliegestuetz-mit-enger-handstellung",
+      "muscle": "pectoralis-major",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "kurzhantel-box-kniebeuge",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "kurzhantel-box-kniebeuge",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "tandemstand-an-der-wand",
+      "muscle": "gluteus-medius",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "tandemstand-an-der-wand",
+      "muscle": "tibialis-anterior",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "fersen-zehen-gang",
+      "muscle": "gluteus-medius",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "fersen-zehen-gang",
+      "muscle": "tibialis-anterior",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "einbeinstand-mit-wandkontakt",
+      "muscle": "gluteus-medius",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "einbeinstand-mit-wandkontakt",
+      "muscle": "tibialis-anterior",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "seitwaertsschritte-mit-standpause",
+      "muscle": "gluteus-medius",
+      "muscle_use": 3
+    },
+    {
+      "exercise": "seitwaertsschritte-mit-standpause",
+      "muscle": "tibialis-anterior",
+      "muscle_use": 2
+    },
+    {
+      "exercise": "kleine-vertikalspruenge-mit-stabiler-landung",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "kleine-vertikalspruenge-mit-stabiler-landung",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "kleine-vertikalspruenge-mit-stabiler-landung",
+      "muscle": "gastrocnemius-caput-mediale",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "kurze-stands-weitspruenge",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "kurze-stands-weitspruenge",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "kurze-stands-weitspruenge",
+      "muscle": "gastrocnemius-caput-mediale",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "seitliche-spruenge-mit-stabiler-landung",
+      "muscle": "gluteus-medius",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "seitliche-spruenge-mit-stabiler-landung",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "seitliche-spruenge-mit-stabiler-landung",
+      "muscle": "soleus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-brustpass-gegen-wand",
+      "muscle": "pectoralis-major",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-brustpass-gegen-wand",
+      "muscle": "triceps-brachii-caput-longum",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-seitwurf-aus-dem-stand",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-seitwurf-aus-dem-stand",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-seitwurf-aus-dem-stand",
+      "muscle": "deltoideus-pars-clavicularis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-diagonalwurf-aus-dem-halbknien",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-diagonalwurf-aus-dem-halbknien",
+      "muscle": "obliquus-internus-abdominis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-diagonalwurf-aus-dem-halbknien",
+      "muscle": "deltoideus-pars-clavicularis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "slam-ball-vor-dem-koerper",
+      "muscle": "obliquus-externus-abdominis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "slam-ball-vor-dem-koerper",
+      "muscle": "latissimus-dorsi",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "slam-ball-vor-dem-koerper",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-stoss-aus-der-kniebeuge",
+      "muscle": "gluteus-maximus",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-stoss-aus-der-kniebeuge",
+      "muscle": "vastus-lateralis",
+      "muscle_use": 4
+    },
+    {
+      "exercise": "medizinball-stoss-aus-der-kniebeuge",
+      "muscle": "deltoideus-pars-clavicularis",
+      "muscle_use": 4
+    }
+  ]
+}

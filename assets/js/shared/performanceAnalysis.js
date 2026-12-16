@@ -47,6 +47,7 @@ export const measurementFields = {
 };
 
 export function goalMetric(goal) {
+  if (goal.metric === 'bodyWeight') return { ...performanceMetrics.bodyWeight, direction: goal.weightDirection ?? 0 };
   const definition = performanceMetrics[goal.metric];
   if (goal.metric !== 'custom') return definition;
   return { ...definition, label: goal.customLabel, unit: goal.customUnit, direction: goal.customDirection };

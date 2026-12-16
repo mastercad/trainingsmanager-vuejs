@@ -90,6 +90,8 @@ security:
 #                handlers: [App\Service\Authentication\LogoutHandler]
 
     access_control:
+        - { path: '^/api/auth/(google|kaderblick)/(availability|start|callback|finish)$', roles: PUBLIC_ACCESS }
+        - { path: '^/api/auth/(google|kaderblick)/link$', roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/authentication_token, roles: PUBLIC_ACCESS }
         - { path: ^/api/token/refresh, roles: PUBLIC_ACCESS }
         - { path: ^/api/login_check, roles: PUBLIC_ACCESS }
@@ -100,6 +102,7 @@ security:
         - { path: ^/register$, roles: ROLE_ADMIN }
         - { path: ^/login, roles: PUBLIC_ACCESS }
         - { path: ^/api/refresh$, roles: ROLE_ADMIN }
+        - { path: '^/api/training-profile(?:/|$)', roles: IS_AUTHENTICATED_FULLY }
         - { path: '^/api/training-workspace/demo(?:/aktiv)?$', roles: PUBLIC_ACCESS, methods: [GET, PUT, DELETE] }
         - { path: '^/api/training-workspace/(?:starters|guidance)$', roles: PUBLIC_ACCESS, methods: [GET] }
         - { path: '^/api/training-workspace/goals/[a-z0-9-]+/sensors$', roles: IS_AUTHENTICATED_FULLY, methods: [GET, PUT] }

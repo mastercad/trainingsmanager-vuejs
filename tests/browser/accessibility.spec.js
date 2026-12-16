@@ -9,6 +9,10 @@ for (const width of [320, 820, 1440]) {
       test('guest ' + path + ' fits and exposes accessible controls', async ({ page }) => {
         await page.goto(path);
         await expect(page.locator('main h1')).toBeVisible();
+        if (path === '/login') {
+          await expect(page.locator('.tm-google-sign-in')).toHaveAccessibleName('Mit Google anmelden');
+          await expect(page.locator('.tm-kaderblick-sign-in')).toHaveAccessibleName('Mit Kaderblick anmelden');
+        }
         const overflows = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
         expect(overflows).toBe(false);
 

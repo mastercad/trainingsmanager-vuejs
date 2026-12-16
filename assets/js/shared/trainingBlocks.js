@@ -45,6 +45,7 @@ export function copiedBlockWeek(units) {
   return {
     units: units.map(unit => ({
       id: unit.id, name: unit.name, days: [...unit.days],
+      ...(unit.trainingArea ? { trainingArea: unit.trainingArea } : {}),
       items: unit.items.map(item => ({ ...item }))
     }))
   };
@@ -68,8 +69,8 @@ function totals(items, planned) {
 }
 
 export function plannedBlockItems(items) {
-  return items.map(({ id, name, sets, reps, duration, distance, weight, rest, targetPerSide, trainingPurpose }) => ({
-    id, name, sets, reps, duration, distance, weight, rest, targetPerSide, trainingPurpose
+  return items.map(({ id, name, sets, reps, duration, distance, weight, rest, lift, hold, lower, targetPerSide, trainingPurpose, deviceTargets }) => ({
+    id, name, sets, reps, duration, distance, weight, rest, lift, hold, lower, targetPerSide, trainingPurpose, deviceTargets
   }));
 }
 

@@ -304,6 +304,10 @@
           <option value="mobility">Mich leichter bewegen können</option>
         </select>
       </label>
+      <exercise-goal-presets
+        :presets="origExercise.prescriptions ?? {}"
+        @update="origExercise.prescriptions = $event"
+      />
       <label class="tm-check"><input
         v-model="origExercise.targetPerSide"
         type="checkbox"
@@ -548,6 +552,7 @@
 
 <script>
 import { upload } from '../controllers/exercise-file-upload-service.js';
+import ExerciseGoalPresets from './ExerciseGoalPresets.vue';
 import ExerciseMuscleEditor from './ExerciseMuscleEditor.vue';
 import ExerciseSteps from './ExerciseSteps.vue';
 import axios from 'axios';
@@ -559,6 +564,7 @@ const STATUS_INITIAL = 0, STATUS_SAVING = 1, STATUS_SUCCESS = 2, STATUS_FAILED =
 export default {
   name: 'ExerciseEditView',
   components: {
+    ExerciseGoalPresets,
     OptionsForEdit,
     ExerciseSteps,
     ExerciseMuscleEditor
@@ -716,13 +722,13 @@ export default {
       this.saveError = '';
       if (this.publicationMissing.length) return;
       const {
-        id, name, description, seoLink, specialFeatures, previewPicturePath, movementPattern, setupPosition, targetPerSide, beginnerGoal,
+        id, name, description, seoLink, specialFeatures, previewPicturePath, movementPattern, setupPosition, targetPerSide, beginnerGoal, prescriptions,
         catalogSelectable, easierVariant, exerciseXDeviceOptions, exerciseXExerciseOptions, exerciseXDevices, exerciseXExerciseType
       } = this.origExercise;
       const recorded = await this.$store.dispatch('exercises/' + action, {
         id, name, description, seoLink, specialFeatures, previewPicturePath, movementPattern: movementPattern ?? null,
         setupPosition: setupPosition ?? null, targetPerSide: Boolean(targetPerSide), beginnerGoal: beginnerGoal ?? null,
-        catalogSelectable: Boolean(catalogSelectable), easierVariant: easierVariant || null, exerciseXDeviceOptions, exerciseXExerciseOptions, exerciseXDevices, exerciseXExerciseType
+        prescriptions: prescriptions ?? null, catalogSelectable: Boolean(catalogSelectable), easierVariant: easierVariant || null, exerciseXDeviceOptions, exerciseXExerciseOptions, exerciseXDevices, exerciseXExerciseType
       });
       if (!recorded) this.saveError = 'Die Übung konnte nicht gespeichert werden. Prüfe deine Eingaben und versuche es erneut.';
     },

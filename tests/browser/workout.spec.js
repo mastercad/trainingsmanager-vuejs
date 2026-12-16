@@ -20,11 +20,13 @@ test('recording stays reachable while viewing instructions and accepts changed v
   await page.goto('/training');
   const log = page.getByRole('button', { name: 'Satz erfassen' });
   await expect(log).toBeInViewport();
-  const preview = page.getByRole('region', { name: 'Ausgangsposition', exact: true })
+  const preview = page.getByRole('region', { name: 'Vor dem ersten Durchgang', exact: true })
     .getByRole('img', { name: 'Beckenheben – Ausgangsposition' });
   await expect(preview).toBeVisible();
-  await page.getByText('Ausführung und Hinweise', { exact: true }).click();
+  await page.getByRole('button', { name: 'Ausführung und Hinweise', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Schritt für Schritt' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Ausführung und Hinweise' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück zum Training' }).click();
   await expect(log).toBeInViewport();
   await expect(preview).toBeVisible();
   const bottomNav = page.getByRole('navigation', { name: 'Hauptnavigation' });
@@ -43,6 +45,7 @@ test('recording stays reachable while viewing instructions and accepts changed v
   await expect(announcement).toContainText('Pause beendet');
   await expect(log).toBeFocused();
 
+  await page.getByRole('button', { name: 'Training verwalten' }).click();
   await page.getByRole('button', { name: 'Letzten Satz zurücknehmen' }).click();
   await expect(page.getByText('0 von 2 Sätzen erfasst', { exact: true })).toBeVisible();
 });
@@ -67,13 +70,14 @@ test('cardio records seconds and optional metres and never displays repetitions'
   });
   await page.route('**/api/training-workspace/catalog', route => route.fulfill({ json: workout.items }));
   await page.goto('/training');
-  await expect(page.locator('.tm-record-actions')).toContainText('Ziel: 30 s');
+  await expect(page.locator('.tm-set-target')).toContainText('Ziel 30 s');
   await expect(page.locator('.tm-record-actions')).not.toContainText('Wdh.');
   await page.getByRole('button', { name: 'Zeit starten' }).click();
   await expect(page.getByText('Zeit:', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Gemessene Zeit übernehmen' }).click();
-  await page.getByText('Dauer, Strecke und Anstrengung', { exact: true }).click();
+  await page.getByText('Dauer manuell eintragen', { exact: true }).click();
   await page.getByLabel('Dauer (s)', { exact: true }).fill('26');
+  await page.getByText('Weitere Angaben zum Durchgang', { exact: true }).click();
   await page.getByLabel('Strecke (m), optional', { exact: true }).fill('82.5');
   await page.getByRole('button', { name: 'Durchgang erfassen' }).click();
   await expect.poll(() => saved?.session?.logs[0]).toMatchObject({ reps: null, duration: 26, distance: 82.5 });
@@ -83,7 +87,7 @@ test('cardio records seconds and optional metres and never displays repetitions'
   await page.clock.fastForward(30000);
   await page.getByRole('button', { name: 'Gemessene Zeit übernehmen' }).click();
   const pause = page.getByLabel('Tatsächliche Pause vor diesem Satz oder Durchgang (s, optional)');
-  if (!(await pause.isVisible())) await page.getByText('Dauer, Strecke und Anstrengung', { exact: true }).click();
+  if (!(await pause.isVisible())) await page.getByText('Weitere Angaben zum Durchgang', { exact: true }).click();
   expect(Number(await pause.inputValue())).toBeGreaterThanOrEqual(42);
   expect(Number(await pause.inputValue())).toBeLessThan(60);
   await pause.fill('43');
@@ -109,6 +113,11 @@ test('treadmill records chronological settings, blocks invalid offsets and shows
   const record = page.getByRole('button', { name: 'Durchgang erfassen' });
   await expect(page.getByRole('button', { name: 'Zeit starten' })).toBeVisible();
   await expect(record).toHaveCount(0);
+  await expect(page.getByLabel('Tatsächliche Dauer (Sekunden)')).not.toBeVisible();
+  await expect(page.getByLabel('Geschwindigkeit (km/h)')).not.toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Durchgang starten' })).toBeVisible();
+  await expect(page.getByText('Wie war die Belastung bei diesem Satz?')).toHaveCount(0);
+  await page.getByText('Dauer manuell eintragen', { exact: true }).click();
   await page.getByLabel('Tatsächliche Dauer (Sekunden)').fill('60');
   await expect(page.getByLabel('Geschwindigkeit (km/h)').first()).toHaveValue('3.5');
   await page.getByRole('button', { name: 'Wechsel von Tempo oder Steigung eintragen' }).click();
@@ -140,9 +149,39 @@ test('uncertainty opens the instructions and a compatible easier movement can re
   });
   await page.route('**/api/training-workspace/catalog', route => route.fulfill({ json: [harder, easier] }));
   await page.goto('/training');
+  await page.getByRole('button', { name: 'Hilfe bei der Übung' }).click();
   await page.getByRole('button', { name: 'Ich bin unsicher' }).click();
-  await expect(page.locator('.tm-instructions').filter({ hasText: 'Ausführung und Hinweise' })).toHaveAttribute('open', '');
+  await expect(page.getByRole('dialog', { name: 'Ausführung und Hinweise' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück zum Training' }).click();
   await page.getByRole('button', { name: 'Wandliegestütz als leichtere Variante wählen' }).click();
   await expect(page.getByRole('heading', { name: 'Wandliegestütz' })).toBeVisible();
   await expect.poll(() => doc.session.items[0].id).toBe('catalog-13');
+});
+
+test('resuming a guided treadmill workout keeps actions focused and preserves its chosen duration', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('isAuthenticated', 'true'));
+  const item = { id: 'catalog-12', name: 'Gehen am Laufband', measurement: 'cardio', requiredEquipment: ['Laufband'],
+    reps: null, sets: 1, duration: 30, weight: 0, rest: 0, description: 'Gehe mit gleichmäßigem Schritt.',
+    prescriptions: { endurance: { label: 'Grundlagenausdauer', duration: 1800, minimumDuration: 900, sets: 1, rest: 0 } } };
+  const document = { plan: { name: 'Mein Training', items: [] }, activeProgramId: null, history: [], programs: [], weeklyGoal: 0,
+    session: { name: 'Begleitetes Training', guided: true, guidanceGoal: 'endurance', logs: [], skipped: [],
+      startedAt: Date.now() - 15000, restUntil: null, items: [item] } };
+  await page.route('**/api/training-workspace', route => {
+    if (route.request().method() === 'PUT') Object.assign(document, route.request().postDataJSON().document);
+    return route.fulfill({ json: { account: { admin: false }, document, revision: 1 } });
+  });
+  await page.route('**/api/training-workspace/catalog', route => route.fulfill({ json: [item] }));
+  await page.goto('/training');
+  await expect(page.getByRole('button', { name: 'Zeit starten' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Einheit verwerfen' })).not.toBeVisible();
+  await expect(page.getByLabel('Dein Eindruck')).not.toBeVisible();
+  await expect.poll(() => document.session.items[0].duration).toBe(30);
+  await expect(page.locator('.tm-set-target')).toContainText('30 Sekunden');
+  await page.getByText('Tempo und Steigung vor dem Start', { exact: true }).click();
+  await page.getByLabel('Steigung (%), optional').fill('4');
+  await page.getByRole('button', { name: 'Zeit starten' }).click();
+  await expect(page.getByRole('timer')).toContainText('30 Sekunden');
+  await page.getByRole('button', { name: 'Gemessene Zeit übernehmen' }).click();
+  await expect(page.getByLabel('Steigung (%), optional')).toHaveValue('4');
+  await expect.poll(() => document.session.items[0].duration).toBe(30);
 });

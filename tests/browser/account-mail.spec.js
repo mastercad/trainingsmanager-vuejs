@@ -58,35 +58,40 @@ test('registers, recovers access and reconciles the real account between two bro
   await expect(page.getByRole('heading', { name: 'Beispiel-Einheit ohne Geräte' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Anmelden und Training starten' })).toHaveCount(0);
 
-  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Verlauf' }).click();
-  const firstGoal = page.getByRole('combobox', { name: 'Einheiten pro Woche' });
-  await expect(firstGoal).toHaveValue('0');
+  await page.goto('/training');
+  await page.getByText('Name der Einheit ändern', { exact: true }).click();
+  const firstDraft = page.getByLabel('Name der Einheit', { exact: true });
+  const initialName = await firstDraft.inputValue();
 
   const otherDevice = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 390, height: 844 } });
   try {
     const mobile = await otherDevice.newPage();
-    await mobile.goto('/login?redirect=%2Fverlauf');
+    await mobile.goto('/login?redirect=%2Ftraining');
     await mobile.getByLabel('E-Mail').fill(email);
     await mobile.locator('[autocomplete="current-password"]').fill(replacement);
     await mobile.getByRole('button', { name: 'Anmelden', exact: true }).click();
-    const mobileGoal = mobile.getByRole('combobox', { name: 'Einheiten pro Woche' });
-    await expect(mobileGoal).toHaveValue('0');
+    await mobile.getByText('Name der Einheit ändern', { exact: true }).click();
+    const mobileDraft = mobile.getByLabel('Name der Einheit', { exact: true });
+    await expect(mobileDraft).toHaveValue(initialName);
 
-    await firstGoal.selectOption('3');
+    await firstDraft.fill('Training zu Hause');
+    await firstDraft.blur();
     await expect(page.getByRole('status', { name: 'Speicherstatus' })).toHaveText('Dein Trainingsstand ist im Konto gespeichert.');
-    await mobileGoal.selectOption('4');
+    await mobileDraft.fill('Training im Verein');
+    await mobileDraft.blur();
     await expect(mobile.getByRole('alert')).toContainText('anderen Gerät');
     await mobile.getByRole('button', { name: 'Änderungen vergleichen' }).click();
     const comparison = mobile.getByRole('region', { name: 'Änderungen vergleichen' });
-    await expect(comparison).toContainText('3 Einheiten pro Woche');
-    await expect(comparison).toContainText('4 Einheiten pro Woche');
+    await expect(comparison).toContainText('Training zu Hause');
+    await expect(comparison).toContainText('Training im Verein');
     await expect(comparison.getByRole('button', { name: 'Auswahl speichern' })).toBeDisabled();
     await comparison.getByRole('radio', { name: 'Meine Änderungen' }).check();
     await comparison.getByRole('button', { name: 'Auswahl speichern' }).click();
     await expect(mobile.getByRole('status', { name: 'Speicherstatus' })).toHaveText('Dein Trainingsstand ist im Konto gespeichert.');
 
     await page.reload();
-    await expect(firstGoal).toHaveValue('4');
+    await page.getByText('Name der Einheit ändern', { exact: true }).click();
+    await expect(firstDraft).toHaveValue('Training im Verein');
   } finally {
     await otherDevice.close();
   }
@@ -152,7 +157,13 @@ test('the real reset email returns a guest workout to its newly recovered accoun
     await page.goto('/training');
     await page.getByRole('button', { name: 'Beispiel ohne Konto starten' }).click();
     await page.getByRole('button', { name: 'Satz erfassen' }).click();
-    await page.getByRole('button', { name: 'Einheit abschließen' }).click();
+    const finish = page.getByRole('button', { name: 'Einheit abschließen', exact: true });
+    if (await finish.isVisible()) {
+      await finish.click();
+    } else {
+      await page.getByRole('button', { name: 'Training verwalten' }).click();
+      await page.getByRole('button', { name: 'Einheit vorzeitig abschließen' }).click();
+    }
     const partial = page.getByRole('button', { name: 'Unvollständig speichern' });
     if (await partial.isVisible()) await partial.click();
     await page.getByRole('link', { name: 'Im Konto speichern' }).click();

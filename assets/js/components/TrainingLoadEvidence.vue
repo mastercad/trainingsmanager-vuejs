@@ -525,7 +525,7 @@ export default {
         set.ascent == null ? null : set.ascent + ' Höhenmeter',
         set.context,
         ...((set.treadmillPhases ?? []).map(phase =>
-          'Ab ' + phase.at + ' s: ' + phase.speed + ' km/h' + (phase.incline == null ? '' : ', Steigung ' + phase.incline + ' %'))),
+          'Ab ' + phase.at + ' s · ' + [phase.speed == null ? '' : phase.speed + ' km/h', phase.incline == null ? '' : phase.incline + ' % Steigung'].filter(Boolean).join(' · '))),
         set.response && loadEvidenceLabel(set.response),
       ].filter(Boolean).join(' · ');
     },

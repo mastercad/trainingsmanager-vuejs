@@ -15,7 +15,8 @@ export function estimateWorkoutMinutes(unit) {
     const transition = next && next.exerciseIndex !== exerciseIndex ? 15 : 0;
     const recovery = next ? Math.max(exercise.rest, transition) : 0;
     const sides = exercisePosition(exercise).eachSide ? 2 : 1;
-    return total + (exercise.duration || exercise.reps * 3) * sides + recovery;
+    const tempo = (exercise.lift ?? 0) + (exercise.hold ?? 0) + (exercise.lower ?? 0);
+    return total + (exercise.duration || exercise.reps * (tempo || 3)) * sides + recovery;
   }, 0);
   return planned.length ? Math.max(1, Math.ceil(seconds / 60)) : 0;
 }

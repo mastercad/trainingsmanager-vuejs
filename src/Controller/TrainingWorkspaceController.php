@@ -49,7 +49,7 @@ use const JSON_THROW_ON_ERROR;
 #[AsController]
 final class TrainingWorkspaceController
 {
-    private const array GUIDE_GOALS = ['activity', 'weight', 'stretch', 'strength', 'endurance', 'mobility', 'custom'];
+    private const array GUIDE_GOALS = ['activity', 'weight', 'weight-loss', 'weight-gain', 'stretch', 'strength', 'endurance', 'mobility', 'custom'];
 
     public function __construct(private readonly TrainingWorkspaceRepository $repository)
     {
@@ -329,6 +329,9 @@ final class TrainingWorkspaceController
             if (
                 ! is_array($program) || ! $this->isKey($program['id'] ?? null) || isset($keys[$program['id']])
                 || ! $this->isName($program['name'] ?? null)
+                || (isset($program['prescriptionGoal']) && (
+                    ! is_string($program['prescriptionGoal']) || preg_match('/^[a-z][a-z0-9-]{0,31}$/D', $program['prescriptionGoal']) !== 1
+                ))
                 || (isset($program['objective']) && ! $this->performanceText($program['objective'], 120, true))
                 || ! in_array($program['type'] ?? null, ['standard', 'split'], true)
                 || ! is_array($program['units'] ?? null) || ! array_is_list($program['units'])
@@ -382,7 +385,7 @@ final class TrainingWorkspaceController
                 ! $this->performanceText($guidance['objective'] ?? null, 80)
                 || ! in_array($guidance['focus'] ?? null, ['activity', 'stretch', 'strength', 'endurance', 'mobility', 'self'], true)
             ))
-            || ! in_array($guidance['minutes'] ?? null, [5, 10, 15], true)
+            || ! in_array($guidance['minutes'] ?? null, [5, 10, 15, 20, 30, 45, 60], true)
             || ! is_array($guidance['equipment'] ?? null) || ! array_is_list($guidance['equipment'])
             || count($guidance['equipment']) > 20 || ! in_array($guidance['experience'] ?? null, ['first', 'returning'], true)
             || (isset($guidance['place']) && ! in_array($guidance['place'], ['home', 'outdoors', 'gym'], true))
@@ -522,6 +525,7 @@ final class TrainingWorkspaceController
     {
         if (
             ! $this->isName($unit['name'] ?? null) || ! is_array($unit['items'] ?? null)
+            || (isset($unit['trainingArea']) && ! $this->performanceText($unit['trainingArea'], 120, false))
             || ! array_is_list($unit['items']) || count($unit['items']) > 150
         ) {
             return false;
@@ -535,6 +539,10 @@ final class TrainingWorkspaceController
                 || ! $this->isTrainingMeasure($item, ($item['duration'] ?? null) !== null)
                 || ! $this->integer($item['rest'] ?? null, 0, 3600)
                 || ! $this->isWeight($item['weight'] ?? null)
+                || (isset($item['lift']) && ! $this->integer($item['lift'], 0, 120))
+                || (isset($item['hold']) && ! $this->integer($item['hold'], 0, 120))
+                || (isset($item['lower']) && ! $this->integer($item['lower'], 0, 120))
+                || ! $this->validDeviceMeasurements($item['deviceTargets'] ?? [])
                 || (isset($item['trainingPurpose']) && ! $this->performanceText($item['trainingPurpose'], 160, true))
             ) {
                 return false;
@@ -562,7 +570,7 @@ final class TrainingWorkspaceController
                 || ! in_array($session['guidanceFocus'] ?? null, ['activity', 'stretch', 'strength', 'endurance', 'mobility', 'self'], true)
             ))
             || (isset($session['guidanceGoal']) && ! in_array($session['guidanceGoal'], self::GUIDE_GOALS, true))
-            || (isset($session['feedback']) && ! in_array($session['feedback'], ['good', 'hard', 'unsure'], true))
+            || (isset($session['feedback']) && ! in_array($session['feedback'], ['good', 'hard', 'unsure', 'stopped'], true))
             || (isset($session['feedbackExercise']) && ! in_array($session['feedbackExercise'], array_column($session['items'], 'id'), true))
             || (! $finished && isset($session['finishedAt']))
             || ! $this->isBlockOccurrence($session)
@@ -590,6 +598,7 @@ final class TrainingWorkspaceController
             if (
                 ! is_string($slot) || ! isset($slots[$slot]) || ! $this->isTrainingMeasure($log, $slots[$slot])
                 || ! $this->validTreadmillPhases($log['treadmillPhases'] ?? [], $log['duration'] ?? null)
+                || ! $this->validDeviceMeasurements($log['deviceMeasurements'] ?? [])
                 || ! $this->validSetAnalysis($log['analysis'] ?? null, $slots[$slot])
                 || ! $this->isWeight($log['weight'] ?? null)
                 || (($log['effort'] ?? null) !== null && ! $this->integer($log['effort'], 1, 10))
@@ -632,6 +641,8 @@ final class TrainingWorkspaceController
                     || ! $this->performanceText($goal['customUnit'] ?? null, 20)
                     || ! in_array($goal['customDirection'] ?? null, [-1, 0, 1], true)
                 ))
+                || (isset($goal['weightDirection']) && ($goal['metric'] !== 'bodyWeight'
+                    || ! in_array($goal['weightDirection'], [-1, 0, 1], true)))
                 || ! $this->performanceText($goal['name'] ?? null, 100)
                 || (isset($goal['programId']) && ! $this->isKey($goal['programId']))
                 || (isset($goal['programName']) && ! $this->isName($goal['programName']))
@@ -1141,6 +1152,25 @@ final class TrainingWorkspaceController
         return true;
     }
 
+    private function validDeviceMeasurements(mixed $values): bool
+    {
+        if (! is_array($values) || count($values) > 40) {
+            return false;
+        }
+
+        foreach ($values as $key => $value) {
+            if (
+                ! is_string($key) || ! preg_match('/^[1-9]\d{0,9}:[1-9]\d{0,9}$/D', $key)
+                || (! $this->numberBetween($value, -180, 10000)
+                    && (! is_string($value) || ! preg_match('/^[a-z][a-z-]{0,31}$/D', $value)))
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function validTreadmillPhases(mixed $phases, int|null $duration): bool
     {
         if (! is_array($phases) || ! array_is_list($phases) || count($phases) > 60) {
@@ -1152,7 +1182,8 @@ final class TrainingWorkspaceController
             if (
                 ! is_array($phase) || $duration === null
                 || ! $this->integer($phase['at'] ?? null, $previous + 1, $index === 0 ? 0 : $duration - 1)
-                || ! $this->numberBetween($phase['speed'] ?? null, 0, 100)
+                || (! isset($phase['speed']) && ! isset($phase['incline']))
+                || (isset($phase['speed']) && ! $this->numberBetween($phase['speed'], 0, 100))
                 || (isset($phase['incline']) && ! $this->numberBetween($phase['incline'], -100, 100))
             ) {
                 return false;

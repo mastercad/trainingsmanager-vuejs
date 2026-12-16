@@ -176,6 +176,11 @@ export default {
         return null;
       }
     },
+    async finishGoogleLogin({commit}, provider) {
+      const response = await SecurityAPI.finishGoogleLogin(provider);
+      commit(AUTHENTICATING_SUCCESS, response.data);
+      return response.data;
+    },
     async login({commit}, payload) {
       commit(AUTHENTICATING);
       try {

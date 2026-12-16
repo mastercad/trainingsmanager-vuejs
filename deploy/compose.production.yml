@@ -20,6 +20,10 @@ services:
       JWT_PASSPHRASE: ${JWT_PASSPHRASE:-}
       CORS_ALLOW_ORIGIN: '^https://trainingsmanager\.org$'
       MAILER_DSN: ${MAILER_DSN:?missing production mail transport}
+      SSO_GOOGLE_CLIENT_ID: ${SSO_GOOGLE_CLIENT_ID:-}
+      SSO_GOOGLE_CLIENT_SECRET: ${SSO_GOOGLE_CLIENT_SECRET:-}
+      SSO_GOOGLE_REDIRECT_URI: https://trainingsmanager.org/api/auth/google/callback
+      KADERBLICK_SSO_ENABLED: ${KADERBLICK_SSO_ENABLED:-1}
       ACCOUNT_RESET_ORIGIN: https://trainingsmanager.org
       ACCOUNT_MAIL_FROM: ${ACCOUNT_MAIL_FROM:?missing password reset sender}
     ports:

@@ -51,8 +51,9 @@ test('normal interval training yields a persisted task-specific fitness finding 
   await page.goto('/training');
   await page.getByRole('button', { name: 'Zeit starten' }).click();
   await page.getByRole('button', { name: 'Gemessene Zeit übernehmen' }).click();
-  await page.getByText('Dauer, Strecke und Anstrengung', { exact: true }).click();
+  await page.getByText('Dauer manuell eintragen', { exact: true }).click();
   await page.getByLabel('Dauer (s)', { exact: true }).fill('30');
+  await page.getByText('Weitere Angaben zum Durchgang', { exact: true }).click();
   await page.getByLabel('Mittlere Leistung (W, optional)').fill('205');
   await page.getByLabel('Strecke, Gerät oder Widerstandsstufe (optional)').fill('Gleicher Aufbau');
   await page.getByLabel('Tatsächliche Pause vor diesem Satz oder Durchgang (s, optional)').fill('43');
@@ -82,4 +83,66 @@ test('normal interval training yields a persisted task-specific fitness finding 
   await fitness.getByText('Einheiten zu diesem Befund öffnen', { exact: true }).click();
   await fitness.getByRole('button', { name: /Heutiges Intervalltraining/ }).click();
   await expect(panel.getByText(/Pause davor 43 s.*195 W/)).toBeVisible();
+});
+
+test('goal-specific repetitions and movement phases survive a saved plan reload and a subsequent workout stop', async ({ page }) => {
+  const email = 'prescription-' + randomUUID() + '@example.com';
+  const password = 'Testpassphrase für isolierte Browserprüfung 123';
+  await accepted(await page.request.post('/api/account/register', { data: {
+    firstName: 'Kai', lastName: 'Test', email,
+    plainPassword: { first: password, second: password }
+  } }));
+  await page.goto('/login');
+  await page.getByLabel('E-Mail').fill(email);
+  await page.locator('[autocomplete="current-password"]').fill(password);
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+
+  const token = await page.evaluate(() => localStorage.getItem('token'));
+  const headers = { Authorization: 'Bearer ' + token, Accept: 'application/json' };
+  const catalogue = await accepted(await page.request.get('/api/training-workspace/catalog', { headers }));
+  const exercise = catalogue.find(candidate => candidate.name === 'First Exercise');
+  const strength = exercise.prescriptions.strength;
+  const hypertrophy = exercise.prescriptions.hypertrophy;
+  expect(strength.reps).not.toBe(hypertrophy.reps);
+  const item = { id: exercise.id, name: exercise.name, weight: 0, ...strength };
+  const program = { id: 'prescription-plan', name: 'Vorgaben prüfen', type: 'standard',
+    units: [{ id: 'unit', name: 'Einheit', days: [1], items: [item] }] };
+  const { document, revision } = await accepted(await page.request.get('/api/training-workspace', { headers }));
+  await accepted(await page.request.put('/api/training-workspace', { headers,
+    data: { revision, document: { ...document, programs: [program], activeProgramId: program.id } } }));
+  await page.goto('/trainingsplaene?plan=prescription-plan');
+  await page.getByRole('button', { name: 'Ziele', exact: true }).click();
+  const goal = page.getByLabel('Trainingsziel für den Plan');
+  await goal.selectOption('hypertrophy');
+  await page.getByText('Vorgaben im bestehenden Plan aktualisieren').click();
+  const saved = page.waitForResponse(response => response.ok() && response.url().endsWith('/api/training-workspace')
+    && response.request().method() === 'PUT'
+    && response.request().postDataJSON().document.programs[0].units[0].items[0].reps === hypertrophy.reps);
+  await page.getByRole('button', { name: 'Zielvorgaben übernehmen', exact: true }).click();
+  await saved;
+  await page.reload();
+  await expect(goal).toHaveValue('hypertrophy');
+  await page.getByRole('button', { name: 'Trainingswoche', exact: true }).click();
+  await page.getByText('Vorgaben ändern', { exact: true }).click();
+  await expect(page.getByLabel('Vorgaben für ein Trainingsziel übernehmen')).toHaveCount(0);
+  await expect(page.getByLabel('Wiederholungen', { exact: true })).toHaveValue(String(hypertrophy.reps));
+  await expect(page.getByLabel('Senken (s)', { exact: true })).toHaveValue(String(hypertrophy.lower));
+
+  await page.getByRole('button', { name: 'Training starten', exact: true }).click();
+  await page.getByRole('button', { name: 'Satz erfassen' }).click();
+  await page.getByRole('button', { name: 'Hilfe bei der Übung' }).click();
+  await page.getByRole('button', { name: 'Wegen Beschwerden aufhören' }).click();
+  const stopped = page.waitForResponse(response => response.url().endsWith('/api/training-workspace')
+    && response.request().method() === 'PUT'
+    && response.request().postDataJSON().document.history[0]?.feedback === 'stopped');
+  await page.getByRole('button', { name: 'Ergebnis speichern und beenden' }).click();
+  await accepted(await stopped);
+  await page.reload();
+  const review = page.getByRole('region', { name: 'Was jetzt sinnvoll ist' });
+  await expect(review).toContainText('Wegen Beschwerden beendet');
+  await review.getByRole('button', { name: 'Gespeicherte Einträge ansehen' }).click();
+  await expect(page.locator('.tm-history').first()).toBeFocused();
+  const stored = await accepted(await page.request.get('/api/training-workspace', { headers }));
+  expect(stored.document.history[0]).toMatchObject({ feedback: 'stopped', incomplete: true, logs: [{ reps: hypertrophy.reps }] });
 });

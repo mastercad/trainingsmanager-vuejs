@@ -3,7 +3,9 @@ const { test, expect } = require('@playwright/test');
 test('a plan explains estimated overlap and links a compatible opposing movement', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('isAuthenticated', 'true'));
   const load = [{ id: 8, name: 'Breiter Rücken', level: 'primary' }];
-  const first = { id: 'catalog-12', name: 'Rudern am Kabel', equipment: 'Kabelzug', requiredEquipment: ['Kabelzug'], area: 'Rücken', style: 'Krafttraining', movement: 'horizontal-pull', muscles: load };
+  const movementPair = { first: 'horizontal-pull', second: 'horizontal-push', label: 'Horizontales Ziehen und Drücken',
+    firstLabel: 'Ziehen', secondLabel: 'Drücken' };
+  const first = { id: 'catalog-12', name: 'Rudern am Kabel', equipment: 'Kabelzug', requiredEquipment: ['Kabelzug'], area: 'Rücken', style: 'Krafttraining', movement: 'horizontal-pull', movementPair, muscles: load };
   const second = { ...first, id: 'catalog-13', name: 'Rudern sitzend' };
   const suggested = { id: 'catalog-14', name: 'Liegestütz', equipment: 'Ohne Geräte', requiredEquipment: [], area: 'Brust', style: 'Eigengewicht', movement: 'horizontal-push' };
   const items = [first, second].map(exercise => ({ ...exercise, sets: 2, reps: 8, weight: 0, rest: 60 }));

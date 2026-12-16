@@ -171,7 +171,7 @@
                 :key="phase.at"
               >
                 {{ elapsed(phase.at) }}–{{ elapsed(set.treadmillPhases[phaseIndex + 1]?.at ?? set.duration) }} ·
-                {{ displayNumber(phase.speed) }} km/h ·
+                <span v-if="phase.speed != null">{{ displayNumber(phase.speed) }} km/h ·</span>
                 {{ phase.incline == null ? 'Steigung ohne Angabe' : displayNumber(phase.incline) + ' % Steigung' }}
               </li>
             </ol>

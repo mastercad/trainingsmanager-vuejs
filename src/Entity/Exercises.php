@@ -29,6 +29,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 use function in_array;
+use function is_array;
+use function is_int;
+use function is_string;
+use function mb_strlen;
+use function preg_match;
 use function trim;
 
 /**
@@ -138,6 +143,25 @@ class Exercises
     #[ORM\Column(name: 'target_per_side', options: ['default' => false])]
     #[Groups(['read', 'write'])]
     private bool $targetPerSide = false;
+
+    /** @var array<string, array<string, int|string|null>>|null */
+    #[ORM\Column(type: 'json', nullable: true)]
+    #[Groups(['read', 'write'])]
+    private array|null $prescriptions = null;
+
+    /** @return array<string, array<string, int|string|null>>|null */
+    public function getPrescriptions(): array|null
+    {
+        return $this->prescriptions;
+    }
+
+    /** @param array<string, array<string, int|string|null>>|null $prescriptions */
+    public function setPrescriptions(array|null $prescriptions): self
+    {
+        $this->prescriptions = $prescriptions;
+
+        return $this;
+    }
 
     #[ORM\Column(name: 'beginner_goal', length: 16, nullable: true)]
     #[Groups(['read', 'write'])]
@@ -353,6 +377,46 @@ class Exercises
         $this->easierVariant = $easierVariant;
 
         return $this;
+    }
+
+    #[Assert\Callback]
+    public function validatePrescriptions(ExecutionContextInterface $context): void
+    {
+        $limits = [
+            'sets' => [1, 30],
+            'reps' => [1, 1000],
+            'rest' => [0, 3600],
+            'duration' => [1, 86400],
+            'minimumDuration' => [1, 86400],
+            'lift' => [0, 120],
+            'hold' => [0, 120],
+            'lower' => [0, 120],
+        ];
+        foreach ($this->prescriptions ?? [] as $goal => $preset) {
+            if (
+                ! is_string($goal) || preg_match('/^[a-z][a-z0-9-]{0,31}$/D', $goal) !== 1 || ! is_array($preset)
+                || ! is_string($preset['label'] ?? null) || trim($preset['label']) === '' || mb_strlen($preset['label']) > 80
+                || ! isset($preset['sets'], $preset['rest']) || (isset($preset['duration']) === isset($preset['reps']))
+            ) {
+                $context->buildViolation('Ergänze die Bezeichnung, Sätze, Pause und entweder Dauer oder Wiederholungen.')->atPath('prescriptions')->addViolation();
+
+                continue;
+            }
+
+            foreach ($limits as $field => [$min, $max]) {
+                if (! isset($preset[$field]) || (is_int($preset[$field]) && $preset[$field] >= $min && $preset[$field] <= $max)) {
+                    continue;
+                }
+
+                $context->buildViolation('Die Zeit oder Anzahl liegt außerhalb des gültigen Bereichs.')->atPath('prescriptions')->addViolation();
+            }
+
+            if (! isset($preset['minimumDuration']) || ! ($preset['minimumDuration'] > ($preset['duration'] ?? 0))) {
+                continue;
+            }
+
+            $context->buildViolation('Die Untergrenze darf die geplante Dauer nicht überschreiten.')->atPath('prescriptions')->addViolation();
+        }
     }
 
     #[Assert\Callback]

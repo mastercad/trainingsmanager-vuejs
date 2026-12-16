@@ -54,6 +54,8 @@ a { color: var(--tm-accent); }
 }
 .tm-secondary { background: var(--tm-soft); color: #73351f; }
 .tm-secondary:not(:disabled):hover { background: #ebd7c6; color: #5f2d1d; }
+.tm-outline { background: var(--tm-white); border-color: var(--tm-line); color: var(--tm-accent-hover); }
+.tm-outline:not(:disabled):hover { background: var(--tm-soft); border-color: var(--tm-accent); color: var(--tm-accent-hover); }
 .tm-hero-action { background: var(--tm-sand); color: #3c281c; }
 .tm-hero-action:hover { background: #f8e1c0; color: #3c281c; }
 .tm-link { color: var(--tm-accent); border: 0; background: none; padding: .45rem 0; font-weight: 750; font-size: .9rem; }
@@ -100,7 +102,7 @@ a { color: var(--tm-accent); }
     .tm-shell { display: block; }
     .tm-sidebar { position: static; height: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: .75rem 1.15rem; gap: .6rem; overflow: visible; border: 0; border-bottom: 1px solid var(--tm-line); }
     .tm-navigation {
-        position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; min-height: calc(var(--tm-mobile-nav-height) + env(safe-area-inset-bottom)); grid-template-columns: repeat(5, minmax(0, 1fr));
+        position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; min-height: calc(var(--tm-mobile-nav-height) + env(safe-area-inset-bottom)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
         padding: .38rem max(.4rem, env(safe-area-inset-right)) max(.38rem, env(safe-area-inset-bottom)) max(.4rem, env(safe-area-inset-left));
         background: var(--tm-white); box-shadow: 0 -3px 20px #30211316;
     }
@@ -153,13 +155,38 @@ a { color: var(--tm-accent); }
     padding: clamp(1.25rem, 4vw, 2.4rem);
 }
 .tm-account-page h1 { margin: 0 0 1.4rem; }
+.tm-account-sign-in-options { display: grid; gap: .55rem; margin-bottom: 1.25rem; }
+.tm-account-sign-in-options .tm-button { width: 100%; }
+.tm-kaderblick-sign-in, .tm-kaderblick-sign-in:hover { background: var(--tm-ink); color: var(--tm-white); }
+.tm-kaderblick-brand { display: inline-flex; align-items: center; gap: .2rem; }
+.tm-kaderblick-brand > img { object-fit: contain; }
+.tm-kaderblick-wordmark { position: relative; display: block; width: 89px; height: 15px; overflow: hidden; }
+.tm-kaderblick-wordmark img { position: absolute; top: 0; left: -27px; max-width: none; }
+.tm-google-sign-in { background: #fff; color: #3c4043; border-color: #dadce0; }
+.tm-google-sign-in:hover { background: #f8f9fa; color: #3c4043; }
+.tm-google-mark { filter: grayscale(100%) brightness(.7); transition: filter .2s ease-in-out; }
+.tm-google-sign-in:hover .tm-google-mark, .tm-google-sign-in:focus-visible .tm-google-mark { filter: none; }
 .tm-account-fields, .tm-account-field-pair, .tm-account-fields label { display: grid; gap: .45rem; min-width: 0; }
 .tm-account-fields, .tm-account-field-pair { gap: .9rem; }
 .tm-account-field-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tm-account-fields label { margin: 0; font-size: .9rem; }
 .tm-account-fields .form-control { min-height: 46px; }
+.tm-account-field { display: grid; gap: .45rem; }
+.tm-password-field { position: relative; }
+.tm-password-field .form-control { padding-inline-end: 3rem; }
+.tm-password-toggle { position: absolute; inset-block: 0; inset-inline-end: 1px; display: grid; place-items: center; width: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--tm-muted); }
+.tm-password-toggle:hover { color: var(--tm-ink); background: var(--tm-soft); }
+.tm-password-toggle:focus-visible { outline-offset: -3px; }
 .tm-account-fields .tm-button { margin-top: .2rem; }
-.tm-account-footer { border-top: 1px solid var(--tm-line); margin-top: 1.25rem; padding-top: .85rem; }
+.tm-account-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .25rem 1rem;
+    border-top: 1px solid var(--tm-line);
+    margin-top: 1.25rem;
+    padding-top: .85rem;
+}
 .tm-account-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .tm-account-feedback {
     margin: .85rem 0 0;

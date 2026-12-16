@@ -98,6 +98,7 @@ export default {
         state.exercises[index].name = exercise.name;
         state.exercises[index].previewPicturePath = exercise.previewPicturePath;
         state.exercises[index].movementPattern = exercise.movementPattern;
+        state.exercises[index].prescriptions = exercise.prescriptions;
         state.exercises[index].seoLink = exercise.seoLink;
         state.exercises[index].exerciseXDeviceOptions = exercise.exerciseXDeviceOptions;
         state.exercises[index].exerciseXExerciseOptions = exercise.exerciseXExerciseOptions;
@@ -131,6 +132,7 @@ export default {
         state.exercises[index].name = exercise.name;
         state.exercises[index].previewPicturePath = exercise.previewPicturePath;
         state.exercises[index].movementPattern = exercise.movementPattern;
+        state.exercises[index].prescriptions = exercise.prescriptions;
         state.exercises[index].seoLink = exercise.seoLink;
         state.exercises[index].exerciseXDeviceOptions = exercise.exerciseXDeviceOptions;
         state.exercises[index].exerciseXExerciseOptions = exercise.exerciseXExerciseOptions;

@@ -8,7 +8,7 @@
       <p>Plane mehrere Wochen mit eigenen Trainingstagen, Übungen und Vorgaben. Die erste Woche übernimmt deine aktuelle Trainingswoche.</p>
       <button
         type="button"
-        class="tm-button tm-secondary"
+        class="tm-button tm-primary"
         :disabled="!ready"
         @click="createBlock"
       >
@@ -19,26 +19,6 @@
       </p>
     </template>
     <template v-else>
-      <div class="tm-fields">
-        <label>Blockstart
-          <input
-            type="date"
-            :value="program.block.start"
-            min="2000-01-01"
-            max="2099-12-19"
-            :disabled="Boolean(usedWeeks.size)"
-            @change="changeStart"
-          >
-        </label>
-      </div>
-      <p
-        v-if="startError"
-        class="tm-warning"
-        role="alert"
-      >
-        {{ startError }}
-      </p>
-      <p>Im aktiven Plan gelten die Termine und Vorgaben des Blocks. Außerhalb des Blockzeitraums stehen keine Einheiten aus diesem Plan an.</p>
       <div
         class="tm-active-filters"
         aria-label="Blockwoche auswählen"
@@ -55,7 +35,6 @@
         </button>
       </div>
       <h3>Woche {{ selectedWeek + 1 }} · {{ dateLabel(weekDate(selectedWeek)) }} bis {{ dateLabel(weekDate(selectedWeek, 6)) }}</h3>
-      <p>Änderungen gelten für kommende Starts. Für bereits gestartete Einheiten bleiben die damaligen Vorgaben im Verlauf. Für eine Ruhewoche lässt du die Trainingstage frei.</p>
       <details
         v-if="selectedDates.length"
         class="tm-block-dates"
@@ -74,7 +53,7 @@
             <template v-if="appointment.date <= today">
               <app-link
                 v-if="session"
-                class="tm-link"
+                class="tm-button tm-secondary"
                 to="/training"
               >
                 Laufendes Training fortsetzen
@@ -82,7 +61,7 @@
               <button
                 v-else
                 type="button"
-                class="tm-link"
+                class="tm-button tm-secondary"
                 :disabled="!appointment.unit.items.every(validPrescription)"
                 @click="$emit('start', appointment.unit, appointment.date)"
               >
@@ -93,86 +72,174 @@
           </li>
         </ul>
       </details>
+      <nav
+        v-if="week.units.length > 1"
+        class="tm-split-units"
+        aria-label="Training für diese Woche auswählen"
+      >
+        <button
+          v-for="unit in week.units"
+          :key="unit.id"
+          type="button"
+          class="tm-plan-choice"
+          :aria-pressed="activeUnit?.id === unit.id"
+          @click="selectedUnit = unit.id"
+        >
+          {{ unit.name }}
+        </button>
+      </nav>
       <article
-        v-for="unit in week.units"
-        :key="unit.id"
+        v-if="activeUnit"
+        :key="activeUnit.id"
         class="tm-block-unit"
       >
-        <h4>{{ unit.name }}</h4>
+        <h3>Training: {{ activeUnit.name }}</h3>
         <fieldset>
-          <legend>Trainingstage für {{ unit.name }}</legend>
+          <legend>Trainingstage für {{ activeUnit.name }}</legend>
           <div class="tm-day-list">
             <label
               v-for="day in weekdays"
               :key="day.index"
             >
               <input
-                v-model="unit.days"
+                v-model="activeUnit.days"
                 type="checkbox"
                 :value="day.index"
-                :disabled="!unit.items.length"
+                :disabled="!activeUnit.items.length"
               >
               {{ day.label }}
             </label>
           </div>
         </fieldset>
-        <exercise-prescription
-          v-for="(item, index) in unit.items"
-          :key="item.id"
-          :exercise="item"
-          :profile="profiles[item.id]"
-          :show-purpose="true"
-          :program-id="program.id"
-          :first="index === 0"
-          :last="index === unit.items.length - 1"
-          @update="Object.assign(item, $event)"
-          @remove="removeItem(unit, index)"
-          @move="moveItem(unit, index, $event)"
-        />
-        <exercise-picker
-          :key="selectedWeek + ':' + unit.id"
-          :exercises="exercises.filter(exercise => !unit.items.some(item => item.id === exercise.id))"
-          @select="addItem(unit, $event)"
-        />
-        <app-link
-          class="tm-link"
-          :to="{ path: '/uebungen', query: { unit: blockUnitTarget(program.id, selectedWeek, unit.id) } }"
+        <div class="tm-add-exercise">
+          <label class="tm-unit-area">Was möchtest du hier trainieren?
+            <select
+              :value="unitTrainingArea(activeUnit, program.type)"
+              @change="activeUnit.trainingArea = $event.target.value"
+            >
+              <option value="Ganzkörper">Alle Bereiche</option>
+              <option
+                v-for="area in trainingAreas"
+                :key="area"
+                :value="area"
+              >{{ area }}</option>
+            </select>
+          </label>
+          <exercise-picker
+            :key="selectedWeek + ':' + activeUnit.id"
+            :catalogue="exercises"
+            :area="unitTrainingArea(activeUnit, program.type)"
+            :goal="program.prescriptionGoal ?? ''"
+            :exercises="exercises.filter(exercise => !activeUnit.items.some(item => item.id === exercise.id))"
+            :library="{ path: '/uebungen', query: { unit: blockUnitTarget(program.id, selectedWeek, activeUnit.id) } }"
+            :library-label="'Übungsbibliothek für ' + activeUnit.name + ' öffnen'"
+            @select="addItem(activeUnit, $event)"
+          />
+        </div>
+        <h3 class="tm-unit-exercises-heading">
+          Übungen für dieses Training
+        </h3>
+        <p
+          v-if="!activeUnit.items.length"
+          class="tm-unit-empty"
         >
-          Übungsbibliothek für {{ unit.name }} öffnen
-        </app-link>
+          Noch keine Übungen. Suche nach einer Übung oder öffne die Übungsbibliothek.
+        </p>
+        <div class="tm-prescriptions">
+          <exercise-prescription
+            v-for="(item, index) in activeUnit.items"
+            :key="item.id"
+            :exercise="item"
+            :order-group="'block-' + program.id + '-' + selectedWeek + '-' + activeUnit.id"
+            :position="index"
+            :training-area="unitTrainingArea(activeUnit, program.type)"
+            :plan-goal="program.prescriptionGoal ?? ''"
+            :profile="profiles[item.id]"
+            :show-purpose="true"
+            :program-id="program.id"
+            :first="index === 0"
+            :last="index === activeUnit.items.length - 1"
+            @update="Object.assign(item, $event)"
+            @remove="removeItem(activeUnit, index)"
+            @move="moveItem(activeUnit, index, $event)"
+            @reorder="moveItem(activeUnit, $event, index - $event)"
+          />
+        </div>
       </article>
-      <div class="tm-item-actions">
-        <button
-          type="button"
-          class="tm-button tm-secondary"
-          :disabled="!canAppendWeek || !validWeek"
-          @click="addWeek"
+      <details
+        v-if="weekChanges"
+        class="tm-block-settings"
+      >
+        <summary>Was ändert sich zur vorigen Woche?</summary>
+        <p>Geplante Zeit einschließlich Pausen: etwa {{ weekChanges.oldMinutes }} Minuten zuvor, etwa {{ weekChanges.newMinutes }} Minuten in dieser Woche.</p>
+        <ul v-if="weekChanges.changes.length">
+          <li
+            v-for="change in weekChanges.changes"
+            :key="change"
+          >
+            {{ change }}
+          </li>
+        </ul>
+        <p v-else>
+          Die Trainingstage und Vorgaben sind gleich geblieben.
+        </p>
+        <p>Übernimm eine vertraute Woche, wenn du erst sehen möchtest, wie du mit den Übungen zurechtkommst. Wenn du etwas änderst, helfen dir die protokollierten Werte und dein Eindruck bei der Entscheidung.</p>
+      </details>
+      <details class="tm-block-settings">
+        <summary>Block verwalten</summary>
+        <div class="tm-fields">
+          <label>Blockstart
+            <input
+              type="date"
+              :value="program.block.start"
+              min="2000-01-01"
+              max="2099-12-19"
+              :disabled="Boolean(usedWeeks.size)"
+              @change="changeStart"
+            >
+          </label>
+        </div>
+        <p
+          v-if="startError"
+          class="tm-warning"
+          role="alert"
         >
-          Letzte Woche kopieren und anhängen
-        </button>
-        <button
-          v-if="program.block.weeks.length > 2 && !usedWeeks.has(program.block.weeks.length - 1)"
-          type="button"
-          class="tm-link"
-          @click="removeLastWeek"
-        >
-          Letzte Woche entfernen
-        </button>
-      </div>
-      <details v-if="!usedWeeks.size">
-        <summary>Trainingsblock entfernen</summary>
-        <p>Danach gilt wieder die normale Trainingswoche dieses Plans.</p>
-        <button
-          type="button"
-          class="tm-button tm-secondary"
-          @click="removeBlock"
-        >
-          Block entfernen und normale Woche nutzen
-        </button>
+          {{ startError }}
+        </p>
+        <p>Für eine Ruhewoche lässt du die Trainingstage frei. Die Termine des Blocks gelten für diesen Plan bis zum Ende der letzten Blockwoche.</p>
+        <div class="tm-item-actions">
+          <button
+            type="button"
+            class="tm-button tm-secondary"
+            :disabled="!canAppendWeek || !validWeek"
+            @click="addWeek"
+          >
+            Letzte Woche kopieren und anhängen
+          </button>
+          <button
+            v-if="program.block.weeks.length > 2 && !usedWeeks.has(program.block.weeks.length - 1)"
+            type="button"
+            class="tm-button tm-secondary"
+            @click="removeLastWeek"
+          >
+            Letzte Woche entfernen
+          </button>
+        </div>
+        <details v-if="!usedWeeks.size">
+          <summary>Trainingsblock entfernen</summary>
+          <p>Danach gilt wieder die normale Trainingswoche dieses Plans.</p>
+          <button
+            type="button"
+            class="tm-button tm-secondary"
+            @click="removeBlock"
+          >
+            Block entfernen und normale Woche nutzen
+          </button>
+        </details>
       </details>
       <app-link
         :to="{ path: '/verlauf', query: { plan: program.id } }"
-        class="tm-link"
+        class="tm-button tm-secondary tm-block-report"
       >
         Trainingsblock im Verlauf auswerten
       </app-link>
@@ -181,10 +248,11 @@
 </template>
 
 <script>
+import { comparePlannedWeeks } from '../shared/beginnerPlanReview';
 import ExercisePicker from './ExercisePicker.vue';
 import ExercisePrescription from './ExercisePrescription.vue';
 import { blockEntries, blockUnitTarget, blockWeekDate, blockWeekIndex, copiedBlockWeek, latestBlockDate, localTrainingDate, validBlockStart } from '../shared/trainingBlocks';
-import { isProgramReady, planItem, validPrescription } from '../shared/workoutPlans';
+import { availableTrainingAreas, isProgramReady, planItem, unitTrainingArea, validPrescription } from '../shared/workoutPlans';
 
 const weekdays = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
   .map((label, index) => ({ label, index: (index + 1) % 7 }));
@@ -199,18 +267,28 @@ export default {
     history: { type: Array, required: true },
     session: { type: Object, default: null },
     now: { type: Number, required: true },
-    initialWeek: { type: Number, default: null }
+    initialWeek: { type: Number, default: null },
+    initialUnit: { type: String, default: '' }
   },
   emits: ['start'],
   data() {
     const { block } = this.program;
     const week = block && (this.initialWeek ?? blockWeekIndex(block, localTrainingDate(this.now)));
     const selectedWeek = block ? Math.max(0, Math.min(week, block.weeks.length - 1)) : 0;
-    return { selectedWeek, startError: '', weekdays };
+    return { selectedWeek, selectedUnit: this.initialUnit, startError: '', weekdays };
   },
   computed: {
+    trainingAreas() {
+      const current = unitTrainingArea(this.activeUnit, this.program?.type);
+      return availableTrainingAreas(this.exercises, this.program?.prescriptionGoal, current);
+    },
+    weekChanges() {
+      if (!this.selectedWeek) return null;
+      return comparePlannedWeeks(this.program.block.weeks[this.selectedWeek - 1].units, this.week.units);
+    },
     ready() { return isProgramReady(this.program); },
     week() { return this.program.block.weeks[this.selectedWeek]; },
+    activeUnit() { return this.week.units.find(unit => unit.id === this.selectedUnit) ?? this.week.units[0]; },
     usedWeeks() {
       return new Set(blockEntries(this.program, [...this.history, ...(this.session ? [this.session] : [])])
         .map(entry => blockWeekIndex(this.program.block, entry.scheduledFor)));
@@ -225,8 +303,8 @@ export default {
             .filter(entry => entry.unitId === unit.id && entry.scheduledFor === date);
           const completed = attempts.some(entry => !entry.incomplete);
           const status = completed ? 'Abgeschlossen' : attempts.length ? 'Teilweise absolviert' : '';
-          const action = completed ? 'Einheit erneut starten'
-            : attempts.length ? 'Einheit wiederholen' : date === this.today ? 'Einheit starten' : 'Einheit nachholen';
+          const action = completed ? 'Training erneut starten'
+            : attempts.length ? 'Training wiederholen' : date === this.today ? 'Training starten' : 'Training nachholen';
           return { unit, date, status, action };
         });
       }).flat();
@@ -235,6 +313,7 @@ export default {
     validWeek() { return this.program.block.weeks.at(-1).units.every(unit => unit.items.every(validPrescription)); }
   },
   methods: {
+    unitTrainingArea,
     validPrescription,
     blockUnitTarget,
     weekDate(index, day = 0) { return blockWeekDate(this.program.block.start, index, day); },
@@ -268,13 +347,14 @@ export default {
       this.startError = '';
     },
     addItem(unit, exercise) {
-      if (!unit.items.some(item => item.id === exercise.id)) unit.items.push(planItem(exercise));
+      if (!unit.items.some(item => item.id === exercise.id)) unit.items.push(planItem(exercise, this.program.prescriptionGoal ?? undefined));
     },
     removeItem(unit, index) {
       unit.items.splice(index, 1);
       if (!unit.items.length) unit.days = [];
     },
     moveItem(unit, index, offset) {
+      if (!unit.items[index] || !unit.items[index + offset]) return;
       const [item] = unit.items.splice(index, 1);
       unit.items.splice(index + offset, 0, item);
     }

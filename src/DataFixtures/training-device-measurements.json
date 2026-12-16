@@ -1,0 +1,188 @@
+{
+  "Gewicht (kg)": {
+    "min": 0,
+    "max": 9999,
+    "unit": "kg"
+  },
+  "Gewicht pro Hantel (kg)": {
+    "min": 0,
+    "max": 9999,
+    "unit": "kg"
+  },
+  "Winkel (°)": {
+    "min": -180,
+    "max": 180,
+    "unit": "°"
+  },
+  "Neigung (°)": {
+    "min": -180,
+    "max": 180,
+    "unit": "°"
+  },
+  "Sitzhöhe": {
+    "min": 0,
+    "max": 300,
+    "unit": "Stufe"
+  },
+  "Rückenlehne": {
+    "min": 0,
+    "max": 100,
+    "unit": "Stufe"
+  },
+  "Griff": {
+    "choices": {
+      "neutral": "Neutralgriff",
+      "overhand": "Obergriff",
+      "underhand": "Untergriff",
+      "mixed": "Kreuzgriff",
+      "one-hand": "Einarmig",
+      "two-hands": "Beidarmig"
+    }
+  },
+  "Griffbreite": {
+    "min": 0,
+    "max": 300,
+    "unit": "cm"
+  },
+  "Polsterposition": {
+    "min": 0,
+    "max": 100,
+    "unit": "Stufe"
+  },
+  "Höhe": {
+    "min": 0,
+    "max": 1000,
+    "unit": "cm"
+  },
+  "Sicherheitsablage": {
+    "min": 0,
+    "max": 300,
+    "unit": "Rastposition"
+  },
+  "Unterstützung (kg)": {
+    "min": 0,
+    "max": 9999,
+    "unit": "kg"
+  },
+  "Widerstand": {
+    "min": 0,
+    "max": 10000,
+    "unit": "Stufe"
+  },
+  "Geschwindigkeit (km/h)": {
+    "min": 0,
+    "max": 100,
+    "unit": "km/h"
+  },
+  "Steigung (%)": {
+    "min": -100,
+    "max": 100,
+    "unit": "%"
+  },
+  "Schlagfrequenz (S/min)": {
+    "min": 0,
+    "max": 500,
+    "unit": "Schläge/min"
+  },
+  "Befestigung": {
+    "choices": {
+      "checked": "Befestigung geprüft"
+    }
+  },
+  "Durchmesser": {
+    "min": 0,
+    "max": 300,
+    "unit": "cm"
+  },
+  "Aufsatz": {
+    "choices": {
+      "rope": "Seil",
+      "bar": "Gerade Stange",
+      "lat-bar": "Latzugstange",
+      "single-handle": "Einhandgriff",
+      "parallel-handle": "Parallelgriff",
+      "ankle": "Fußschlaufe"
+    }
+  },
+  "Dämpfung": {
+    "choices": {
+      "fixed": "Fest",
+      "medium": "Mittel",
+      "soft": "Weich"
+    }
+  },
+  "Sattelhöhe": {
+    "min": 0,
+    "max": 300,
+    "unit": "cm"
+  },
+  "Kurbeldrehzahl (U/min)": {
+    "min": 0,
+    "max": 500,
+    "unit": "U/min"
+  },
+  "Hebellänge": {
+    "min": 0,
+    "max": 1000,
+    "unit": "cm"
+  },
+  "Reibung": {
+    "choices": {
+      "smooth-floor": "Glatter Boden",
+      "carpet": "Teppich"
+    }
+  },
+  "Schritthöhe": {
+    "min": 0,
+    "max": 300,
+    "unit": "cm"
+  },
+  "Zugrichtung": {
+    "choices": {
+      "pull": "Ziehen",
+      "push": "Schieben",
+      "vertical": "Vertikal",
+      "horizontal": "Horizontal"
+    }
+  },
+  "Rückenpolsterposition": {
+    "min": 0,
+    "max": 100,
+    "unit": "Rastposition"
+  },
+  "Beinpolsterposition": {
+    "min": 0,
+    "max": 100,
+    "unit": "Rastposition"
+  },
+  "Sitzpolsterposition": {
+    "min": 0,
+    "max": 100,
+    "unit": "Rastposition"
+  },
+  "Gewicht": {
+    "min": 0,
+    "max": 9999,
+    "unit": "kg"
+  },
+  "Beckenlänge": {
+    "min": 1,
+    "max": 200,
+    "unit": "m"
+  },
+  "Armauflage": {
+    "min": 0,
+    "max": 100,
+    "unit": "Rastposition"
+  },
+  "Sitzhöhe (cm)": {
+    "min": 0,
+    "max": 300,
+    "unit": "cm"
+  },
+  "Griffhöhe": {
+    "min": 0,
+    "max": 400,
+    "unit": "cm"
+  }
+}

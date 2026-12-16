@@ -54,6 +54,12 @@ class TrainingPlans
     #[ORM\Column(name: 'training_days', type: 'json', nullable: true)]
     private array|null $trainingDays = null;
 
+    #[ORM\Column(name: 'training_area', length: 120, nullable: true)]
+    private string|null $trainingArea = null;
+
+    #[ORM\Column(name: 'prescription_goal', length: 32, nullable: true)]
+    private string|null $prescriptionGoal = null;
+
     #[ORM\Column(name: 'objective', length: 120, nullable: true)]
     private string|null $objective = null;
 

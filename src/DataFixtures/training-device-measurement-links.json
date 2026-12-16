@@ -1,0 +1,109 @@
+{
+  "lower-abdominal-trainer-346": [
+    "Höhe"
+  ],
+  "lateraltrainer-316": [
+    "Polsterposition"
+  ],
+  "lumbaltrainer-306": [
+    "Höhe",
+    "Polsterposition"
+  ],
+  "rotationstrainer-300": [
+    "Gewicht (kg)",
+    "Polsterposition"
+  ],
+  "elypso-406": [
+    "Gewicht (kg)",
+    "Polsterposition"
+  ],
+  "cervex-506": [
+    "Gewicht (kg)",
+    "Sitzhöhe",
+    "Polsterposition"
+  ],
+  "reha-beinstrecker-beinbeuger-59": [
+    "Gewicht (kg)",
+    "Sitzhöhe",
+    "Beinpolsterposition"
+  ],
+  "reha-brust-ruecken-58": [
+    "Gewicht (kg)",
+    "Sitzhöhe",
+    "Griff"
+  ],
+  "reha-bizep-trizep-56": [
+    "Gewicht (kg)",
+    "Sitzhöhe",
+    "Armauflage"
+  ],
+  "reha-abduktoren-adduktoren-55": [
+    "Gewicht (kg)",
+    "Polsterposition"
+  ],
+  "reha-bauch-extension-50": [
+    "Gewicht (kg)",
+    "Rückenpolsterposition"
+  ],
+  "reha-nackenzug-51": [
+    "Gewicht (kg)",
+    "Griffbreite"
+  ],
+  "reha-butterfly-hintere-schulter-52": [
+    "Gewicht (kg)",
+    "Sitzhöhe",
+    "Griff"
+  ],
+  "reha-kniebeuge-53": [
+    "Gewicht (kg)",
+    "Sicherheitsablage"
+  ],
+  "reha-bauchschaukel-54": [
+    "Beinpolsterposition"
+  ],
+  "kreisel": [
+    "Durchmesser"
+  ],
+  "schulterhorn": [
+    "Höhe"
+  ],
+  "stabiler-stuhl": [
+    "Sitzhöhe (cm)"
+  ],
+  "schwimmbecken": [
+    "Beckenlänge"
+  ],
+  "fahrrad": [
+    "Kurbeldrehzahl (U/min)",
+    "Geschwindigkeit (km/h)",
+    "Sattelhöhe"
+  ],
+  "kurzhantelbank": [
+    "Winkel (°)"
+  ],
+  "sz-bank": [
+    "Höhe"
+  ],
+  "bauch-33": [
+    "Polsterposition"
+  ],
+  "bauch-34": [
+    "Polsterposition"
+  ],
+  "strechboy": [
+    "Griffhöhe"
+  ],
+  "relax-lws": [
+    "Höhe"
+  ],
+  "rudermaschine-vorgebeugt-28": [
+    "Gewicht (kg)",
+    "Griffbreite"
+  ],
+  "flexibar": [
+    "Hebellänge"
+  ],
+  "wackelkissen": [
+    "Durchmesser"
+  ]
+}

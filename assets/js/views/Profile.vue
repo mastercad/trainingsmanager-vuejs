@@ -1,5 +1,5 @@
 <template>
-  <div class="tm-card">
+  <div :class="approve ? 'tm-card' : 'tm-workspace'">
     <template v-if="approve">
       <h1>Kaderblick verbinden</h1>
       <p>Kaderblick erhält lesenden Zugriff auf deine aufgezeichneten Trainingsbelastungen und Messwerte. Deine Trainer erhalten erst Einblick, wenn du das in Kaderblick freigibst.</p>
@@ -26,77 +26,113 @@
     </template>
     <template v-else>
       <h1>Mein Profil</h1>
-      <h2>App-Zugriffe</h2>
-      <p>Hier verwaltest du den lesenden Zugriff von Apps auf deine Trainingseinträge. Du kannst einen Zugriff einzeln widerrufen.</p>
-      <ul v-if="tokens.length">
-        <li
-          v-for="entry in tokens"
-          :key="entry.id"
-        >
-          <strong>{{ entry.label }}</strong>
-          <span v-if="entry.application === 'kaderblick'"> · Kaderblick-Verbindung</span>
-          <p>Erstellt {{ date(entry.createdAt) }} · {{ entry.lastUsedAt === null ? 'Noch nicht verwendet' : 'Zuletzt verwendet ' + date(entry.lastUsedAt) }}</p>
-          <button
-            type="button"
-            class="tm-button"
-            :disabled="busy"
-            @click="revoke(entry.id)"
-          >
-            Zugriff widerrufen
-          </button>
-        </li>
-      </ul>
-      <p v-else-if="loaded">
-        Keine aktiven App-Zugriffe.
-      </p>
-      <button
-        v-if="!loaded && error"
-        type="button"
-        class="tm-button"
-        @click="load"
+      <training-profile-details />
+      <section
+        class="tm-card"
+        aria-label="Anmeldung und App-Zugriffe"
       >
-        Erneut laden
-      </button>
-      <details>
-        <summary>API-Token manuell erstellen</summary>
-        <form @submit.prevent="issue">
-          <label>Name für die App
-            <input
-              v-model.trim="label"
-              required
-              maxlength="80"
-            >
-          </label>
-          <button
-            type="submit"
-            class="tm-button tm-primary"
-            :disabled="busy || !label"
+        <p
+          v-if="googleMessage"
+          role="status"
+        >
+          {{ googleMessage }}
+        </p>
+        <button
+          v-if="googleAvailable"
+          type="button"
+          class="tm-button"
+          :disabled="busy"
+          @click="linkGoogle"
+        >
+          Google-Konto verbinden
+        </button>
+        <p
+          v-if="kaderblickMessage"
+          role="status"
+        >
+          {{ kaderblickMessage }}
+        </p>
+        <button
+          v-if="kaderblickAvailable"
+          type="button"
+          class="tm-button"
+          :disabled="busy"
+          @click="linkKaderblick"
+        >
+          Kaderblick-Konto zur Anmeldung verbinden
+        </button>
+        <h2>App-Zugriffe</h2>
+        <p>Hier verwaltest du den lesenden Zugriff von Apps auf deine Trainingseinträge. Du kannst einen Zugriff einzeln widerrufen.</p>
+        <ul v-if="tokens.length">
+          <li
+            v-for="entry in tokens"
+            :key="entry.id"
           >
-            API-Token erstellen
-          </button>
-        </form>
-        <div v-if="token">
-          <label>Neuer API-Token
-            <input
-              :value="token"
-              readonly
-              autocomplete="off"
+            <strong>{{ entry.label }}</strong>
+            <span v-if="entry.application === 'kaderblick'"> · Kaderblick-Verbindung</span>
+            <p>Erstellt {{ date(entry.createdAt) }} · {{ entry.lastUsedAt === null ? 'Noch nicht verwendet' : 'Zuletzt verwendet ' + date(entry.lastUsedAt) }}</p>
+            <button
+              type="button"
+              class="tm-button"
+              :disabled="busy"
+              @click="revoke(entry.id)"
             >
-          </label>
-          <button
-            type="button"
-            class="tm-button"
-            @click="copy"
-          >
-            API-Token kopieren
-          </button>
-          <span
-            v-if="copied"
-            role="status"
-          >Kopiert</span>
-          <p>Der Schlüssel wird einmal angezeigt. Name und letzte Verwendung bleiben in der Liste.</p>
-        </div>
-      </details>
+              Zugriff widerrufen
+            </button>
+          </li>
+        </ul>
+        <p v-else-if="loaded">
+          Keine aktiven App-Zugriffe.
+        </p>
+        <button
+          v-if="!loaded && error"
+          type="button"
+          class="tm-button"
+          @click="load"
+        >
+          Erneut laden
+        </button>
+        <details>
+          <summary>API-Token manuell erstellen</summary>
+          <form @submit.prevent="issue">
+            <label>Name für die App
+              <input
+                v-model.trim="label"
+                required
+                maxlength="80"
+              >
+            </label>
+            <button
+              type="submit"
+              class="tm-button tm-primary"
+              :disabled="busy || !label"
+            >
+              API-Token erstellen
+            </button>
+          </form>
+          <div v-if="token">
+            <label>Neuer API-Token
+              <input
+                :value="token"
+                readonly
+                autocomplete="off"
+              >
+            </label>
+            <button
+              type="button"
+              class="tm-button"
+              @click="copy"
+            >
+              API-Token kopieren
+            </button>
+            <span
+              v-if="copied"
+              role="status"
+            >Kopiert</span>
+            <p>Der Schlüssel wird einmal angezeigt. Name und letzte Verwendung bleiben in der Liste.</p>
+          </div>
+        </details>
+      </section>
     </template>
     <p
       v-if="busy"
@@ -115,6 +151,7 @@
 
 <script>
 import axios from 'axios';
+import TrainingProfileDetails from '../components/TrainingProfileDetails.vue';
 
 const endpoint = '/api/account/kaderblick-token';
 const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
@@ -122,13 +159,52 @@ const validPart = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(va
 
 export default {
   name: "AccountProfile",
+  components: { TrainingProfileDetails },
   props: { approve: { type: Boolean, default: false } },
-  data: () => ({ tokens: [], loaded: false, busy: false, error: false, token: '', copied: false, label: '' }),
+  data: () => ({ googleAvailable: false, kaderblickAvailable: false, tokens: [], loaded: false, busy: false, error: false, token: '', copied: false, label: '' }),
   computed: {
+    kaderblickMessage() {
+      const messages = {
+        linked: 'Dein Kaderblick-Konto ist verbunden. Du kannst dich jetzt damit anmelden.',
+        conflict: 'Dieses Kaderblick-Konto konnte nicht verbunden werden. Es besteht bereits eine andere Verbindung.',
+        cancelled: 'Die Verbindung mit Kaderblick wurde abgebrochen.',
+        failed: 'Die Verbindung mit Kaderblick ist fehlgeschlagen. Versuche es erneut.',
+      };
+      return messages[this.$route.query.kaderblick] || '';
+    },
+    googleMessage() {
+      const messages = {
+        linked: 'Dein Google-Konto ist verbunden. Du kannst dich jetzt mit Google anmelden.',
+        conflict: 'Dieses Google-Konto konnte nicht verbunden werden. Es besteht bereits eine andere Verbindung.',
+        cancelled: 'Die Verbindung mit Google wurde abgebrochen.',
+      };
+      return messages[this.$route.query.google] || '';
+    },
     validRequest() { return validPart(this.$route.query.challenge) && validPart(this.$route.query.state) && typeof this.$route.query.origin === 'string'; },
   },
-  mounted() { if (!this.approve) this.load(); },
+  mounted() {
+    if (this.approve) return;
+    this.load();
+    axios.get('/api/auth/kaderblick/availability').then(({ data }) => {
+      this.kaderblickAvailable = data.available === true;
+    }).catch(() => undefined);
+    axios.get('/api/auth/google/availability').then(({ data }) => {
+      this.googleAvailable = data.available === true;
+    }).catch(() => undefined);
+  },
   methods: {
+    linkKaderblick() {
+      return this.execute(async () => {
+        const { data } = await axios.post('/api/auth/kaderblick/link');
+        window.location.assign(data.url);
+      });
+    },
+    linkGoogle() {
+      return this.execute(async () => {
+        const { data } = await axios.post('/api/auth/google/link');
+        window.location.assign(data.url);
+      });
+    },
     date(seconds) { return dateFormat.format(seconds * 1000); },
     async execute(action) {
       this.busy = true;

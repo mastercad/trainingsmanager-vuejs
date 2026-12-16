@@ -2,12 +2,14 @@
   <div class="tm-workspace">
     <form
       class="tm-card tm-workspace"
+      novalidate
       @submit.prevent="submitAnswers"
     >
       <fieldset class="tm-fields tm-guide-questions">
         <legend>Was passt zu dir?</legend>
         <label>Was möchtest du erreichen?
           <select
+            ref="guideGoal"
             v-model="answers.goal"
             required
           >
@@ -30,6 +32,7 @@
         <legend>Dein eigenes Ziel</legend>
         <label>Was soll sich für dich ändern?
           <input
+            ref="guideObjective"
             v-model.trim="answers.objective"
             maxlength="80"
             required
@@ -38,6 +41,7 @@
         </label>
         <label>Womit möchtest du anfangen?
           <select
+            ref="guideFocus"
             v-model="answers.focus"
             required
           >
@@ -47,16 +51,22 @@
             >Bewegungsform auswählen</option>
             <option value="self">Ich möchte meine Übungen selbst auswählen</option>
             <option
-              v-for="option in goals.filter(goal => goal.focus && goal.id !== 'weight')"
+              v-for="option in goals.filter(goal => goal.focus && !goal.id.startsWith('weight'))"
               :key="option.id"
               :value="option.focus"
             >{{ option.label }}</option>
           </select>
         </label>
-        <p>Dein Ziel bleibt gespeichert. Für einen Vorschlag wähle eine Bewegungsform. Wenn du bereits weißt, was du tun möchtest, kannst du direkt im Katalog auswählen.</p>
+        <p>Wenn du noch keine Übung im Kopf hast, kannst du mit „Mich regelmäßig bewegen“ anfangen und später etwas anderes ausprobieren.</p>
       </fieldset>
-      <p v-if="answers.goal === 'weight'">
-        Für den Einstieg planen wir Bewegung, die zu deiner Zeit und Ausrüstung passt. Dein Gewicht kannst du später getrennt vom Training beobachten, wenn du möchtest.
+      <p v-if="answers.goal === 'weight-loss'">
+        Du bekommst einen Ausdauervorschlag. Mit einer getrennten Gewichtsmessung kannst du später sehen, ob sich dein Gewicht in die gewünschte Richtung entwickelt.
+      </p>
+      <p v-else-if="answers.goal === 'weight-gain'">
+        Du bekommst einen Vorschlag für Kraftübungen zum Muskelaufbau. Dein Gewicht kannst du später getrennt davon beobachten.
+      </p>
+      <p v-else-if="answers.goal === 'weight'">
+        Du kannst Bewegung einplanen und dein Gewicht beobachten, ohne eine Zielrichtung festzulegen.
       </p>
       <p>Wähle dein Ziel, um einen kurzen Trainingsvorschlag mit Übungen, Startwerten und Anleitung zu sehen.</p>
       <details>
@@ -77,9 +87,12 @@
             </select>
           </label>
           <label>Wie viel Zeit hast du heute?
-            <select v-model.number="answers.minutes">
+            <select
+              :value="suggestedMinutes"
+              @change="answers.minutes = Number($event.target.value); timeChosen = true"
+            >
               <option
-                v-for="option in [5, 10, 15]"
+                v-for="option in [5, 10, 15, 20, 30, 45, 60]"
                 :key="option"
                 :value="option"
               >{{ option }} Minuten</option>
@@ -106,7 +119,7 @@
         </fieldset>
       </details>
       <p v-if="answers.place === 'home' && !answers.equipment.length && answers.experience === 'first'">
-        Einstieg zu Hause · bis zu {{ answers.minutes }} Minuten · ohne zusätzliche Geräte
+        Einstieg zu Hause · bis zu {{ timeChosen ? answers.minutes : suggestedMinutes }} Minuten · ohne zusätzliche Geräte
       </p>
       <button
         class="tm-button tm-primary"
@@ -115,6 +128,27 @@
         {{ answers.goal === 'custom' && answers.focus === 'self' ? 'Ziel übernehmen und Übungen auswählen' : staleProposal ? 'Vorschlag aktualisieren' : 'Meine Einheit ansehen' }}
       </button>
     </form>
+    <dialog
+      ref="guideIssueDialog"
+      class="tm-card tm-plan-dialog"
+      aria-labelledby="guide-issue-heading"
+      aria-describedby="guide-issue-detail"
+      @close="focusGuideIssue"
+    >
+      <h2 id="guide-issue-heading">
+        {{ guideIssue?.title }}
+      </h2>
+      <p id="guide-issue-detail">
+        {{ guideIssue?.detail }}
+      </p>
+      <button
+        type="button"
+        class="tm-button tm-primary"
+        @click="$refs.guideIssueDialog.close()"
+      >
+        Zur fehlenden Angabe
+      </button>
+    </dialog>
 
     <p
       v-if="staleProposal"
@@ -134,8 +168,16 @@
         v-if="!unit.items.length"
         role="status"
       >
-        In dieser Auswahl ist gerade keine Übung enthalten. Du kannst ausgelassene Übungen zurückholen oder deine Angaben ändern.
+        Für diese Kombination aus Ziel, Trainingszeit und Ausrüstung gibt es gerade keinen passenden Vorschlag. Passe die Angaben an oder hole ausgelassene Übungen zurück.
       </p>
+      <button
+        v-if="!unit.items.length && nextAvailableTime"
+        type="button"
+        class="tm-button tm-secondary"
+        @click="timeChosen = true; answers.minutes = nextAvailableTime; submitAnswers()"
+      >
+        Vorschlag für {{ nextAvailableTime }} Minuten anzeigen
+      </button>
       <button
         v-if="Object.keys(guidance?.choices ?? {}).length"
         type="button"
@@ -206,6 +248,18 @@
                 {{ exercise.specialFeatures }}
               </p>
             </details>
+            <p
+              v-if="guidance?.choices?.[exercise.originalExercise] && exercise.id === exercise.originalExercise"
+              role="status"
+            >
+              Die gewählte Alternative passt mit ihren Vorgaben gerade nicht in diesen Vorschlag. Die bisherige Übung bleibt ausgewählt.
+            </p>
+            <p
+              v-else-if="exercise.id !== exercise.originalExercise"
+              role="status"
+            >
+              Diese Übung ersetzt {{ catalogue.find(item => item.id === exercise.originalExercise)?.name }}.
+            </p>
             <details class="tm-guide-adjustment">
               <summary>Andere Übung oder heute auslassen</summary>
               <button
@@ -340,7 +394,7 @@
 
 <script>
 import ExerciseSteps from './ExerciseSteps.vue';
-import { exerciseFitsGuide, availableForGuide, beginnerGoals, easierExercise, fitsReplacementReason } from '../shared/beginnerGuidance';
+import { beginnerSession, exerciseFitsGuide, availableForGuide, beginnerGoals, easierExercise, fitsReplacementReason } from '../shared/beginnerGuidance';
 import { beginnerMeasure, setupText } from '../shared/exercisePresentation';
 import { estimateWorkoutMinutes } from '../shared/workoutSets';
 
@@ -361,12 +415,25 @@ export default {
     increased: Boolean
   },
   emits: ['preview', 'start', 'increase', 'schedule', 'apply', 'choice'],
-  data: () => ({ answers: { objective: '', focus: '', goal: '', place: 'home', experience: 'first', equipment: [], minutes: 10 }, goals: beginnerGoals, replacementReasons: {}, trainingDays: [], weekdays: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'] }),
+  data: () => ({ answers: { objective: '', focus: '', goal: '', place: 'home', experience: 'first', equipment: [], minutes: 10 }, goals: beginnerGoals, timeChosen: false, guideIssue: null, replacementReasons: {}, trainingDays: [], weekdays: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'] }),
   computed: {
     relevantDevices() {
       if (this.answers.place === 'outdoors') return [];
       const perGoal = this.catalogue.filter(exercise => exerciseFitsGuide(exercise, this.answers));
       return this.devices.filter(device => perGoal.some(exercise => (exercise.requiredEquipment?.includes(device) || exercise.alternativeEquipment?.includes(device))));
+    },
+    suggestedMinutes() {
+      if (!this.answers.goal || this.timeChosen || this.guidance) return this.answers.minutes;
+      const settings = { ...this.answers, equipment: this.answers.equipment.filter(device => this.relevantDevices.includes(device)) };
+      return [10, 15, 20, 30, 45, 60].find(minutes =>
+        beginnerSession(this.catalogue, { ...settings, minutes }).items.length) ?? this.answers.minutes;
+    },
+    nextAvailableTime() {
+      const current = this.guidance;
+      if (!current) return null;
+      if (Object.values(current.choices ?? {}).includes('skip')) return null;
+      return [5, 10, 15, 20, 30, 45, 60].find(minutes => minutes > current.minutes &&
+        beginnerSession(this.catalogue, { ...current, minutes }).items.length) ?? null;
     },
     staleProposal() {
       if (!this.unit || !this.guidance) return false;
@@ -399,10 +466,24 @@ export default {
   methods: {
     beginnerMeasure,
     setupText,
+    focusGuideIssue() { this.$refs[this.guideIssue?.field]?.focus(); },
     submitAnswers() {
+      const { goal } = this.answers;
+      const custom = goal === 'custom';
+      this.guideIssue = !goal ? { field: 'guideGoal', title: 'Wähle, was du erreichen möchtest',
+        detail: 'Wenn du noch kein genaues Ziel hast, kannst du „Mich regelmäßig bewegen“ auswählen.' }
+        : custom && !this.answers.objective ? { field: 'guideObjective', title: 'Dein eigenes Ziel fehlt',
+          detail: 'Beschreibe kurz, was sich ändern soll. Zum Beispiel: Ich möchte wieder länger spazieren gehen können.' }
+          : custom && !this.answers.focus ? { field: 'guideFocus', title: 'Wähle einen Einstieg',
+            detail: 'Wähle etwas, womit du anfangen möchtest. „Mich regelmäßig bewegen“ ist ein Einstieg, wenn du noch keine Übung im Kopf hast.' } : null;
+      if (this.guideIssue) {
+        this.$nextTick(() => this.$refs.guideIssueDialog?.showModal());
+        return;
+      }
       const equipment = this.answers.equipment.filter(device => this.relevantDevices.includes(device));
       const { objective, focus, ...answers } = this.answers;
-      this.$emit('preview', { ...answers, ...(answers.goal === 'custom' ? { objective, focus } : {}), equipment, choices: {} });
+      const minutes = this.timeChosen ? answers.minutes : this.suggestedMinutes;
+      this.$emit('preview', { ...answers, minutes, ...(answers.goal === 'custom' ? { objective, focus } : {}), equipment, choices: {} });
     },
     easier(exercise) {
       return easierExercise(exercise, this.catalogue, this.guidance.equipment, this.unit.items, this.guidance.place);

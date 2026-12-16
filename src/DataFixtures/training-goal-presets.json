@@ -1,0 +1,10 @@
+{
+  "weight-loss": {
+    "sourcePreset": "endurance",
+    "label": "Körpergewicht reduzieren"
+  },
+  "weight-gain": {
+    "sourcePreset": "hypertrophy",
+    "label": "Körpergewicht zulegen"
+  }
+}

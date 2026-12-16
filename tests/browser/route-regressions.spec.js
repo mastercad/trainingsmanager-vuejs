@@ -11,6 +11,7 @@ async function proposal(page, goal, place) {
   await page.getByLabel('Was möchtest du erreichen?').selectOption(goal);
   await openTrainingConditions(page);
   await page.getByLabel('Wo möchtest du trainieren?').selectOption(place);
+  if (goal === 'endurance') await page.getByLabel('Wie viel Zeit hast du heute?').selectOption('15');
 }
 
 test('returning to a guided proposal keeps the guest result available for account transfer', async ({ page }) => {
@@ -18,7 +19,8 @@ test('returning to a guided proposal keeps the guest result available for accoun
   await page.getByRole('button', { name: 'Meine Einheit ansehen' }).click();
   await page.getByRole('button', { name: 'Vorschlag ohne Konto starten' }).click();
   await page.getByRole('button', { name: 'Satz erfassen' }).click();
-  await page.getByRole('button', { name: 'Einheit abschließen' }).click();
+  await page.getByRole('button', { name: 'Training verwalten' }).click();
+  await page.getByRole('button', { name: 'Einheit vorzeitig abschließen' }).click();
   await page.getByRole('button', { name: 'Unvollständig speichern' }).click();
   await expect(page.getByRole('link', { name: 'Im Konto speichern' })).toBeVisible();
   await page.getByRole('button', { name: 'Zurück zu meinem Vorschlag' }).click();
@@ -26,7 +28,8 @@ test('returning to a guided proposal keeps the guest result available for accoun
   await page.getByRole('button', { name: 'Vorschlag ohne Konto starten' }).click();
   await expect(page.getByText('Auf diesem Gerät zum Fortsetzen gespeichert')).toBeVisible();
   await page.reload();
-  await page.locator('summary').filter({ hasText: /^Einheit verwerfen$/ }).click();
+  await page.getByRole('button', { name: 'Training verwalten' }).click();
+  await page.getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
   const removed = page.waitForResponse(response => response.url().endsWith('/demo/aktiv') && response.request().method() === 'DELETE');
   await page.getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
   expect((await removed).ok()).toBe(true);
@@ -98,11 +101,11 @@ test('timed guest training announces transitions once and measures a gap by the 
   await page.clock.fastForward(7000);
   await expect(page.getByRole('timer')).toContainText('7 Sekunden');
   await expect(live).toHaveText('Der Timer läuft.');
-  await page.clock.fastForward(113000);
+  await page.clock.fastForward(893000);
   await expect(live).toHaveText('Die geplante Zeit ist erreicht.');
   await page.clock.fastForward(2000);
   await expect(live).toHaveText('Die geplante Zeit ist erreicht.');
   await page.getByRole('button', { name: 'Gemessene Zeit übernehmen' }).click();
   await expect(page.getByRole('button', { name: 'Durchgang erfassen' })).toBeVisible();
-  await expect(page.getByText('Gemessen:', { exact: false })).toContainText('122 s');
+  await expect(page.getByText('Erfasste Dauer:', { exact: false })).toContainText('902 s');
 });

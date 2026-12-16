@@ -28,6 +28,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Index(name: 'IDX_users_updater', columns: ['updater'])]
 #[ORM\UniqueConstraint(name: 'UN_users_login', columns: ['login'])]
 #[ORM\UniqueConstraint(name: 'UN_users_email', columns: ['email'])]
+#[ORM\UniqueConstraint(name: 'UN_users_google_subject', columns: ['google_subject'])]
+#[ORM\UniqueConstraint(name: 'UN_users_kaderblick_subject', columns: ['kaderblick_subject'])]
 #[ORM\Entity]
 #[ORM\HasLifecycleCallbacks]
 #[UniqueEntity(fields:['email'], message:'This value is already used.')]
@@ -66,6 +68,28 @@ class Users implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'email', type: 'string', length: 250, nullable: false)]
     #[Assert\NotBlank]
     private string $email;
+
+    #[ORM\Column(name: 'google_subject', length: 255, nullable: true)]
+    #[Ignore]
+    private string|null $googleSubject = null;
+
+    #[ORM\Column(name: 'kaderblick_subject', length: 255, nullable: true)]
+    #[Ignore]
+    private string|null $kaderblickSubject = null;
+
+    public function getSocialSubject(string $provider): string|null
+    {
+        return $provider === 'google' ? $this->googleSubject : $this->kaderblickSubject;
+    }
+
+    public function setSocialSubject(string $provider, string $subject): void
+    {
+        if ($provider === 'google') {
+            $this->googleSubject = $subject;
+        } else {
+            $this->kaderblickSubject = $subject;
+        }
+    }
 
     #[ORM\Column(name: 'login', type: 'string', length: 250, nullable: false)]
     #[Assert\NotBlank]

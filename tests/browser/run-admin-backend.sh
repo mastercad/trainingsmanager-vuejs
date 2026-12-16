@@ -57,6 +57,9 @@ require '/application/public/index.php';
 PHP
 
 docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$database" -e TEST_MAILER_DSN=smtp://mailhog:1025 \
+  -e TRAINING_E2E_SIGN_IN="${TRAINING_E2E_SIGN_IN:-0}" -e KADERBLICK_SSO_ENABLED="${TRAINING_E2E_SIGN_IN:-0}" \
+  -e SSO_GOOGLE_CLIENT_ID="${TRAINING_E2E_GOOGLE_ID:-}" -e SSO_GOOGLE_CLIENT_SECRET="${TRAINING_E2E_GOOGLE_SECRET:-}" \
+  -e SSO_GOOGLE_REDIRECT_URI=https://trainingsmanager.org/api/auth/google/callback \
   -e TRAINING_E2E_PUBLIC_DIRECTORY="$temporary/public" php-fpm sh -c '
     echo $$ > "$1/pid"
     exec nice -n 12 php -d display_errors=0 -S "0.0.0.0:$2" -t public "$1/router.php"

@@ -36,10 +36,11 @@ test('beginners can start, give feedback and return to a shorter suggested pract
   await page.goto('/einstieg?ziel=strength&minuten=5&erfahrung=first');
   await expect(page.getByRole('region', { name: 'Dein Trainingsvorschlag' })).toContainText('5 Wiederholungen');
   await page.getByRole('button', { name: 'Begleitetes Training starten' }).click();
-  await expect(page.getByRole('heading', { name: 'Das ist jetzt dran' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Satz erfassen' })).toBeVisible();
   await page.getByRole('button', { name: 'Satz erfassen' }).click();
+  await page.getByRole('button', { name: 'Rückmeldung zur Einheit' }).click();
   await page.getByLabel('Dein Eindruck').selectOption('hard');
-  await page.getByRole('button', { name: 'Einheit abschließen' }).click();
+  await page.getByRole('dialog', { name: 'Rückmeldung zur Einheit' }).getByRole('button', { name: 'Einheit abschließen', exact: true }).click();
   await page.getByRole('link', { name: 'Trainingsvorschlag und Anleitung öffnen' }).click();
   await expect(page.getByRole('region', { name: 'Dein Trainingsvorschlag' })).toContainText('3 Wiederholungen');
   await expect.poll(() => document.history[0]?.feedback).toBe('hard');
@@ -58,6 +59,8 @@ test('uncertainty can be saved even if the beginner did not complete a set', asy
   });
   await page.route('**/api/training-workspace/catalog', route => route.fulfill({ json: [movement] }));
   await page.goto('/training');
+  await page.getByRole('button', { name: 'Training verwalten' }).click();
+  await page.getByRole('button', { name: 'Rückmeldung zur Einheit' }).click();
   await page.getByLabel('Dein Eindruck').selectOption('unsure');
   await page.getByLabel('Bei welcher Übung?').selectOption('catalog-12');
   await page.getByRole('button', { name: 'Beenden und Rückmeldung speichern' }).click();
@@ -93,7 +96,7 @@ test('the published endurance guide includes illustrated walking without equipme
   await page.goto('/einstieg');
   await page.getByLabel('Was möchtest du erreichen?').selectOption('endurance');
   await openTrainingConditions(page);
-  await page.getByLabel('Wie viel Zeit hast du heute?').selectOption('5');
+  await page.getByLabel('Wie viel Zeit hast du heute?').selectOption('15');
   await page.getByRole('button', { name: 'Meine Einheit ansehen' }).click();
   const walking = page.getByRole('listitem').filter({ hasText: 'Gehen auf ebener Strecke' });
   await expect(walking).toBeVisible();
@@ -175,14 +178,58 @@ test('accepting a shorter proposal updates the scheduled workout without moving 
   await expect.poll(() => document.programs[0]?.units[0]?.items[0]?.reps).toBe(3);
   expect(document.programs[0].units[0].days).toEqual([new Date().getDay()]);
   await page.goto('/training');
-  await page.locator('.tm-today').getByRole('button', { name: 'Einheit starten' }).click();
+  await page.locator('.tm-today').getByRole('button', { name: 'Training starten' }).click();
   await expect(page.locator('.tm-set-target')).toContainText('3 Wiederholungen');
+});
+
+test('a guest can recover from a missing goal and explicitly change a short time budget', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.goto('/einstieg');
+  await page.getByRole('button', { name: 'Meine Einheit ansehen' }).click();
+  const issue = page.getByRole('dialog');
+  await expect(issue).toBeVisible();
+  await issue.getByRole('button').first().click();
+  const goal = page.getByLabel('Was möchtest du erreichen?');
+  await expect(goal).toBeFocused();
+  await goal.selectOption('endurance');
+  await openTrainingConditions(page);
+  const time = page.getByLabel('Wie viel Zeit hast du heute?');
+  await expect(time).toHaveValue('15');
+  await time.selectOption('5');
+  await page.getByRole('button', { name: 'Meine Einheit ansehen' }).click();
+  const proposal = page.getByRole('region', { name: 'Dein Trainingsvorschlag' });
+  await expect(time).toHaveValue('5');
+  await expect(proposal).toContainText('keinen passenden Vorschlag');
+  await proposal.getByRole('button', { name: 'Vorschlag für 15 Minuten anzeigen' }).click();
+  await expect(proposal).not.toContainText('keinen passenden Vorschlag');
+});
+
+test('a weight direction chosen during onboarding stays selected in the optional measurement', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('isAuthenticated', 'true'));
+  const entry = { name: 'Begleitetes Training', guided: true, guidanceGoal: 'weight-gain',
+    feedback: 'good', items: [{ ...movement, reps: 5, sets: 1, rest: 0, weight: 0 }],
+    logs: [{ slot: '0:1', name: movement.name, reps: 5, weight: 0 }], skipped: [],
+    startedAt: Date.now() - 15000, finishedAt: Date.now() - 5000 };
+  const document = { plan: { name: 'Mein Training', items: [] }, session: null, activeProgramId: null,
+    history: [entry], programs: [], weeklyGoal: 0, guidance: { goal: 'weight-gain', minutes: 5, experience: 'first', equipment: [] } };
+  await page.route('**/api/training-workspace', route => {
+    if (route.request().method() === 'PUT') Object.assign(document, route.request().postDataJSON().document);
+    return route.fulfill({ json: { account: { admin: false }, revision: 1, document } });
+  });
+  await page.route('**/api/training-workspace/catalog', route => route.fulfill({ json: [movement] }));
+  await page.goto('/verlauf');
+  await page.getByRole('button', { name: 'Optional: Gewichtszunahme beobachten' }).click();
+  await expect(page.getByLabel('Was möchtest du beim Gewicht erreichen?')).toHaveValue('1');
+  await page.getByLabel('Was möchtest du beim Gewicht erreichen?').selectOption('0');
+  await page.getByRole('button', { name: 'Referenzziel speichern' }).click();
+  await expect.poll(() => document.performanceGoals?.[0]).toMatchObject({ weightDirection: 0, name: 'Körpergewicht beobachten' });
 });
 
 test('outdoor equipment is hidden and removing the last exercise gives a recovery action', async ({ page }) => {
   await page.goto('/einstieg');
   await page.getByLabel('Was möchtest du erreichen?').selectOption('endurance');
   await openTrainingConditions(page);
+  await page.getByLabel('Wie viel Zeit hast du heute?').selectOption('15');
   await page.getByLabel('Wo möchtest du trainieren?').selectOption('gym');
   await page.getByRole('checkbox', { name: 'Laufband' }).check();
   await openTrainingConditions(page);
@@ -194,7 +241,7 @@ test('outdoor equipment is hidden and removing the last exercise gives a recover
   await expect(proposal).not.toContainText('Gehen am Laufband');
   await proposal.getByText('Andere Übung oder heute auslassen', { exact: true }).click();
   await proposal.getByRole('button', { name: 'Heute auslassen' }).click();
-  await expect(proposal).toContainText('keine Übung enthalten');
+  await expect(proposal).toContainText('keinen passenden Vorschlag');
   await proposal.getByRole('button', { name: 'Ausgelassene und geänderte Übungen zurückholen' }).click();
   await expect(proposal).toContainText('Gehen auf ebener Strecke');
 });
@@ -245,4 +292,49 @@ test('offers movement, weight, mobility, stretching and a named goal without req
   await page.getByLabel('Womit möchtest du anfangen?').selectOption('self');
   await page.getByRole('button', { name: 'Ziel übernehmen und Übungen auswählen' }).click();
   await expect(page).toHaveURL(/\/uebungen$/);
+});
+
+test('the first endurance proposal leads from a catalogued fifteen-minute proposal to a saved timed effort', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('isAuthenticated', 'true'));
+  await page.clock.install();
+  const walk = {
+    ...movement, name: 'Gehen auf ebener Strecke', measurement: 'cardio',
+    requiredEquipment: [], equipment: 'Ohne Geräte', beginnerGoal: 'endurance',
+    prescriptions: { endurance: { duration: 1800, minimumDuration: 900, sets: 1, rest: 0 } }
+  };
+  const document = { plan: { name: 'Mein Training', items: [] }, session: null, activeProgramId: null, history: [], programs: [], weeklyGoal: 0 };
+  await page.route('**/api/training-workspace', route => {
+    if (route.request().method() === 'PUT') Object.assign(document, route.request().postDataJSON().document);
+    return route.fulfill({ json: { account: { admin: false }, revision: 1, document } });
+  });
+  await page.route('**/api/training-workspace/catalog', route => route.fulfill({ json: [walk] }));
+  await page.goto('/einstieg?ziel=endurance&minuten=15&erfahrung=first');
+  await expect(page.getByRole('region', { name: 'Dein Trainingsvorschlag' })).toContainText('15 Minuten');
+  await page.getByRole('button', { name: 'Begleitetes Training starten' }).click();
+  const form = page.getByRole('form', { name: 'Durchgang erfassen' });
+  await expect(form.getByRole('heading', { name: 'Durchgang starten' })).toBeVisible();
+  await expect(form.getByText('Wie war die Belastung bei diesem Durchgang?')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Zeit starten' }).click();
+  await expect(form.getByRole('timer')).toBeVisible();
+  await page.clock.fastForward(125000);
+  await form.getByRole('button', { name: 'Gemessene Zeit übernehmen' }).click();
+  await expect(form.getByRole('heading', { name: 'Durchgang auswerten' })).toBeVisible();
+  await form.getByRole('button', { name: 'Durchgang erfassen' }).click();
+  await page.getByRole('button', { name: 'Einheit abschließen' }).click();
+  await expect.poll(() => document.history[0]?.logs[0]?.duration).toBeGreaterThanOrEqual(125);
+});
+
+test('a short time budget does not silently shorten the treadmill prescription from the database', async ({ page }) => {
+  await page.goto('/einstieg');
+  await page.getByLabel('Was möchtest du erreichen?').selectOption('endurance');
+  await openTrainingConditions(page);
+  await page.getByLabel('Wie viel Zeit hast du heute?').selectOption('5');
+  await page.getByLabel('Wo möchtest du trainieren?').selectOption('gym');
+  await page.getByRole('checkbox', { name: 'Laufband' }).check();
+  await page.getByRole('button', { name: 'Meine Einheit ansehen' }).click();
+  const proposal = page.getByRole('region', { name: 'Dein Trainingsvorschlag' });
+  await expect(proposal.getByRole('button', { name: 'Vorschlag ohne Konto starten' })).toHaveCount(0);
+  await proposal.getByRole('button', { name: 'Vorschlag für 15 Minuten anzeigen' }).click();
+  const walking = proposal.getByRole('listitem').filter({ hasText: 'Gehen am Laufband' });
+  await expect(walking).toContainText('15 Minuten');
 });

@@ -92,6 +92,10 @@ class UserFixture extends Fixture implements OrderedFixtureInterface
         $firstExercise = new Exercises();
         $firstExercise->setName('First Exercise')
             ->setSeoLink('first_exercise')
+            ->setPrescriptions([
+                'strength' => ['label' => 'Kraft', 'sets' => 3, 'reps' => 5, 'rest' => 180, 'lift' => 1, 'hold' => 0, 'lower' => 2],
+                'hypertrophy' => ['label' => 'Muskelaufbau', 'sets' => 3, 'reps' => 10, 'rest' => 90, 'lift' => 1, 'hold' => 0, 'lower' => 3],
+            ])
             ->setPreviewPicturePath('')
             ->setDescription('')
             ->setSpecialFeatures('')

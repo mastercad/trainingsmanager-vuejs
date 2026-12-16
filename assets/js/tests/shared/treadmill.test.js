@@ -30,3 +30,13 @@ it('uses optional administrator presets in a new plan and falls back on legacy p
     Sätze: '2,5', Wiederholungen: '6', 'Zusatzgewicht (kg)': '4,5', 'Satzpause (s)': '0'
   } })).toMatchObject({ sets: 2, reps: 6, weight: 4.5, rest: 0 });
 });
+
+it('takes the planned setting over the catalogue hint and accepts incline without an invented speed', () => {
+  const exercise = { deviceSettings: [
+    { id: '18:22', device: 'Laufband', name: 'Steigung (%)', value: 'modellabhängig' }
+  ] };
+  const start = treadmillStart(exercise, { '18:22': 4 });
+  expect(start).toEqual({ speed: null, incline: 4 });
+  expect(validTreadmillPhases([{ at: 0, ...start }], 900)).toBe(true);
+  expect(validTreadmillPhases([{ at: 0, speed: null, incline: null }], 900)).toBe(false);
+});
