@@ -233,3 +233,14 @@ Die App bereitet diese Einordnung in Alltagssprache auf. Direkt am Befund öffne
 | Intervalle und Sensoren | [Intervalle und Import im Browser](../tests/browser/endurance-sensors.spec.js), [Sensordaten und Export](../assets/js/tests/shared/sensorActivities.test.js) |
 | Zusammenhang von Ziel, Plan, Übungen und Verlauf | [Durchgängiger Browserweg und getrennte Planauswertung](../tests/browser/plan-progress-journey.spec.js) |
 | Bedienung und Nutzen | [Authentifizierungsfehler](../tests/browser/workspace-auth-errors.spec.js), [Barrierefreiheit](../tests/browser/accessibility.spec.js), [Bewertung aus Trainingsperspektiven](produktbewertung.md) |
+
+## Verbindung mit Kaderblick
+
+| Fall | Abnahme |
+|---|---|
+| KB-01 · Verbindung aus dem Spielerprofil | „Trainingsmanager verbinden“ öffnet die Freigabe in einem neuen Tab. Kaderblick bleibt geöffnet. Blockiert der Browser den Tab, öffnet der angebotene Link die Freigabe ebenfalls in einem neuen Tab. Der Spieler muss keinen Token übertragen. Produktion und Staging kehren in die jeweilige Instanz zurück. Demo-Instanzen erklären die Einschränkung und lassen keine persönlichen Konten verbinden. |
+| KB-02 · Zustimmung und Rückkehr | Erst nach Bestätigung im Trainingsmanager entsteht die Verbindung. Abbruch lässt die bisherige Verbindung bestehen. Fremder Anmeldestatus, manipulierte Daten, abgelaufene Codes und Wiederholung der Freigabe dürfen keine neue Verbindung erzeugen. Das ursprüngliche Profil aktualisiert seinen Status nach der Rückkehr. |
+| KB-03 · Token verwalten | Im Trainingsmanager erscheinen Anwendung, Name, Erstellung und letzte Nutzung. Mehrere manuell erzeugte Token lassen sich unabhängig verwenden und einzeln widerrufen. Den manuellen Token kann der Spieler optional in Kaderblick verwenden. Ein widerrufener Token liefert keine neuen Daten. |
+| KB-04 · Freigabe für Trainer | Eine neue Verbindung startet privat. Erst nach ausdrücklicher Freigabe dürfen berechtigte Trainer einer aktuellen gemeinsamen Mannschaft die freigegebenen Trainingsdaten abrufen. Entzug, fehlende aktuelle Zuordnung und Trennung der Verbindung sperren den Abruf. Der Spieler kann die freigegebenen Daten im eigenen Profil einsehen. |
+| KB-05 · Datenumfang | Die Schnittstelle liefert nur die eigenen freigabefähigen Trainingsdaten. Private Freitexte, Beschwerden und Zugangsdaten erscheinen weder in der Trainingsansicht noch in der Antwort an Trainer. |
+| KB-06 · Darstellung | Auf Desktop und Mobil ist die Profilüberschrift größer als der Begleittext. Der Profil-Tab zeigt ein Hantel-Icon links vom Namen. Die primäre Verbindungsaktion ist direkt sichtbar. Die manuelle Token-Eingabe öffnet sich auf Anforderung. |

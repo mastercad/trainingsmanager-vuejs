@@ -55,7 +55,7 @@ jobs:
           npm run dev
           export TRAINING_E2E_CHROME="$(node -p "require('playwright').chromium.executablePath()")"
           export TRAINING_E2E_SPEC=tests/browser/workout-backend.spec.js
-          bash tests/browser/run-admin-backend.sh
+          bash tests/browser/run-admin-backend.sh tests/browser/kaderblick-link-backend.spec.js
 
       - name: Upload phpunit coverage reports to Codecov
         uses: codecov/codecov-action@v2

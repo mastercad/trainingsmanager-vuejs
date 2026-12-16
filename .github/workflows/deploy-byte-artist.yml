@@ -108,3 +108,5 @@ jobs:
           curl --fail --silent --show-error --retry 5 https://trainingsmanager.org/home >/dev/null
           curl --fail --silent --show-error --retry 5 https://trainingsmanager.org/api/training-workspace/starters |
             jq -e 'type == "array" and length > 0' >/dev/null
+          status=$(curl --silent --show-error --retry 5 --output /dev/null --write-out '%{http_code}'             https://trainingsmanager.org/api/integrations/kaderblick/v1/training)
+          [[ "$status" == 401 ]]

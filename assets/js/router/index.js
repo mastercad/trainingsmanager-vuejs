@@ -80,6 +80,8 @@ const routes = [
       { path: '/passwort-neu', name: 'Reset password', component: PasswordRecovery, props: { reset: true } }
     ]
   },
+  { path: '/profil', name: 'Profile', component: () => import('../views/Profile.vue'), meta: { requiresAuth: true } },
+  { path: '/profil/kaderblick-freigabe', name: 'Approve Kaderblick', component: () => import('../views/Profile.vue'), props: { approve: true }, meta: { requiresAuth: true } },
   { path: '/kein-zugriff', name: 'Forbidden', component: NavigationMessage, props: { forbidden: true } },
   { path: '*', name: 'Not found', component: NavigationMessage }
 ];

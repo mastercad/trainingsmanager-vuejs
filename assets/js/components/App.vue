@@ -62,6 +62,9 @@
           class="tm-account-menu"
         >
           <summary>Konto</summary>
+          <app-link to="/profil">
+            Mein Profil
+          </app-link>
           <app-link to="/passwort-vergessen">
             Passwort ändern
           </app-link>
